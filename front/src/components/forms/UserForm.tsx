@@ -14,6 +14,7 @@ import {
 import userService from "@/services/api/userService";
 import { Checkbox } from "../ui/checkbox";
 import { Button } from "../ui/button";
+import { User } from "@/types/types";
 
 
 
@@ -25,13 +26,7 @@ export default function UserForm({ user, closeModal, onSubmit }: {
     role_id?: number;
   } | null;
   closeModal: () => void;
-  onSubmit: (data: {
-    name: string;
-    email: string;
-    role_id: string;
-    password?: string;
-    password_confirmation?: string;
-  }) => Promise<void>;
+  onSubmit: (data: User) => Promise<void>;
 }) {
   const [roles, setRoles] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -92,7 +87,10 @@ export default function UserForm({ user, closeModal, onSubmit }: {
     }
 
     try {
-      await onSubmit(submitData);
+      await onSubmit({
+        ...submitData,
+        role_id: parseInt(submitData.role_id, 10)
+      });
     } finally {
       setLoading(false);
     }

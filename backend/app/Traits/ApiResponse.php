@@ -32,18 +32,18 @@ trait ApiResponse
     /**
      * Response with pagination
      */
-    protected function paginationResponse($items, string $message = null): JsonResponse
-    {
-        return response()->json([
-            'status' => 'success',
-            'message' => $message,
-            'data' => $items->items(),
-            'pagination' => [
-                'total' => $items->total(),
-                'per_page' => $items->perPage(),
-                'current_page' => $items->currentPage(),
-                'last_page' => $items->lastPage()
-            ]
-        ]);
-    }
+    // protected function paginationResponse($items, string $message = null): JsonResponse
+    // {
+    //     return response()->json([
+    //         'status' => 'success',
+    //         'message' => $message,
+    //         'data' => $items->items(),
+    //         'pagination' => [
+    //             'total' => $items->total(),
+    //             'per_page' => $items->perPage(),
+    //             'current_page' => $items->currentPage(),
+    //             'last_page' => $items->lastPage()
+    //         ]
+    //     ]);
+    // }
 }

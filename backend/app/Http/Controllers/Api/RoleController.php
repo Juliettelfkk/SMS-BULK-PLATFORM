@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PaginationResource;
 use App\Services\Role\RoleService;
 use App\Models\Role;
 use App\Traits\ApiResponse;
@@ -27,12 +28,19 @@ class RoleController extends Controller
         try {
             $roles = Role::withCount('users')  // This adds users_count
                         ->with('permissions')  // This brings permissions
-                        ->get();
-                
-            return $this->successResponse($roles);
+                        // ->get()
+                        ->paginate(
+                            request()->input('per_page', 10),// Number of items per pageBy default
+                            ['*'], // Columns to select
+                            'page', // Current page
+                            request()->input('page', 1)// Current page
+                        );
+                return new PaginationResource($roles);
+            // return $this->successResponse($roles);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
         }
+    
     }
 
     /**

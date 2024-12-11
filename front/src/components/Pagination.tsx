@@ -1,6 +1,14 @@
-export default function Pagination({ currentPage, totalPages, onPageChange }) {
+export default function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) {
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
-  
+
   return (
     <div className="p-4 flex items-center justify-between text-gray-500">
       <button 

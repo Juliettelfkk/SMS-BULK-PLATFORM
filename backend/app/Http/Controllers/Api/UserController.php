@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PaginationResource;
 use App\Services\User\UserService;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -25,8 +26,10 @@ class UserController extends Controller
      */
     public function index(): JsonResponse
     {
-        $users = $this->userService->getAllUsers();
-        return response()->json(['users' => $users]);
+        $perPage = request()->input('per_page', 10);
+        $users = $this->userService->getAllUsers($perPage);
+        // return response()->json(['users' => $users]);
+        return response()->json(new PaginationResource($users));
     }
 
     /**

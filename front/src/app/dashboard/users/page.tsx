@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import UserForm from "@/components/forms/UserForm";
 import Pagination from "@/components/Pagination";
 import Table from "@/components/Table";
@@ -7,12 +7,13 @@ import TableSearch from "@/components/TableSearch";
 import Image from "next/image";
 import userService from "@/services/api/userService";
 import { useToast } from "@/hooks/use-toast";
+import { User } from "@/types/types";
 
 const columns = [
   { 
     header: "NAME", 
     key: "name",
-    render: (user) => (
+    render: (user : User)  => (
       <div className="flex items-center space-x-3">
         <span className="font-medium text-gray-900">{user.name}</span>
       </div>
@@ -25,7 +26,7 @@ const columns = [
   { 
     header: "ROLE", 
     key: "role",
-    render: (user) => (
+    render: (user : User) => (
       <span className="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
         {user.role?.name || 'No Role'}
       </span>
@@ -34,10 +35,9 @@ const columns = [
   { 
     header: "CREATED", 
     key: "created_at",
-    render: (user) => (
+    render: (user : User) => (
       <span className="text-gray-600">
-        {new Date(user.created_at).toLocaleDateString()}
-      </span>
+{new Date(user.created_at ?? '').toLocaleDateString()}      </span>
     )
   },
   { header: "ACTIONS", key: "actions" }
@@ -47,16 +47,28 @@ export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [editingUser, setEditingUser] = useState(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const { toast } = useToast();
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [totalPages, setTotalPages] = useState(1); // Add state for total pages
+
+
 
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const response = await userService.getUsers();
-      setUsers(response.users || []);
+      const response = await userService.getUsers(currentPage);
+      // console.log("API Response:", response);
+      // setUsers(response.users || []);
+      setUsers(response.data);
+      setTotalPages(response.pagination.last_page);
+      console.log("Pagination:", response.pagination.last_page);
+
+
     } catch (error) {
       toast({
+        id: "error",
+        open: true,
         title: "Error",
         description: "Failed to fetch users",
         variant: "destructive",
@@ -68,7 +80,7 @@ export default function Users() {
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [currentPage]);
 
   const openModal = () => {
     setEditingUser(null);
@@ -77,21 +89,25 @@ export default function Users() {
 
   const closeModal = () => setIsOpen(false);
 
-  const handleEdit = (user) => {
+  const handleEdit = (user : User) => {
     setEditingUser(user);
     setIsOpen(true);
   };
 
-  const handleDelete = async (userId) => {
+  const handleDelete = async (userId : number) => {
     if (window.confirm('Are you sure you want to delete this user?')) {
       try {
         await userService.deleteUser(userId);
         await fetchUsers();
         toast({
+          id : "delete",
+          open : true,
           description: "User deleted successfully",
         });
-      } catch (error) {
+      } catch (error : any) {
         toast({
+          id : "delete-error",
+          open : true,
           title: "Error",
           description: error.message || "Failed to delete user",
           variant: "destructive",
@@ -100,24 +116,30 @@ export default function Users() {
     }
   };
 
-  const handleFormSubmit = async (userData) => {
+  const handleFormSubmit = async (userData :User ) => {
     try {
-      if (editingUser) {
-        await userService.updateUser(editingUser.id, userData);
+      if (editingUser && editingUser.id) {
+        await userService.updateUser(editingUser.id , userData);
         toast({
+          id: "update",
+          open: true,
           description: "User updated successfully",
         });
       } else {
         await userService.createUser(userData);
         toast({
+          id: "create",
+          open: true,
           description: "User created successfully",
         });
       }
       await fetchUsers();
       setIsOpen(false);
       setEditingUser(null);
-    } catch (error) {
+    } catch (error : any) {
       toast({
+        id: "user-error",
+        open: true,
         title: "Error",
         description: error.message || "Failed to save user",
         variant: "destructive",
@@ -159,7 +181,11 @@ export default function Users() {
       />
 
       {/* Pagination */}
-      <Pagination />
+      <Pagination 
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={(page) => setCurrentPage(page)}
+      />
 
       {/* User Form Modal */}
       {isOpen && (

@@ -10,7 +10,8 @@ export const useRoles = () => {
   const fetchRoles = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await rolesService.getRoles();
+      const currentPage = 1;
+      const response = await rolesService.getRoles(currentPage);
       setRoles(response.data);
     } catch (error) {
       console.error('Failed to fetch roles:', error);

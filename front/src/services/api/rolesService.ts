@@ -1,25 +1,32 @@
+import { RoleData } from '@/types/types';
 import api from './axiosConfig';
 
 class RolesService {
-  async getRoles() {
+  async getRoles(currentPage : number) {
     try {
-      const response = await api.get('/api/roles');
+      console.log(`Fetching roles for page: ${currentPage}`);
+
+      const response = await api.get(`/api/roles?page=${currentPage}`);
+      console.log("API Response:", response.data);
       return response.data;
     } catch (error) {
       throw this.handleError(error);
     }
   }
 
-  async createRole(roleData : { name: string; description: string; permissions: number[] }) {
+  async createRole(roleData :RoleData) {
+    console.log('Role data being sent:', roleData); // Log the role data
+
     try {
       const response = await api.post('/api/roles', roleData);
       return response.data;
-    } catch (error) {
+    } catch (error ) {
       throw this.handleError(error);
+
     }
   }
 
-  async updateRole(id : number, roleData : { name: string; description: string; permissions: number[] }) {
+  async updateRole(id : number, roleData : RoleData) {
     try {
       const response = await api.put(`/api/roles/${id}`, roleData);
       return response.data;

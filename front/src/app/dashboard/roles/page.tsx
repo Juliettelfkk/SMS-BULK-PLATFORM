@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import RoleForm from "@/components/forms/RoleForm";
 import Pagination from "@/components/Pagination";
 import Table from "@/components/Table";
@@ -64,12 +64,29 @@ export default function Role() {
   const [loading, setLoading] = useState<boolean>(true);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const { toast } = useToast();
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [totalPages, setTotalPages] = useState(1); // Add state for total pages
+
+ 
+
+  const handlePageChange = (page : number) => {
+    setCurrentPage(page);
+  };
 
   const fetchRoles = async () => {
     setLoading(true);
     try {
-      const response = await rolesService.getRoles();
-      setRoles(Array.isArray(response.data) ? response.data : []);
+
+      const response = await rolesService.getRoles(currentPage);
+      setRoles(response.data);
+      console.log("API Response fdfd:", response.data);
+
+
+      setTotalPages(response.pagination.last_page); 
+      console.log("Pagination:", response.pagination.last_page);
+
+
+
     } catch (error: any) {
       toast({
         id: "error",
@@ -86,7 +103,9 @@ export default function Role() {
 
   useEffect(() => {
     fetchRoles();
-  }, []);
+
+  }, [currentPage]);
+ 
 
   const openModal = () => {
     setEditingRole(null);
@@ -132,7 +151,7 @@ export default function Role() {
           description: "Role updated successfully",
         });
       } else {
-        await rolesService.createRole(roleData);
+        await rolesService.createRole(roleData); 
         toast({
           id: "create",
           open: true,
@@ -178,16 +197,17 @@ export default function Role() {
       </div>
 
       {/* Table */}
-      <Table<Role>
-        columns={columns}
-        data={roles}
-        loading={loading}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+      <Table data={roles} columns={columns} 
+      loading={loading} onEdit={handleEdit} onDelete={handleDelete}/>
+
 
       {/* Pagination */}
-      {/* <Pagination /> */}
+      <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      onPageChange={handlePageChange}
+
+    />
 
       {/* Role Form Modal */}
       {isOpen && (

@@ -3,8 +3,7 @@
 namespace App\Services\User;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class UserService
 {
@@ -18,9 +17,15 @@ class UserService
     /**
      * Get all users with their roles
      */
-    public function getAllUsers()
+    public function getAllUsers($perPage = 10): LengthAwarePaginator
     {
-        return $this->user->with('role')->get();
+        return $this->user->with('role')
+        ->paginate(
+            $perPage,
+            ['*'],
+            'page',
+            request()->input('page', 1)
+        );
     }
 
     /**

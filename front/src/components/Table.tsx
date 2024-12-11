@@ -20,6 +20,10 @@ export default function Table<T extends { id: number }>({
   onEdit, 
   onDelete 
 }: TableProps<T>): React.ReactElement {
+  console.log("Columns:", columns);
+  console.log("Data:", data);
+
+
   if (loading) {
     return (
       <div className="flex justify-center items-center py-8">
@@ -66,6 +70,7 @@ export default function Table<T extends { id: number }>({
   };
 
   return (
+    
     <div className="overflow-x-auto rounded-lg border border-gray-200">
       <table className="w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
