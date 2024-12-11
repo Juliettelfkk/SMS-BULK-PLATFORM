@@ -1,7 +1,7 @@
 // components/forms/UserForm.tsx
 import { useState, useEffect, ChangeEvent } from "react";
 import { Dialog } from "@/components/ui/dialog";
-
+import { Toast } from "@radix-ui/react-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@radix-ui/react-label";
 import {
@@ -15,22 +15,22 @@ import userService from "@/services/api/userService";
 import { Checkbox } from "../ui/checkbox";
 import { Button } from "../ui/button";
 import { User } from "@/types/types";
+import { useToast } from "@/hooks/use-toast";
+import { Eye, EyeOff } from "lucide-react";
+
 
 
 
 export default function UserForm({ user, closeModal, onSubmit }: {
-  user: {
-    id?: number;
-    name?: string;
-    email?: string;
-    role_id?: number;
-  } | null;
+  user: User,
   closeModal: () => void;
   onSubmit: (data: User) => Promise<void>;
 }) {
+  const { toast } = useToast();
   const [roles, setRoles] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [changePassword, setChangePassword] = useState<boolean>(false);
+  const [showPassword, setShowPassword] = useState<boolean>(false); //password visibility
   const [formData, setFormData] = useState<{
     name: string;
     email: string;
@@ -45,7 +45,7 @@ export default function UserForm({ user, closeModal, onSubmit }: {
     password_confirmation: "",
   });
 
-  
+
 
   useEffect(() => {
     const fetchRoles = async () => {
@@ -76,6 +76,21 @@ export default function UserForm({ user, closeModal, onSubmit }: {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const { password, password_confirmation } = formData;
+
+    // Check if the password and password_confirmation match
+    if (password !== password_confirmation) {
+      // toast({
+      //   id: "password-mismatch",
+      //   open : true,
+      //   variant: "destructive",
+      //   title: "Password Mismatch",
+      //   description: "Passwords do not match"
+
+      window.alert("Passwords do not match");
+      ;
+      return;
+    }
     setLoading(true);
 
     // If editing and not changing password, remove password fields
@@ -85,6 +100,7 @@ export default function UserForm({ user, closeModal, onSubmit }: {
       delete submitData.password;
       delete submitData.password_confirmation;
     }
+
 
     try {
       await onSubmit({
@@ -108,7 +124,7 @@ export default function UserForm({ user, closeModal, onSubmit }: {
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
                 <Input
-                  id="name" 
+                  id="name"
                   name="name"
                   type="text"
                   value={formData.name}
@@ -155,37 +171,62 @@ export default function UserForm({ user, closeModal, onSubmit }: {
                     id="changePassword"
                     checked={changePassword}
                     onCheckedChange={(checked) => setChangePassword(checked === true)}
-                    />
+                  />
                   <Label htmlFor="changePassword">Change Password</Label>
                 </div>
               )}
 
               {(!user || changePassword) && (
                 <>
-                  <div className="space-y-2">
+                  <div className="space-y-2 relative">
                     <Label htmlFor="password">Password</Label>
                     <Input
                       id="password"
                       name="password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       value={formData.password}
                       onChange={handleInputChange}
                       required={!user || changePassword}
                       minLength={6}
+                      className="pr-10"
                     />
+
+                    <button type="button" onClick={() => setShowPassword((prev) => !prev)} className="absolute right-3 top-1/2 transform -translate-y-1 text-gray-500">
+                      {showPassword ? (
+                        <EyeOff size={20} />
+                      ) : (
+                        <Eye size={20} />
+                      )}
+                    </button>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2 relative">
                     <Label htmlFor="password_confirmation">Confirm Password</Label>
                     <Input
                       id="password_confirmation"
                       name="password_confirmation"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       value={formData.password_confirmation}
                       onChange={handleInputChange}
                       required={!user || changePassword}
                       minLength={6}
+                      className="pr-10"
+
+
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)} // Toggle visibility
+                      className="absolute right-3 top-1/2 transform -translate-y-1 text-gray-500"
+
+                    >
+                      {showPassword ? (
+                        <EyeOff size={20} />
+                      ) : (
+                        <Eye size={20} />
+                      )}
+                    </button>
+
                   </div>
                 </>
               )}

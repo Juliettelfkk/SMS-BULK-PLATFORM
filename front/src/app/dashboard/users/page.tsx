@@ -190,8 +190,8 @@ export default function Users() {
       {/* User Form Modal */}
       {isOpen && (
         <UserForm
-          user={editingUser}
-          closeModal={closeModal}
+        user={editingUser as User}
+        closeModal={closeModal}
           onSubmit={handleFormSubmit}
         />
       )}
