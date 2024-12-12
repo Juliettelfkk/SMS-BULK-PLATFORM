@@ -9,20 +9,20 @@ export default function ForgotPasswordPage() {
             Forgot Password
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
-           Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.
+            Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.
           </p>
         </div>
-        <form action="#"  className="mt-8 space-y-6">
+        <form action="#" className="mt-8 space-y-6">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700">
               Email
             </label>
-            <input type="email" id="email" placeholder="Enter your email" 
-           required
-          //  value={''}
-          //  onChange={() => {}}
-          className="
-           mt-1 
+            <input type="email" id="email" placeholder="Enter your email"
+              required
+              //  value={''}
+              //  onChange={() => {}}
+              className="
+                mt-1 
                 block 
                 w-full 
                 px-3 
@@ -36,8 +36,8 @@ export default function ForgotPasswordPage() {
                 focus:ring-blue-500 
                 focus:border-blue-500
           "
-          />
-                         <button
+            />
+            <button
               type="submit"
               // disabled={isLoading}
               className="
@@ -81,8 +81,8 @@ export default function ForgotPasswordPage() {
           </Link>
 
         </div>
-        </div>
-
       </div>
-      );
+
+    </div>
+  );
 }

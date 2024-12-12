@@ -1,10 +1,8 @@
-import React from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
-import { TableColumn } from '@/types/types';
+import React, { useState } from "react";
+import { ArrowUp, Pencil, Trash2 } from "lucide-react";
+import { TableColumn } from "@/types/types";
+import Caret from "./ui/Caret";
 
-// Generic type for table columns TableColumn
-
-// Table component props interface
 interface TableProps<T> {
   columns: TableColumn<T>[];
   data: T[];
@@ -13,16 +11,43 @@ interface TableProps<T> {
   onDelete?: (id: number) => void;
 }
 
-export default function Table<T extends { id: number }>({ 
-  columns = [], 
-  data = [], 
-  loading = false, 
-  onEdit, 
-  onDelete 
+export default function Table<T extends { id: number }>({
+  columns = [],
+  data = [],
+  loading = false,
+  onEdit,
+  onDelete,
 }: TableProps<T>): React.ReactElement {
-  console.log("Columns:", columns);
-  console.log("Data:", data);
+  const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
+    sortKey: "",
+    direction: "asc",
+  });
 
+  const handleHeaderClick = (column: TableColumn<T>) => {
+    setSort((prevSort) => ({
+      sortKey: column.key,
+      direction: column.key === prevSort.sortKey ? (prevSort.direction === "asc" ? "desc" : "asc") : "asc",
+    }));
+  };
+
+  const getSorted = (arrayToSort: T[]): T[] => {
+    if (!sort.sortKey) return arrayToSort;
+
+    return [...arrayToSort].sort((a, b) => {
+      const aValue = a[sort.sortKey as keyof T];
+      const bValue = b[sort.sortKey as keyof T];
+
+      if (aValue === bValue) return 0;
+
+      if (sort.direction === "asc") {
+        return aValue > bValue ? 1 : -1;
+      } else {
+        return aValue < bValue ? 1 : -1;
+      }
+    });
+  };
+
+  const sortedData = getSorted(data);
 
   if (loading) {
     return (
@@ -33,81 +58,78 @@ export default function Table<T extends { id: number }>({
   }
 
   const renderCell = (column: TableColumn<T>, item: T) => {
-    // If the column has a custom render function, use it
-    if (column.render) {
-      return column.render(item);
+    if (column.render) return column.render(item);
+
+    if (column.key === "actions") {
+      return (
+        <div className="flex items-center gap-2">
+          {onEdit && (
+            <button
+              onClick={() => onEdit(item)}
+              className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
+              title="Edit"
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              onClick={() => onDelete(item.id)}
+              className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+              title="Delete"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      );
     }
 
-    // Default rendering based on column key
-    switch (column.key) {
-      case 'actions':
-        return (
-          <div className="flex items-center gap-2">
-            {onEdit && (
-              <button
-                onClick={() => onEdit(item)}
-                className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
-                title="Edit"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                onClick={() => onDelete(item.id)}
-                className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
-                title="Delete"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        );
-
-      default:
-        return <span className="text-gray-600">{String(item[column.key as keyof T])}</span>;
-    }
+    return <span className="text-gray-600">{String(item[column.key as keyof T])}</span>;
   };
 
   return (
-    
     <div className="overflow-x-auto rounded-lg border border-gray-200">
       <table className="w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
             {columns.map((column, index) => (
-              <th 
-                key={index} 
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+              <th
+                key={index}
+                onClick={() => handleHeaderClick(column)}
+                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
               >
-                {column.header}
+                <div className="flex items-center gap-1">
+                  {column.header}
+                  {column.key === sort.sortKey && (
+                    <ArrowUp
+                      className={`h-4 w-4 transition-transform ${
+                        sort.direction === "desc" ? "rotate-180" : ""
+                      }`}
+                    />
+                  )}
+                </div>
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
-          {!data || data.length === 0 ? (
+          {sortedData.length === 0 ? (
             <tr>
-              <td 
-                colSpan={columns.length} 
-                className="px-6 py-8 text-center text-gray-500 text-sm bg-gray-50"
-              >
+              <td colSpan={columns.length} className="px-6 py-8 text-center text-gray-500 text-sm bg-gray-50">
                 No data available
               </td>
             </tr>
           ) : (
-            data.map((item, rowIndex) => (
-              <tr 
-                key={item.id} 
+            sortedData.map((item, rowIndex) => (
+              <tr
+                key={item.id}
                 className={`hover:bg-gray-50 transition-colors ${
-                  rowIndex === data.length - 1 ? 'last:border-b-0' : ''
+                  rowIndex === sortedData.length - 1 ? "last:border-b-0" : ""
                 }`}
               >
                 {columns.map((column, colIndex) => (
-                  <td 
-                    key={colIndex} 
-                    className="px-6 py-4 whitespace-nowrap text-sm"
-                  >
+                  <td key={colIndex} className="px-6 py-4 whitespace-nowrap text-sm">
                     {renderCell(column, item)}
                   </td>
                 ))}
