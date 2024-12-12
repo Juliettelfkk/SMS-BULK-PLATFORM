@@ -158,9 +158,7 @@ export default function Users() {
             <button className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
               <Image src='/images/filter.png' alt="filter" width={20} height={20} />
             </button>
-            <button className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-              <Image src='/images/sort.png' alt="sorting" width={20} height={20} />
-            </button>
+           
             <button
               onClick={openModal}
               className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { TableColumn } from "@/types/types";
-import Caret from "./ui/Caret";
 
 interface TableProps<T> {
   columns: TableColumn<T>[];
@@ -18,6 +17,7 @@ export default function Table<T extends { id: number }>({
   onEdit,
   onDelete,
 }: TableProps<T>): React.ReactElement {
+
   const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
     sortKey: "",
     direction: "asc",
@@ -31,18 +31,23 @@ export default function Table<T extends { id: number }>({
   };
 
   const getSorted = (arrayToSort: T[]): T[] => {
-    if (!sort.sortKey) return arrayToSort;
+    if (!sort.sortKey) return arrayToSort; // If no sort key, return the original array
 
     return [...arrayToSort].sort((a, b) => {
       const aValue = a[sort.sortKey as keyof T];
       const bValue = b[sort.sortKey as keyof T];
 
-      if (aValue === bValue) return 0;
+
+      //Comparison in case_insensitive for strings
+      const aStr = typeof aValue === "string" ? aValue.toLowerCase() : aValue;
+      const bStr = typeof bValue === "string" ? bValue.toLowerCase() : bValue;
+
+      if (aStr === bStr) return 0;
 
       if (sort.direction === "asc") {
-        return aValue > bValue ? 1 : -1;
+        return aStr > bStr ? 1 : -1;
       } else {
-        return aValue < bValue ? 1 : -1;
+        return aStr < bStr ? 1 : -1;
       }
     });
   };
