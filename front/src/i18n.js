@@ -12,7 +12,8 @@ i18n.use(initReactI18next).init({
       translation: {
         loginPage: {
           message: "Welcome to BULK SMS Platform",
-
+          label : "Email ",
+          passwordLabel : "Password",
           email: "Enter your email",
           password: "Enter your password",
           login: "Sign In",
@@ -26,6 +27,8 @@ i18n.use(initReactI18next).init({
       translation: {
         loginPage: {
           message: "Bienvenue sur la plateforme BULK SMS",
+          label : "Adresse email",
+          passwordLabel : "Mot de passe",
           email: "Entrez votre email",
           password: "Entrez votre mot de passe",
           login: "Se connecter",
@@ -38,7 +41,9 @@ i18n.use(initReactI18next).init({
       translation: {
         loginPage: {
           message: "مرحبًا بك في منصة BULK SMS",
+          label : "عنوان البريد الإلكتروني",
           email: "أدخل بريدك الإلكتروني",
+          passwordLabel : "كلمة المرور",
           password: "أدخل كلمة المرور",
           login: "تسجيل الدخول",
           loading: "جاري التحميل...",

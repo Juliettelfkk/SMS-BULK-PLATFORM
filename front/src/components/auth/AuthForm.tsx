@@ -3,6 +3,7 @@
 import Image from "next/image";
 import LanguageSelector from "../ui/LanguageSelector";
 import { useTranslation } from "react-i18next";
+import Link from "next/link";
 
 export default function AuthForm({
   email,
@@ -26,7 +27,7 @@ export default function AuthForm({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-red-600 to-red-700">
-      <LanguageSelector />
+      <LanguageSelector  />
       <div className="flex min-h-screen flex-col justify-center px-6 py-12 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-sm bg-gray-50 p-8 rounded-xl shadow-xl">
           <Image
@@ -43,8 +44,8 @@ export default function AuthForm({
             <form className="space-y-6" onSubmit={handleSubmit}>
               {error && <div className="text-red-500 text-center text-sm">{error}</div>}
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                {t('loginPage.email')}
+                <label htmlFor="email" className="block text-sm font-semibold  font-medium text-gray-700 dark:text-white mb-2 cursor-pointer select-none">
+                {t('loginPage.label')}
                 </label>
                 <div className="mt-2">
                   <input
@@ -62,8 +63,8 @@ export default function AuthForm({
 
               <div>
                 <div className="">
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                  {t('loginPage.password')}
+                <label htmlFor="Password" className="block text-sm font-semibold  font-medium text-gray-700 dark:text-white mb-2 cursor-pointer select-none">
+                  {t('loginPage.passwordLabel')}
                   </label>
                 
                 </div>
@@ -91,9 +92,10 @@ export default function AuthForm({
                   </button>
               </div>
               <div className="text-sm text-right">
-                    <a href="#" className="font-semibold text-red-600 hover:text-red-500 transition-colors">
-                    {t('loginPage.forgotPassword')}
-                    </a>
+                      <Link href="/ForgotPassword" className="font-semibold text-red-600 hover:text-red-500 cursor-pointer hover:underline focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 rounded-md transition-colors duration-200">
+                      {t('loginPage.forgotPassword')}
+
+                      </Link>
                   </div>
             </form>
           </div>
