@@ -1,13 +1,56 @@
-import Image from "next/image";
-export interface TableSearchProps {
-  onSearch?: (term: string) => void;
+import React, { useState, useCallback } from 'react';
+import { Search } from 'lucide-react';
+
+interface TableSearchProps {
+  onSearch: (term: string) => void;
+  placeholder?: string;
+  debounceTime?: number;
 }
 
-export default function TableSearch({onSearch}: TableSearchProps) {
-  return (
-  <div className="w-full md:w-auto flex items-center gap-2 text-xs rounded-full ring-[1.5px] ring-gray-300  px-2 ">
-    <Image src="/images/search.png" alt="search" width={14} height={14} className="" />
-    <input type="text" placeholder="Search" className="w-[200px] p-2 bg-transparent outline-none" />
-  </div>
+export default function TableSearch({ 
+  onSearch, 
+  placeholder = "Search...", 
+  
+  debounceTime = 500 
+}: TableSearchProps) {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const debouncedSearch = useCallback(
+    debounce((term: string) => {
+      onSearch(term);
+    }, debounceTime),
+    [onSearch, debounceTime]
   );
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const term = e.target.value;
+    setSearchTerm(term);
+    debouncedSearch(term);
+  };
+
+  return (
+    <div className="relative flex-1  ">
+      <input 
+        type="text"
+        placeholder={placeholder}
+        value={searchTerm}
+        onChange={handleSearchChange}
+        className="w-full  pl-10 pr-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <Search className="h-5 w-5 text-gray-400" />
+      </div>
+    </div>
+  );
+}
+
+// Debounce utility function
+function debounce<F extends (...args: any[]) => any>(func: F, delay: number) {
+  let timeoutId: NodeJS.Timeout;
+  return (...args: Parameters<F>) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => {
+      func(...args);
+    }, delay);
+  };
 }

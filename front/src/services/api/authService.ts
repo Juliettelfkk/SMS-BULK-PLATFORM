@@ -1,26 +1,26 @@
 import api from './axiosConfig';
 
 class AuthService {
-    setLocalStorage(key, value) {
+    setLocalStorage(key: string , value: string) {
         if (typeof window !== 'undefined') {
             localStorage.setItem(key, value);
         }
     }
 
-    getLocalStorage(key) {
+    getLocalStorage(key : string) {
         if (typeof window !== 'undefined') {
             return localStorage.getItem(key);
         }
         return null;
     }
 
-    removeLocalStorage(key) {
+    removeLocalStorage(key : string) {
         if (typeof window !== 'undefined') {
             localStorage.removeItem(key);
         }
     }
 
-    async login(email, password) {
+    async login(email: string , password: string) {
         try {
             const response = await api.post('/api/login', {
                 email,
@@ -33,7 +33,7 @@ class AuthService {
             }
             
             return response.data;
-        } catch (error) {
+        } catch (error : any) {
             throw error.response?.data || error;
         }
     }
@@ -44,7 +44,7 @@ class AuthService {
             this.removeLocalStorage('token');
             this.removeLocalStorage('user');
             return true;
-        } catch (error) {
+        } catch (error : any) {
             throw error.response?.data || error;
         }
     }
@@ -53,7 +53,7 @@ class AuthService {
         try {
             const response = await api.get('/api/profile');
             return response.data;
-        } catch (error) {
+        } catch (error : any) {
             throw error.response?.data || error;
         }
     }

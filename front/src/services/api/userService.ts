@@ -2,11 +2,16 @@ import { User } from '@/types/types';
 import api from './axiosConfig';
 
 class UserService {
-  async getUsers(currentPage : number) {
+  async getUsers(currentPage: number, searchTerm: string) {
     try {
-      console.log(`Fetching users for page: ${currentPage}`);
-      const response = await api.get(`/api/users?page=${currentPage}`);
-      console.log('API Response:', response.data);
+      const response = await api.get('/api/users', {
+        params: {
+          page: currentPage,
+          search: searchTerm,  // Ensure that 'search' is passed here, not 'searchTerm'
+          per_page: 10,        // Ensure 'per_page' is also passed
+        },
+      });
+      console.log('API Response:', response.data , searchTerm);
       return response.data;
     } catch (error) {
       throw this.handleError(error);

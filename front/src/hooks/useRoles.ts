@@ -3,15 +3,15 @@ import rolesService from '@/services/api/rolesService';
 import { toast } from '@/hooks/use-toast';
 import { Role, RoleData } from '@/types/types';
 
-export const useRoles = () => {
+export const useRoles = (currentPage: number, searchTerm: string) => {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchRoles = useCallback(async () => {
+  const fetchRoles = async () => {
     setLoading(true);
     try {
       const currentPage = 1;
-      const response = await rolesService.getRoles(currentPage);
+      const response = await rolesService.getRoles(currentPage , searchTerm );
       setRoles(response.data);
     } catch (error) {
       console.error('Failed to fetch roles:', error);
@@ -23,7 +23,7 @@ export const useRoles = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   const addRole = async (roleData : RoleData ) => {
     try {

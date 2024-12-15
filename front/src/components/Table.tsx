@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { TableColumn } from "@/types/types";
 
@@ -8,6 +8,7 @@ interface TableProps<T> {
   loading?: boolean;
   onEdit?: (item: T) => void;
   onDelete?: (id: number) => void;
+  searchTerm?: string; // Optional search term
 }
 
 export default function Table<T extends { id: number }>({
@@ -16,12 +17,34 @@ export default function Table<T extends { id: number }>({
   loading = false,
   onEdit,
   onDelete,
+  searchTerm = '', // Default to empty string
 }: TableProps<T>): React.ReactElement {
-
   const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
     sortKey: "",
     direction: "asc",
   });
+
+  const [filteredData, setFilteredData] = useState<T[]>(data);
+
+  // Effect to handle search and filtering
+  useEffect(() => {
+    if (!searchTerm) {
+      setFilteredData(data);
+      return;
+    }
+
+    // Perform case-insensitive search across all columns
+    const filtered = data.filter(item => 
+      columns.some(column => {
+        const value = column.key === 'actions' 
+          ? '' 
+          : String(item[column.key as keyof T]).toLowerCase();
+        return value.includes(searchTerm.toLowerCase());
+      })
+    );
+
+    setFilteredData(filtered);
+  }, [data, searchTerm, columns]);
 
   const handleHeaderClick = (column: TableColumn<T>) => {
     setSort((prevSort) => ({
@@ -31,14 +54,12 @@ export default function Table<T extends { id: number }>({
   };
 
   const getSorted = (arrayToSort: T[]): T[] => {
-    if (!sort.sortKey) return arrayToSort; // If no sort key, return the original array
+    if (!sort.sortKey) return arrayToSort;
 
     return [...arrayToSort].sort((a, b) => {
       const aValue = a[sort.sortKey as keyof T];
       const bValue = b[sort.sortKey as keyof T];
 
-
-      //Comparison in case_insensitive for strings
       const aStr = typeof aValue === "string" ? aValue.toLowerCase() : aValue;
       const bStr = typeof bValue === "string" ? bValue.toLowerCase() : bValue;
 
@@ -52,7 +73,7 @@ export default function Table<T extends { id: number }>({
     });
   };
 
-  const sortedData = getSorted(data);
+  const sortedData = getSorted(filteredData);
 
   if (loading) {
     return (
@@ -122,7 +143,7 @@ export default function Table<T extends { id: number }>({
           {sortedData.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-6 py-8 text-center text-gray-500 text-sm bg-gray-50">
-                No data available
+                {searchTerm ? `No results found for "${searchTerm}"` : "No data available"}
               </td>
             </tr>
           ) : (

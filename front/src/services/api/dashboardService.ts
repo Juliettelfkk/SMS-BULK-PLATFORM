@@ -5,7 +5,7 @@ class DashboardService {
     try {
       const response = await api.get('/api/dashboard/stats');
       return response.data;
-    } catch (error) {
+    } catch (error : any) {
       throw error.response?.data || error;
     }
   }
@@ -14,7 +14,7 @@ class DashboardService {
     try {
       const response = await api.get('/dashboard/users-by-role');
       return response.data;
-    } catch (error) {
+    } catch (error : any) {
       throw error.response?.data || error;
     }
   }
@@ -23,7 +23,7 @@ class DashboardService {
     try {
       const response = await api.get('/dashboard/recent-activities');
       return response.data;
-    } catch (error) {
+    } catch (error : any) {
       throw error.response?.data || error;
     }
   }

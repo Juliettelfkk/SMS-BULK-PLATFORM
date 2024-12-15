@@ -15,7 +15,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthenticationController::class, 'logout']);
     Route::get('/profile', [AuthenticationController::class, 'profile']);
     //route for paginated roles
-    Route::get('/roles',[RoleController::class, 'index']);
+    Route::get('/roles', [RoleController::class, 'index']);
     Route::get('/users', [UserController::class, 'index']);
 
 
@@ -32,11 +32,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:manage_users')->group(function () {
         Route::apiResource('users', UserController::class);
     });
-    
+
     // Role management routes
     Route::middleware('permission:manage_roles')->group(function () {
         Route::apiResource('roles', RoleController::class);
-        
+
         // Role permissions management
         Route::post('roles/{role}/permissions/add', [RoleController::class, 'addPermissions']);
         Route::post('roles/{role}/permissions/remove', [RoleController::class, 'removePermissions']);
@@ -47,4 +47,3 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('permissions', PermissionController::class);
     });
 });
-

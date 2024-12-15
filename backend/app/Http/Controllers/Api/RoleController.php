@@ -23,24 +23,36 @@ class RoleController extends Controller
     /**
      * Get all roles
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $roles = Role::withCount('users')  // This adds users_count
-                        ->with('permissions')  // This brings permissions
-                        // ->get()
-                        ->paginate(
-                            request()->input('per_page', 10),// Number of items per pageBy default
-                            ['*'], // Columns to select
-                            'page', // Current page
-                            request()->input('page', 1)// Current page
-                        );
-                return new PaginationResource($roles);
-            // return $this->successResponse($roles);
+            $roles = Role::withCount('users')  // Count users per role
+                        ->with('permissions'); // Eager load permissions
+            
+            // Search functionality 
+            if ($request->has('search')) {
+                $searchTerm = $request->input('search');  
+
+                $roles->where(function ($query) use ($searchTerm) {
+                    $query->where('name', 'like', '%' . $searchTerm . '%')
+                    ->orWhere('description', 'like', '%' . $searchTerm . '%');
+                });
+            }
+
+            // Pagination with the option to pass 'per_page' in the query
+            $roles = $roles->paginate(
+                $request->input('per_page', 10),  // Default per page is 10
+                ['*'],                            // All columns
+                'page',                           // Pagination parameter
+                $request->input('page', 1)        // Current page
+            );
+
+            // Return the paginated result using PaginationResource
+            return new PaginationResource($roles);
+
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
         }
-    
     }
 
     /**

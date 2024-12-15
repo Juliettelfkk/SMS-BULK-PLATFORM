@@ -117,6 +117,7 @@ body {
   * {
     @apply border-none;
   }
+ 
   body {
     @apply bg-background text-foreground;
   }

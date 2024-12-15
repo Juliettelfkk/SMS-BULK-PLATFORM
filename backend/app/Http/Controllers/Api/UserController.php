@@ -26,8 +26,9 @@ class UserController extends Controller
      */
     public function index(): JsonResponse
     {
+        $serchTerm = request()->input('search');
         $perPage = request()->input('per_page', 10);
-        $users = $this->userService->getAllUsers($perPage);
+        $users = $this->userService->getAllUsers($serchTerm ,$perPage);
         // return response()->json(['users' => $users]);
         return response()->json(new PaginationResource($users));
     }

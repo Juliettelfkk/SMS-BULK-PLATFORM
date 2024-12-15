@@ -17,9 +17,18 @@ class UserService
     /**
      * Get all users with their roles
      */
-    public function getAllUsers($perPage = 10): LengthAwarePaginator
+    public function getAllUsers( $searchTerm = null, $perPage = 10): LengthAwarePaginator
     {
-        return $this->user->with('role')
+        $query =  $this->user->with('role') ; 
+        //search functionality 
+        if ($searchTerm ) {
+            $query->where(function ($query) use ($searchTerm) {
+                $query->where('name', 'like', '%' . $searchTerm . '%')
+                ->orWhere('email', 'like', '%' . $searchTerm . '%') ;
+            });}
+
+        return $query
+        
         ->paginate(
             $perPage,
             ['*'],
