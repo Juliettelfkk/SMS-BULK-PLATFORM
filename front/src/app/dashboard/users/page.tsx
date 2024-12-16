@@ -8,6 +8,7 @@ import Image from "next/image";
 import userService from "@/services/api/userService";
 import { useToast } from "@/hooks/use-toast";
 import { User } from "@/types/types";
+import { serialize } from "v8";
 
 const columns = [
   {
@@ -52,16 +53,15 @@ export default function Users() {
   const [currentPage, setCurrentPage] = React.useState(1);
   const [totalPages, setTotalPages] = useState(1); // Add state for total pages
   const [searchTerm, setSearchTerm] = useState<string>('');
-
+  const [error , setError] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string>('');
 
 
   const fetchUsers = async () => {
     setLoading(true);
     try {
       const response = await userService.getUsers(currentPage, searchTerm);
-      // console.log("API Response:", response);
-      // setUsers(response.users || []);
-      console.log("API Response:", searchTerm);
+      // console.log("API Response:", searchTerm);
 
       setUsers(response.data);
       setTotalPages(response.pagination.last_page);
@@ -111,6 +111,7 @@ export default function Users() {
           id: "delete",
           open: true,
           description: "User deleted successfully",
+          className: "bg-red-600 text-white",
         });
       } catch (error: any) {
         toast({
@@ -125,34 +126,43 @@ export default function Users() {
   };
 
   const handleFormSubmit = async (userData: User) => {
+     // Logic for submitting the form (either update or create)
     try {
+      //check if user is being edited 
       if (editingUser && editingUser.id) {
         await userService.updateUser(editingUser.id, userData);
         toast({
           id: "update",
           open: true,
           description: "User updated successfully",
+          className: "bg-green-600 text-white",
         });
-      } else {
+      } else {       
+        //check if user is being created
         await userService.createUser(userData);
+        setSuccessMessage('User created successfully');
+
         toast({
           id: "create",
           open: true,
           description: "User created successfully",
+          className: "bg-green-600 text-white",
         });
+
+
       }
       await fetchUsers();
       setIsOpen(false);
       setEditingUser(null);
     } catch (error: any) {
-      toast({
-        id: "user-error",
-        open: true,
-        title: "Error",
-        description: error.message || "Failed to save user",
-        variant: "destructive",
-      });
-    }
+
+     
+    setError(error.message);
+     setSuccessMessage('');
+        
+      }
+     
+    
   };
 
   return (
@@ -196,6 +206,11 @@ export default function Users() {
       {/* User Form Modal */}
       {isOpen && (
         <UserForm
+        error={error}
+        setError={setError}
+        successMessage={successMessage}
+        setSuccessMessage={setSuccessMessage}
+       
           user={editingUser as User}
           closeModal={closeModal}
           onSubmit={handleFormSubmit}

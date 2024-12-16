@@ -7,56 +7,57 @@ import TableSearch from "@/components/TableSearch";
 import Image from "next/image";
 import rolesService from "@/services/api/rolesService";
 import { useToast } from "@/hooks/use-toast";
-import type { Role, Permission, RoleData, TableColumn as Column } from "@/types/types";
+import type { Role, Permission, RoleData, } from "@/types/types";
+import { columns } from "@/components/Columns";
 
-const columns: Column<Role>[] = [
-  {
-    header: "NAME",
-    key: "name",
-    render: (role: Role) => (
-      <span className="font-medium text-gray-900">{role.name}</span>
-    ),
-  },
-  {
-    header: "DESCRIPTION",
-    key: "description",
-    render: (role: Role) => (
-      <span className="text-gray-600">{role.description || "No description"}</span>
-    ),
-  },
-  {
-    header: "PERMISSIONS",
-    key: "permissions",
-    render: (role: Role) => (
-      <div className="flex flex-wrap gap-1.5">
-        {role.permissions?.length ? (
-          role.permissions.map((permission: Permission) => (
-            <span
-              key={permission.id}
-              className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800"
-            >
-              {permission.name
-                .replace(/_/g, " ")
-                .replace(/\b\w/g, (l) => l.toUpperCase())}
-            </span>
-          ))
-        ) : (
-          <span className="text-gray-400 text-sm italic">No permissions</span>
-        )}
-      </div>
-    ),
-  },
-  {
-    header: "USERS COUNT",
-    key: "users_count",
-    render: (role: Role) => (
-      <span className="px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium">
-        {role.users_count || 0}
-      </span>
-    ),
-  },
-  { header: "ACTIONS", key: "actions" },
-];
+// const columns: Column<Role>[] = [
+//   {
+//     header: "NAME",
+//     key: "name",
+//     render: (role: Role) => (
+//       <span className="font-medium text-gray-900">{role.name}</span>
+//     ),
+//   },
+//   {
+//     header: "DESCRIPTION",
+//     key: "description",
+//     render: (role: Role) => (
+//       <span className="text-gray-600">{role.description || "No description"}</span>
+//     ),
+//   },
+//   {
+//     header: "PERMISSIONS",
+//     key: "permissions",
+//     render: (role: Role) => (
+//       <div className="flex flex-wrap gap-1.5">
+//         {role.permissions?.length ? (
+//           role.permissions.map((permission: Permission) => (
+//             <span
+//               key={permission.id}
+//               className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800"
+//             >
+//               {permission.name
+//                 .replace(/_/g, " ")
+//                 .replace(/\b\w/g, (l) => l.toUpperCase())}
+//             </span>
+//           ))
+//         ) : (
+//           <span className="text-gray-400 text-sm italic">No permissions</span>
+//         )}
+//       </div>
+//     ),
+//   },
+//   {
+//     header: "USERS COUNT",
+//     key: "users_count",
+//     render: (role: Role) => (
+//       <span className="px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium">
+//         {role.users_count || 0}
+//       </span>
+//     ),
+//   },
+//   { header: "ACTIONS", key: "actions" },
+// ];
 
 export default function Role() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -85,6 +86,7 @@ export default function Role() {
         open: true,
         title: "Error",
         description: "Failed to fetch roles",
+
         variant: "destructive",
       });
       setRoles([]);
@@ -117,12 +119,17 @@ export default function Role() {
   const handleDelete = async (roleId: number) => {
     if (window.confirm("Are you sure you want to delete this role?")) {
       try {
+        console.log(`Attempting to delete role with ID: ${roleId}`);
+
         await rolesService.deleteRole(roleId);
         await fetchRoles();
         toast({
           id: "delete",
           open: true,
+          className: "bg-green-600 text-white",
           description: "Role deleted successfully",
+
+
         });
       } catch (error: any) {
         toast({
@@ -143,6 +150,7 @@ export default function Role() {
         toast({
           id: "update",
           open: true,
+          className: "bg-green-600 text-white",
           description: "Role updated successfully",
         });
       } else {
@@ -150,6 +158,7 @@ export default function Role() {
         toast({
           id: "create",
           open: true,
+          className: "bg-green-600 text-white",
           description: "Role created successfully",
         });
       }
@@ -157,13 +166,43 @@ export default function Role() {
       setIsOpen(false);
       setEditingRole(null);
     } catch (error: any) {
-      toast({
-        id: "role-error",
-        open: true,
-        title: "Error",
-        description: error.message || "Failed to save role",
-        variant: "destructive",
-      });
+      //handle missing fields
+      if (!roleData.name  || !roleData.permissions) {
+        toast({
+          id: "missing-fields",
+          open: true,
+          title: "Missing Information",
+          description: "Please fill in all the required fields",
+          variant: "destructive",
+          className: "bg-red-600 text-white",
+        });
+        return;
+      }
+
+      if (error.response?.data?.message) {
+        // Handle API validation errors (e.g., email already taken)
+
+        toast({
+          id: "Role error",
+          open: true,
+          title: "Error",
+          description: error.response?.data?.message || "Failed to save Role",
+          variant: "destructive",
+          className: "bg-red-600 text-white",
+        });
+
+      } else {
+        //handle other errors (network errors, etc.)
+
+        toast({
+          id: "server error",
+          open: true,
+          title: "Unexpected Error",
+          description: "Something went wrong while saving the user. Please try again later.",
+          className: "bg-red-600 text-white",
+          variant: "destructive"
+        });
+      }
     }
   };
 

@@ -76,6 +76,17 @@ export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.permissions.length === 0) {
+      toast({
+        id : "permission-error",
+        open: true,
+        title: "Missing Permissions",
+        description: "Please select at least one permission",
+        variant: "destructive",
+        className: "bg-red-500 text-white",
+      }) ; 
+      return;
+    }
     setLoading(true);
     try {
       await onSubmit(formData);

@@ -1,3 +1,3 @@
-export default function campagne(){
-  <div>campange page </div>
+export default function Campagne() {
+  return <div>campagne</div>;
 }

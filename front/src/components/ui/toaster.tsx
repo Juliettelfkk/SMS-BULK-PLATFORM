@@ -22,14 +22,14 @@ interface ToastItem {
 }
 
 export function Toaster() {
-  const { toasts } = useToast(); // Assuming useToast returns { toasts: ToastItem[] }
+  const { toasts } = useToast(); 
 
   return (
     <ToastProvider>
       {toasts.map(({ id, title, description, action, ...props }: ToastItem) => {
         return (
           <Toast key={id} {...props}>
-            <div className="grid gap-1">
+            <div className="grid gap-1 font-semibold">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && <ToastDescription>{description}</ToastDescription>}
             </div>

@@ -2,7 +2,7 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 
 i18next.use(initReactI18next).init({
-  debug: true,  // Set to true during development to log missing translations to the console
+  // debug: true,  // Set to true during development to log missing translations to the console
   fallbackLng: "en", // Default language if browser language is unavailable
   lng: (navigator.languages && navigator.languages[0]) || navigator.language, // Use the first language in the list or fallback to navigator.language
 

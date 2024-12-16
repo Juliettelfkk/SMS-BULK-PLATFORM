@@ -1,7 +1,6 @@
 // components/forms/UserForm.tsx
-import { useState, useEffect, ChangeEvent } from "react";
+import { useState, useEffect, ChangeEvent, use } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { Toast } from "@radix-ui/react-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@radix-ui/react-label";
 import {
@@ -21,10 +20,15 @@ import { Eye, EyeOff } from "lucide-react";
 
 
 
-export default function UserForm({ user, closeModal, onSubmit }: {
+
+export default function UserForm({ user, closeModal, onSubmit, error, successMessage, setError, setSuccessMessage }: {
   user: User,
   closeModal: () => void;
   onSubmit: (data: User) => Promise<void>;
+  error: string;
+  successMessage: string;
+  setError: React.Dispatch<React.SetStateAction<string>>;
+  setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
 }) {
   const { toast } = useToast();
   const [roles, setRoles] = useState<{ id: number; name: string }[]>([]);
@@ -47,7 +51,12 @@ export default function UserForm({ user, closeModal, onSubmit }: {
 
 
 
+
+
+
   useEffect(() => {
+    setError("");
+    setSuccessMessage("");
     const fetchRoles = async () => {
       try {
         const response = await userService.getRoles();
@@ -57,7 +66,7 @@ export default function UserForm({ user, closeModal, onSubmit }: {
       }
     };
     fetchRoles();
-  }, []);
+  }, [setError, setSuccessMessage]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -76,19 +85,12 @@ export default function UserForm({ user, closeModal, onSubmit }: {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSuccessMessage('');
     const { password, password_confirmation } = formData;
 
     // Check if the password and password_confirmation match
     if (password !== password_confirmation) {
-      // toast({
-      //   id: "password-mismatch",
-      //   open : true,
-      //   variant: "destructive",
-      //   title: "Password Mismatch",
-      //   description: "Passwords do not match"
-
-      window.alert("Passwords do not match");
-      ;
+      setError("Passwords do not match");
       return;
     }
     setLoading(true);
@@ -105,8 +107,13 @@ export default function UserForm({ user, closeModal, onSubmit }: {
     try {
       await onSubmit({
         ...submitData,
-        role_id: parseInt(submitData.role_id, 10)
+        role_id: parseInt(submitData.role_id, 10),
       });
+      setSuccessMessage("");
+    } catch (error: any) {
+      console.error("Error occurred during form submission:", error); // Add this line
+      setError(error.message || 'Something went wrong. Please try again later.');
+    
     } finally {
       setLoading(false);
     }
@@ -120,6 +127,16 @@ export default function UserForm({ user, closeModal, onSubmit }: {
             <h2 className="text-lg font-semibold mb-4">
               {user ? "Edit User" : "Create User"}
             </h2>
+            {(successMessage && !error) && (
+              <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
+                {successMessage}
+              </div>
+            )}
+            {(error && !successMessage) && (
+              <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+                {error}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
@@ -155,7 +172,7 @@ export default function UserForm({ user, closeModal, onSubmit }: {
                   <SelectTrigger>
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white">
                     {roles.map(role => (
                       <SelectItem key={role.id} value={role.id.toString()}>
                         {role.name}
