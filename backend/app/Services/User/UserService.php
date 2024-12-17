@@ -20,6 +20,7 @@ class UserService
     public function getAllUsers( $searchTerm = null, $perPage = 10): LengthAwarePaginator
     {
         $query =  $this->user->with('role') ; 
+        
         //search functionality 
         if ($searchTerm ) {
             $query->where(function ($query) use ($searchTerm) {
@@ -27,9 +28,7 @@ class UserService
                 ->orWhere('email', 'like', '%' . $searchTerm . '%') ;
             });}
 
-        return $query
-        
-        ->paginate(
+        return $query->paginate(
             $perPage,
             ['*'],
             'page',

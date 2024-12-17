@@ -38,7 +38,7 @@ export default function AuthForm({
             height={80}
           />
           <h2 className="mt-8 text-center text-2xl font-bold tracking-tight text-gray-800">
-{t('loginPage.message')}          </h2>
+        {t('loginPage.message')}          </h2>
 
           <div className="mt-8">
             <form className="space-y-6" onSubmit={handleSubmit}>

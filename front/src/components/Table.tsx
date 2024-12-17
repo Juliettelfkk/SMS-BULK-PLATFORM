@@ -8,7 +8,7 @@ interface TableProps<T> {
   loading?: boolean;
   onEdit?: (item: T) => void;
   onDelete?: (id: number) => void;
-  searchTerm?: string; // Optional search term
+  searchTerm?: string;
 }
 
 export default function Table<T extends { id: number }>({
@@ -17,7 +17,7 @@ export default function Table<T extends { id: number }>({
   loading = false,
   onEdit,
   onDelete,
-  searchTerm = '', // Default to empty string
+  searchTerm = '',
 }: TableProps<T>): React.ReactElement {
   const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
     sortKey: "",
@@ -38,7 +38,7 @@ export default function Table<T extends { id: number }>({
       columns.some(column => {
         const value = column.key === 'actions' 
           ? '' 
-          : String(item[column.key as keyof T]).toLowerCase();
+          : String(getNestedValue(item, column.key)).toLowerCase();
         return value.includes(searchTerm.toLowerCase());
       })
     );
@@ -46,7 +46,15 @@ export default function Table<T extends { id: number }>({
     setFilteredData(filtered);
   }, [data, searchTerm, columns]);
 
+  // Helper function to get nested property values
+  const getNestedValue = (obj: any, path: string): any => {
+    return path.split('.').reduce((acc, part) => 
+      acc && acc[part] !== undefined ? acc[part] : '', obj);
+  };
+
   const handleHeaderClick = (column: TableColumn<T>) => {
+    if (column.sortable === false) return;
+
     setSort((prevSort) => ({
       sortKey: column.key,
       direction: column.key === prevSort.sortKey ? (prevSort.direction === "asc" ? "desc" : "asc") : "asc",
@@ -57,8 +65,8 @@ export default function Table<T extends { id: number }>({
     if (!sort.sortKey) return arrayToSort;
 
     return [...arrayToSort].sort((a, b) => {
-      const aValue = a[sort.sortKey as keyof T];
-      const bValue = b[sort.sortKey as keyof T];
+      const aValue = getNestedValue(a, sort.sortKey);
+      const bValue = getNestedValue(b, sort.sortKey);
 
       const aStr = typeof aValue === "string" ? aValue.toLowerCase() : aValue;
       const bStr = typeof bValue === "string" ? bValue.toLowerCase() : bValue;
@@ -111,7 +119,7 @@ export default function Table<T extends { id: number }>({
       );
     }
 
-    return <span className="text-gray-600">{String(item[column.key as keyof T])}</span>;
+    return <span className="text-gray-600">{String(getNestedValue(item, column.key))}</span>;
   };
 
   return (
@@ -122,15 +130,21 @@ export default function Table<T extends { id: number }>({
             {columns.map((column, index) => (
               <th
                 key={index}
-                onClick={() => handleHeaderClick(column)}
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                onClick={() => column.sortable !== false && handleHeaderClick(column)}
+                className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${
+                  column.sortable !== false ? "cursor-pointer" : "cursor-default"
+                }`}
               >
                 <div className="flex items-center gap-1">
                   {column.header}
-                  {column.key === sort.sortKey && (
+                  {column.sortable !== false && (
                     <ArrowUp
                       className={`h-4 w-4 transition-transform ${
-                        sort.direction === "desc" ? "rotate-180" : ""
+                        column.key === sort.sortKey
+                          ? sort.direction === "desc"
+                            ? "rotate-180 text-gray-800"
+                            : "text-gray-800"
+                          : "text-gray-400"
                       }`}
                     />
                   )}

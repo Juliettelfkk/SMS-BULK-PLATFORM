@@ -4,59 +4,69 @@
 @import "@fortawesome/fontawesome-free/css/all.css";
 
 /* Hide scrollbar for the entire website while maintaining scroll functionality */
+/* Remove hidden scrollbars */
 html {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+ -ms-overflow-style: auto;  /* IE and Edge */
+  scrollbar-width: thin;  /* Firefox */
 }
 
 html::-webkit-scrollbar {
-  display: none;  /* Chrome, Safari, Opera */
+  display: block;
+
 }
 
-/* This ensures all scrollable containers also hide scrollbars */
-.overflow-y-auto,
-.overflow-x-auto,
-.overflow-auto {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+/* General scrollbar styles */
+.scrollbar-y {
+  overflow-y: auto; /* Make y-scroll functional */
 }
 
-.overflow-y-auto::-webkit-scrollbar,
-.overflow-x-auto::-webkit-scrollbar,
-.overflow-auto::-webkit-scrollbar {
-  display: none;  /* Chrome, Safari, Opera */
+.scrollbar-y::-webkit-scrollbar {
+  width: 8px; /* Adjust scrollbar width */
 }
+
+.scrollbar-y::-webkit-scrollbar-track {
+  background-color: #f1f1f1; /* Light gray track */
+}
+
+.scrollbar-y::-webkit-scrollbar-thumb {
+  background-color: #d1d5db; /* Tailwind gray-300 */
+  border-radius: 8px; /* Rounded scrollbar thumb */
+}
+
+.scrollbar-y::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af; /* Tailwind gray-400 */
+}
+/* Hide the scrollbar for the sidebar */
+.sidebar::-webkit-scrollbar {
+  display: none; /* Hide the scrollbar */
+}
+
+/* General styles for the sidebar */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  overflow-y: auto; /* Makes the sidebar scrollable */
+  scrollbar-width: none;  /* For Firefox */
+}
+
+/* Scrollable content within the sidebar */
+.sidebar .flex-1 {
+  overflow-y: auto; /* Allows scrolling inside the sidebar */
+}
+
+/* Ensure the sidebar content is still scrollable while the scrollbar is hidden */
+.sidebar .flex-1::-webkit-scrollbar {
+  display: none;  /* Hide the scrollbar */
+}
+
 
 body {
   font-family: Arial, Helvetica, sans-serif;
 }
+
 /* Add to your globals.css */
-@layer utilities {
-  .scrollbar-thin {
-    scrollbar-width: thin;
-  }
-  
-  .scrollbar-thumb-red-500::-webkit-scrollbar-thumb {
-    background-color: rgb(239, 68, 68);
-    border-radius: 6px;
-  }
-  
-  .scrollbar-track-transparent::-webkit-scrollbar-track {
-    background-color: transparent;
-  }
-  
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-  
-  .scrollbar-hide {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
-  }
-}
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -85,6 +95,7 @@ body {
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
   }
+
   .dark {
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
@@ -117,7 +128,7 @@ body {
   * {
     @apply border-none;
   }
- 
+
   body {
     @apply bg-background text-foreground;
   }

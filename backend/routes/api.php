@@ -40,10 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
         // Role permissions management
         Route::post('roles/{role}/permissions/add', [RoleController::class, 'addPermissions']);
         Route::post('roles/{role}/permissions/remove', [RoleController::class, 'removePermissions']);
-    });
-
-    // Permission management routes - typically only super admins
-    Route::middleware('permission:manage_permissions')->group(function () {
         Route::apiResource('permissions', PermissionController::class);
     });
 });

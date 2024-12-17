@@ -17,10 +17,17 @@ export default function LoginForm() {
       const response = await login(email, password);
       if (response && response.token) {
         router.push("/dashboard");
+        
       }
     } catch (err : any) {
       if (err.message === "Network Error") {
         console.log("Something went wrong, please try again later.");
+        // toast({
+        //   id : "network-error",
+        //   open : true  ,
+        //   description: "Something went wrong, please try again later." , 
+        //   className : "bg-white text-red-600" 
+        // })
       } else {
         console.log("Login failed:", err.message);
       }

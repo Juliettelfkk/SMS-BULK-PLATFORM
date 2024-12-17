@@ -9,40 +9,8 @@ import userService from "@/services/api/userService";
 import { useToast } from "@/hooks/use-toast";
 import { User } from "@/types/types";
 import { serialize } from "v8";
+import { columnsUser } from "@/components/Columns";
 
-const columns = [
-  {
-    header: "NAME",
-    key: "name",
-    render: (user: User) => (
-      <div className="flex items-center space-x-3">
-        <span className="font-medium text-gray-900">{user.name}</span>
-      </div>
-    )
-  },
-  {
-    header: "EMAIL",
-    key: "email"
-  },
-  {
-    header: "ROLE",
-    key: "role",
-    render: (user: User) => (
-      <span className="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
-        {user.role?.name || 'No Role'}
-      </span>
-    )
-  },
-  {
-    header: "CREATED",
-    key: "created_at",
-    render: (user: User) => (
-      <span className="text-gray-600">
-        {new Date(user.created_at ?? '').toLocaleDateString()}      </span>
-    )
-  },
-  { header: "ACTIONS", key: "actions" }
-];
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -188,7 +156,7 @@ export default function Users() {
 
       {/* Table */}
       <Table
-        columns={columns}
+        columns={columnsUser}
         data={users}
         loading={loading}
         onEdit={handleEdit}

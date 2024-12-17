@@ -101,9 +101,9 @@ export default function Menu({ collapsed  }: { collapsed: boolean }) {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className=" sidebar  flex flex-col   ">
       {/* Logo section */}
-      <div className="flex-none bg-red-600 p-4">
+      <div className="flex-none  p-4">
         <div className="flex items-center justify-center lg:justify-start gap-3">
           <div className="bg-white rounded-full p-2 shadow-md">
             <Image
@@ -142,7 +142,7 @@ export default function Menu({ collapsed  }: { collapsed: boolean }) {
                       onMouseEnter={() => handleMouseEnter(itemIndex)}
                       onMouseLeave={handleMouseLeave}
                     >
-                      <Link  // Replace <a> with <Link>
+                      <Link  
                         href={item.href}
                         className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200
                           ${isActive(item.href)

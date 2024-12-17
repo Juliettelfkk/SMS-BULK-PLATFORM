@@ -10,8 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Role, Permission, RoleData, } from "@/types/types";
 import { columns } from "@/components/Columns";
 
-// const columns: Column<Role>[] = [
-//   {
+
 //     header: "NAME",
 //     key: "name",
 //     render: (role: Role) => (
