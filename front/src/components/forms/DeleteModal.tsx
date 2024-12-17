@@ -1,0 +1,35 @@
+"use client";
+
+import React from "react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+
+interface DeleteModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  description: string;
+}
+
+export default function DeleteModal({ isOpen, onClose, onConfirm , description }: DeleteModalProps) {
+  return (
+    <Dialog  aria-describedby="" open={isOpen} onOpenChange={onClose}>
+      <DialogContent id="dialog content">
+        <DialogHeader id="dialog header">
+          <DialogTitle>Confirm Deletion</DialogTitle>
+        </DialogHeader>
+        
+        {description && <div>{description}</div>}
+       
+        <DialogFooter id="dialog footer">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={onConfirm}>
+            Delete
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

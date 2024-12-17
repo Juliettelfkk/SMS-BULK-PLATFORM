@@ -68,3 +68,11 @@ export interface TableColumn<T> {
   sortable?: boolean;
 }
 
+export interface Stats {
+  totalUsers: number;
+  totalRoles: number;
+  usersByRole: Array<{
+    role: string;
+    count: number;
+  }>;
+}

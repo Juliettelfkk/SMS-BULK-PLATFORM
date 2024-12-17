@@ -1,3 +1,4 @@
+"use client";
 import { Permission, Role } from "@/types/types";
 import type { TableColumn as Column, User } from "@/types/types";
 
@@ -82,7 +83,7 @@ export const columnsUser : Column<User>[] = [
       header: "ROLE",
       key: "role.name", // Sort by the nested `role.name`
       render: (user: User) => {
-        console.log(user.role?.name); // Access the nested `role.name`
+        // console.log(user.role?.name); // acess the object role name
         return (
           <span className="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
             {user.role?.name || 'No Role'}

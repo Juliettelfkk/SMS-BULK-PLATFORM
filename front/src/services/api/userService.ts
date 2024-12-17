@@ -23,46 +23,41 @@ class UserService {
       const response = await api.post('/api/users', userData);
       return response.data;
     } catch (error: any) {
-      // Handle validation errors specifically
-      if (axios.isAxiosError(error) && error.response && error.response.status === 422) {
+      if (axios.isAxiosError(error)) {
+        // Specific validation error handling
         if (error.response?.status === 422) {
           const errors = error.response.data.errors;
-          console.log(errors);
-
           const errorMessages = {
             email: errors.email?.[0],
             name: errors.name?.[0],
             password: errors.password?.[0],
-            role: errors.role_id?.[0] ,
+            role: errors.role_id?.[0],
           };
-          // Prioritize specific error messages
-
-          const prioritizedErrorMessages = [
-            errorMessages.email,
-            errorMessages.password,
-            errorMessages.name,
-            errorMessages.role
-          ].filter(Boolean);
-
-          //throw the first first available error message
-          throw new Error(prioritizedErrorMessages[0] || 'Validation failed');
           
-
+  
+          // Create a more comprehensive error message
+          const combinedErrorMessage = Object.values(errorMessages)
+            .filter(Boolean)
+            .join('; ');
+  
+          throw new Error(combinedErrorMessage || 'Validation failed');
         }
+  
+        // Handle other HTTP error responses
         if (error.response) {
           throw new Error(error.response.data.message || 'Server error occurred');
-        } else if (error.request) {
-          // The request was made but no response was received
+        }
+  
+        // Network or request setup errors
+        if (error.request) {
           throw new Error('No response from server. Please check your connection.');
         }
       }
-
+  
       // Fallback for any other unexpected errors
-
-      throw new Error("An unexpected error occurred");
+      throw new Error(error.message || "An unexpected error occurred");
     }
   }
-
   async updateUser(id: number, userData: User) {
     try {
       const response = await api.put(`/api/users/${id}`, userData);

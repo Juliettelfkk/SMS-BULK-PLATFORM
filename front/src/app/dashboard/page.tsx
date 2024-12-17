@@ -7,14 +7,8 @@ import {  Card as UiCard,
   CardContent as UiCardContent } from "@/components/ui/card";
 
 import { Users, ShieldCheck } from 'lucide-react';
-interface Stats {
-  totalUsers: number;
-  totalRoles: number;
-  usersByRole: Array<{
-    role: string;
-    count: number;
-  }>;
-}
+import { Stats } from '@/types/types';
+
 
 const CustomCard = (props : React.HTMLAttributes<HTMLDivElement>) => {
   return (

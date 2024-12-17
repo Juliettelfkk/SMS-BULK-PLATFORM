@@ -1,15 +1,18 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import UserForm from "@/components/forms/UserForm";
 import Pagination from "@/components/Pagination";
-import Table from "@/components/Table";
 import TableSearch from "@/components/TableSearch";
 import Image from "next/image";
 import userService from "@/services/api/userService";
 import { useToast } from "@/hooks/use-toast";
 import { User } from "@/types/types";
 import { serialize } from "v8";
+import { useDashboard } from "@/hooks/useDashboard";
+import DataTable from "@/components/DataTable";
 import { columnsUser } from "@/components/Columns";
+import DeleteModal from "@/components/forms/DeleteModal";
+
 
 
 export default function Users() {
@@ -23,6 +26,9 @@ export default function Users() {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [error , setError] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string>('');
+  const { stats } = useDashboard();
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+const [userToDelete, setUserToDelete] = useState<number | null>(null) ;
 
 
   const fetchUsers = async () => {
@@ -34,8 +40,6 @@ export default function Users() {
       setUsers(response.data);
       setTotalPages(response.pagination.last_page);
       console.log("Pagination:", response.pagination.last_page);
-
-
     } catch (error) {
       toast({
         id: "error",
@@ -58,29 +62,37 @@ export default function Users() {
     setCurrentPage(1); // Reset to first page when searching
   };
 
-  const openModal = () => {
+  //useCallBack for memoizing functions to avoid unnecessary re-renders
+  const openModal = useCallback(() => {
     setEditingUser(null);
     setIsOpen(true);
-  };
+  }, []);
 
-  const closeModal = () => setIsOpen(false);
+  const closeModal = useCallback(() => setIsOpen(false), []);
 
-  const handleEdit = (user: User) => {
+  const handleEdit = useCallback((user: User) => {
     setEditingUser(user);
     setIsOpen(true);
-  };
+  }, []);
 
-  const handleDelete = async (userId: number) => {
-    if (window.confirm('Are you sure you want to delete this user?')) {
+  const handleDelete = useCallback((userId: number) => {
+  setUserToDelete(userId);
+  setIsDeleteModalOpen(true);
+  console.log("Delete User ID:", userId);
+
+  }, []);
+
+  const confirmDelete = async () => {
+    if (userToDelete !== null) {
       try {
-        await userService.deleteUser(userId);
-        await fetchUsers();
+        await userService.deleteUser(userToDelete);
         toast({
           id: "delete",
           open: true,
           description: "User deleted successfully",
           className: "bg-red-600 text-white",
         });
+        await fetchUsers();
       } catch (error: any) {
         toast({
           id: "delete-error",
@@ -89,13 +101,41 @@ export default function Users() {
           description: error.message || "Failed to delete user",
           variant: "destructive",
         });
+      } finally {
+        setIsDeleteModalOpen(false);
+        setUserToDelete(null);
       }
     }
   };
+  
 
+  // const handleDelete = async (userId: number) => {
+  //   if (window.confirm('Are you sure you want to delete this user?')) {
+  //     try {
+  //       await userService.deleteUser(userId);
+  //       await fetchUsers();
+  //       toast({
+  //         id: "delete",
+  //         open: true,
+  //         description: "User deleted successfully",
+  //         className: "bg-red-600 text-white",
+  //       });
+  //     } catch (error: any) {
+  //       toast({
+  //         id: "delete-error",
+  //         open: true,
+  //         title: "Error",
+  //         description: error.message || "Failed to delete user",
+  //         variant: "destructive",
+  //       });
+  //     }
+  //   }
+  // };
   const handleFormSubmit = async (userData: User) => {
      // Logic for submitting the form (either update or create)
     try {
+      setError('');
+      setSuccessMessage('');
       //check if user is being edited 
       if (editingUser && editingUser.id) {
         await userService.updateUser(editingUser.id, userData);
@@ -123,10 +163,10 @@ export default function Users() {
       setIsOpen(false);
       setEditingUser(null);
     } catch (error: any) {
-
+      
      
-    setError(error.message);
-     setSuccessMessage('');
+      setError(error.message || 'An unexpected error occurred');
+      setSuccessMessage('');
         
       }
      
@@ -137,7 +177,12 @@ export default function Users() {
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
       {/* Top */}
       <div className="flex items-center justify-between pb-2">
+        <div className="flex items-center gap-2">
         <h1 className="hidden md:block text-lg font-semibold">Users</h1>
+
+        <span className="text-default-400 text-small text-gray-500">Total {stats.totalUsers} </span>
+
+        </div>
         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
           <div className="w-full sm:w-80">
             <TableSearch placeholder="Search by User or Email" onSearch={handleSearch} />
@@ -155,7 +200,7 @@ export default function Users() {
       </div>
 
       {/* Table */}
-      <Table
+      <DataTable
         columns={columnsUser}
         data={users}
         loading={loading}
@@ -184,6 +229,14 @@ export default function Users() {
           onSubmit={handleFormSubmit}
         />
       )}
+
+      {/* Delete Modal */}
+      <DeleteModal
+      isOpen={isDeleteModalOpen}
+      onClose={() => setIsDeleteModalOpen(false)}
+      onConfirm={confirmDelete} 
+      description="Are you sure you want to delete this user?"
+      />
     </div>
   );
 }
