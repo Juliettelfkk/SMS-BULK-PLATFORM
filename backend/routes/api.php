@@ -14,8 +14,7 @@ Route::post('/login', [AuthenticationController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthenticationController::class, 'logout']);
     Route::get('/profile', [AuthenticationController::class, 'profile']);
-    //route for paginated roles
-    Route::get('/roles', [RoleController::class, 'index']);
+    //route for fetching users and roles
     Route::get('/users', [UserController::class, 'index']);
 
 
@@ -43,3 +42,4 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('permissions', PermissionController::class);
     });
 });
+Route::get('/roles', [RoleController::class, 'index']);

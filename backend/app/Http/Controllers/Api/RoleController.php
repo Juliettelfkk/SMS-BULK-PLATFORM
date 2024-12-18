@@ -26,34 +26,41 @@ class RoleController extends Controller
     public function index(Request $request)
     {
         try {
-            $roles = Role::withCount('users')  // Count users per role
-                        ->with('permissions'); // Eager load permissions
+            $roles = Role::withCount('users')  
+                        ->with('permissions'); 
             
             // Search functionality 
             if ($request->has('search')) {
                 $searchTerm = $request->input('search');  
 
                 $roles->where(function ($query) use ($searchTerm) {
-                    $query->where('name', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('description', 'like', '%' . $searchTerm . '%');
+                    $query->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($searchTerm) . '%'])
+                    ->orWhereRaw('LOWER(description) LIKE ?', ['%' . strtolower($searchTerm) . '%'])
+                    ->orWhereHas('permissions', function ($query) use ($searchTerm) {
+                    $query->whereRaw('LOWER(permissions.name) LIKE ?', ['%' . strtolower($searchTerm) . '%']);
+            }) ;
                 });
+
+             
+
             }
 
-            // Pagination with the option to pass 'per_page' in the query
+            // Pagination 
             $roles = $roles->paginate(
-                $request->input('per_page', 10),  // Default per page is 10
-                ['*'],                            // All columns
-                'page',                           // Pagination parameter
-                $request->input('page', 1)        // Current page
+                $request->input('per_page', 10),  
+                ['*'],                           
+                'page',                           
+                $request->input('page', 1)        
             );
 
-            // Return the paginated result using PaginationResource
             return new PaginationResource($roles);
 
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
+  
+
 
     /**
      * Create new role

@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 class UserController extends Controller
 {
     use ApiResponse;
-    
+
     protected $userService;
 
     public function __construct(UserService $userService)
@@ -28,7 +28,7 @@ class UserController extends Controller
     {
         $serchTerm = request()->input('search');
         $perPage = request()->input('per_page', 10);
-        $users = $this->userService->getAllUsers($serchTerm ,$perPage);
+        $users = $this->userService->getAllUsers($serchTerm, $perPage);
         // return response()->json(['users' => $users]);
         return response()->json(new PaginationResource($users));
     }
@@ -46,7 +46,7 @@ class UserController extends Controller
         ]);
 
         $user = $this->userService->createUser($validated);
-        
+
         return response()->json([
             'message' => 'User created successfully',
             'user' => $user->load('role')
