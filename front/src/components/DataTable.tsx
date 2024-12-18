@@ -1,7 +1,7 @@
-"use client" ;
+"use client";
 
-import React, { useState, useEffect } from "react";
-import { ArrowUp, Pencil, Trash2, Loader2 } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { 
   Table, 
   TableBody, 
@@ -30,55 +30,43 @@ export default function ShadcnTable<T extends { id: number }>({
   loading = false,
   onEdit,
   onDelete,
-  searchTerm = '',
+  searchTerm = "",
   loadingRowCount = 5,
 }: TableProps<T>): React.ReactElement {
+  const [tableData, setTableData] = useState<T[]>([]); // Persisted data
   const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
     sortKey: "",
     direction: "asc",
   });
 
-  const [filteredData, setFilteredData] = useState<T[]>(data);
-
-  // Effect to handle search and filtering
+  // Populate the tableData on initial load
   useEffect(() => {
-    if (!searchTerm) {
-      setFilteredData(data);
-      return;
-    }
+    if (data.length > 0) setTableData(data);
+  }, [data]);
 
-    // Perform case-insensitive search across all columns
-    const filtered = data.filter(item => 
-      columns.some(column => {
-        const value = column.key === 'actions' 
-          ? '' 
-          : String(getNestedValue(item, column.key)).toLowerCase();
-        return value.includes(searchTerm.toLowerCase());
-      })
-    );
-
-    setFilteredData(filtered);
-  }, [data, searchTerm, columns]);
-
-  // Helper function to get nested property values
   const getNestedValue = (obj: any, path: string): any => {
     return path.split('.').reduce((acc, part) => 
       acc && acc[part] !== undefined ? acc[part] : '', obj);
   };
 
-  const handleHeaderClick = (column: TableColumn<T>) => {
-    if (column.sortable === false) return;
+  const filteredData = useMemo(() => {
+    if (!searchTerm) return tableData;
 
-    setSort((prevSort) => ({
-      sortKey: column.key,
-      direction: column.key === prevSort.sortKey ? (prevSort.direction === "asc" ? "desc" : "asc") : "asc",
-    }));
-  };
+    return tableData.filter((item) =>
+      columns.some((column) => {
+        const value =
+          column.key === "actions"
+            ? ""
+            : String(getNestedValue(item, column.key)).toLowerCase();
+        return value.includes(searchTerm.toLowerCase());
+      })
+    );
+  }, [tableData, searchTerm, columns]);
 
-  const getSorted = (arrayToSort: T[]): T[] => {
-    if (!sort.sortKey) return arrayToSort;
+  const sortedData = useMemo(() => {
+    if (!sort.sortKey) return filteredData;
 
-    return [...arrayToSort].sort((a, b) => {
+    return [...filteredData].sort((a, b) => {
       const aValue = getNestedValue(a, sort.sortKey);
       const bValue = getNestedValue(b, sort.sortKey);
 
@@ -87,15 +75,30 @@ export default function ShadcnTable<T extends { id: number }>({
 
       if (aStr === bStr) return 0;
 
-      if (sort.direction === "asc") {
-        return aStr > bStr ? 1 : -1;
-      } else {
-        return aStr < bStr ? 1 : -1;
-      }
+      return sort.direction === "asc" ? (aStr > bStr ? 1 : -1) : (aStr < bStr ? 1 : -1);
     });
+  }, [filteredData, sort]);
+
+  const handleHeaderClick = (column: TableColumn<T>) => {
+    if (column.sortable === false) return;
+
+    setSort((prevSort) => ({
+      sortKey: column.key,
+      direction:
+        column.key === prevSort.sortKey
+          ? prevSort.direction === "asc"
+            ? "desc"
+            : "asc"
+          : "asc",
+    }));
   };
 
-  const sortedData = getSorted(filteredData);
+  const handleDelete = (id: number) => {
+    if (onDelete) {
+      onDelete(id); // Execute external logic
+    }
+    setTableData((prevData) => prevData.filter((item) => item.id !== id)); // Update client cache
+  };
 
   const renderCell = (column: TableColumn<T>, item: T) => {
     if (column.render) return column.render(item);
@@ -117,7 +120,7 @@ export default function ShadcnTable<T extends { id: number }>({
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => onDelete(item.id)}
+              onClick={() => handleDelete(item.id)}
               className="text-red-600 hover:bg-red-50"
             >
               <Trash2 className="h-4 w-4" />
@@ -130,7 +133,6 @@ export default function ShadcnTable<T extends { id: number }>({
     return <span>{String(getNestedValue(item, column.key))}</span>;
   };
 
-  // Render loading state
   if (loading) {
     return (
       <Table>
@@ -163,13 +165,12 @@ export default function ShadcnTable<T extends { id: number }>({
       <TableHeader className="bg-primary/5">
         <TableRow>
           {columns.map((column, index) => (
-            <TableHead 
+            <TableHead
               key={index}
-              onClick={() => column.sortable !== false && handleHeaderClick(column)}
-              className={`
-                ${column.sortable !== false ? "cursor-pointer" : "cursor-default"}
-                text-primary font-bold
-              `}
+              onClick={() => handleHeaderClick(column)}
+              className={`${
+                column.sortable !== false ? "cursor-pointer" : "cursor-default"
+              } text-primary font-bold`}
             >
               <div className="flex items-center gap-1">
                 {column.header}
@@ -200,9 +201,7 @@ export default function ShadcnTable<T extends { id: number }>({
           sortedData.map((item) => (
             <TableRow key={item.id}>
               {columns.map((column, colIndex) => (
-                <TableCell key={colIndex}>
-                  {renderCell(column, item)}
-                </TableCell>
+                <TableCell key={colIndex}>{renderCell(column, item)}</TableCell>
               ))}
             </TableRow>
           ))

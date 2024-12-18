@@ -14,8 +14,6 @@ import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropdownButton from "@/components/DropdownButton";
 
-
-
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
   const [users, setUsers] = useState([]);
@@ -33,14 +31,10 @@ export default function Users() {
   const [isDropdownVisible, setIsDropdownVisible] = useState(false);
 
   const fetchUsers = async () => {
-    setLoading(true);
     try {
       const response = await userService.getUsers(currentPage, searchTerm);
-      // console.log("API Response:", searchTerm);
-
       setUsers(response.data);
       setTotalPages(response.pagination.last_page);
-      console.log("Pagination:", response.pagination.last_page);
     } catch (error) {
       toast({
         id: "error",
@@ -60,7 +54,7 @@ export default function Users() {
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
-    setCurrentPage(1); // Reset to first page when searching
+    setCurrentPage(1); // Reset current page when searching
   };
 
   //useCallBack for memoizing functions to avoid unnecessary re-renders
@@ -79,7 +73,6 @@ export default function Users() {
   const handleDelete = useCallback((userId: number) => {
     setUserToDelete(userId);
     setIsDeleteModalOpen(true);
-    // console.log("Delete User ID:", userId);
 
   }, []);
 
@@ -164,8 +157,7 @@ export default function Users() {
       setIsOpen(false);
       setEditingUser(null);
     } catch (error: any) {
-
-
+      console.log("handleFormSubmit error", error);
       setError(error.message || 'An unexpected error occurred');
       setSuccessMessage('');
 
@@ -193,7 +185,7 @@ export default function Users() {
             <TableSearch placeholder="Search by User or Email" onSearch={handleSearch} />
           </div>
        
-          <DropdownButton  />
+          {/* <DropdownButton  /> */}
           <button
             onClick={openModal}
             className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"

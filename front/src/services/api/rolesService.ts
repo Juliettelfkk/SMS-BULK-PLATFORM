@@ -11,7 +11,6 @@ class RolesService {
         per_page: 10,        // Ensure 'per_page' is also passed
       },
     });
-    console.log("API Response:", response.data);
     return response.data;
   } catch (error) {
     throw this.handleError(error);

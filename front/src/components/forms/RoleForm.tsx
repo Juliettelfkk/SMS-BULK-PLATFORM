@@ -14,11 +14,16 @@ type RoleFormProps = {
     description: string;
     permissions: number[];
   }) => Promise<void>;
+  error: string;
+  successMessage: string;
+  setError: React.Dispatch<React.SetStateAction<string>>;
+  setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
+
 };
 
 
 
-export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) {
+export default function RoleForm({ role, closeModal, onSubmit , error, successMessage, setError, setSuccessMessage }: RoleFormProps) {
   const [formData, setFormData] = useState<{
     name: string;
     description: string;
@@ -35,6 +40,8 @@ export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) 
   const { toast } = useToast();
 
   useEffect(() => {
+    setError("");
+    setSuccessMessage("");
     fetchPermissions();
     if (role) {
       setFormData({
@@ -51,15 +58,10 @@ export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) 
       const permissions = await rolesService.getPermissions();
       console.log('Fetched permissions:', permissions);
       setAvailablePermissions(permissions);
-    } catch (err) {
-      console.error('Permission fetch error:', err);
-      toast({
-        id : "permission-error",
-        open: true,
-        title: "Error",
-        description: "Failed to load permissions",
-        variant: "destructive",
-      });
+    } catch (error) {
+      // console.error("Failed to fetch roles:", error);
+   
+      setError("Failed to load permissions");
     } finally {
       setPermissionsLoading(false);
     }
@@ -76,15 +78,10 @@ export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSuccessMessage('');
     if (formData.permissions.length === 0) {
-      toast({
-        id : "permission-error",
-        open: true,
-        title: "Missing Permissions",
-        description: "Please select at least one permission",
-        variant: "destructive",
-        className: "bg-red-500 text-white",
-      }) ; 
+   
+      setError("Please select at least one permission");
       return;
     }
     setLoading(true);
@@ -99,6 +96,7 @@ export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) 
         description: typeof err === 'string' ? err : "Failed to save role",
         variant: "destructive",
       });
+      setError(typeof err === 'string' ? err : "Failed to save role");
     } finally {
       setLoading(false);
     }
@@ -115,6 +113,16 @@ export default function RoleForm({ role, closeModal, onSubmit }: RoleFormProps) 
             {role ? 'Modify role details' : 'Add a new role to the system'}
           </p>
         </div>
+        {(successMessage && !error) && (
+              <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
+                {successMessage}
+              </div>
+            )}
+            {(error && !successMessage) && (
+              <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+                {error}
+              </div>
+            )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>

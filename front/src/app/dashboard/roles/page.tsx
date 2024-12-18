@@ -22,9 +22,11 @@ export default function Role() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState<string>('');
-    const { stats } = useDashboard();
-    const [isDeleteModalOpen , setIsDeleteModalOpen] = useState(false);
-    const [roleToDelete , setRoleToDelete] = useState<number | null>(null) ;
+  const { stats } = useDashboard();
+  const [isDeleteModalOpen , setIsDeleteModalOpen] = useState(false);
+  const [roleToDelete , setRoleToDelete] = useState<number | null>(null) ;
+  const [error, setError] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string>('');
   
 
   const handlePageChange = (page: number) => {
@@ -32,7 +34,7 @@ export default function Role() {
   };
 
   const fetchRoles = async () => {
-    setLoading(true);
+    // setLoading(true);
     try {
       const response = await rolesService.getRoles(currentPage, searchTerm);
       // console.log("API Response:", searchTerm);
@@ -136,6 +138,8 @@ const confirmDelete = async () => {
 
   const handleFormSubmit = async (roleData: RoleData) => {
     try {
+      setError('');
+      setSuccessMessage('');
       if (editingRole) {
         await rolesService.updateRole(editingRole.id, roleData);
         toast({
@@ -156,44 +160,10 @@ const confirmDelete = async () => {
       await fetchRoles();
       setIsOpen(false);
       setEditingRole(null);
-    } catch (error: any) {
-      //handle missing fields
-      if (!roleData.name  || !roleData.permissions) {
-        toast({
-          id: "missing-fields",
-          open: true,
-          title: "Missing Information",
-          description: "Please fill in all the required fields",
-          variant: "destructive",
-          className: "bg-red-600 text-white",
-        });
-        return;
-      }
-
-      if (error.response?.data?.message) {
-        // Handle API validation errors (e.g., email already taken)
-
-        toast({
-          id: "Role error",
-          open: true,
-          title: "Error",
-          description: error.response?.data?.message || "Failed to save Role",
-          variant: "destructive",
-          className: "bg-red-600 text-white",
-        });
-
-      } else {
-        //handle other errors (network errors, etc.)
-
-        toast({
-          id: "server error",
-          open: true,
-          title: "Unexpected Error",
-          description: "Something went wrong while saving the user. Please try again later.",
-          className: "bg-red-600 text-white",
-          variant: "destructive"
-        });
-      }
+    } catch (error: any) 
+    {
+      setError(error.message || 'An unexpected error occurred');
+      setSuccessMessage('');
     }
   };
 
@@ -242,6 +212,10 @@ const confirmDelete = async () => {
       {/* Role Form Modal */}
       {isOpen && (
         <RoleForm
+        error={error}
+        setError={setError}
+        successMessage={successMessage}
+        setSuccessMessage={setSuccessMessage}
           role={editingRole ?? undefined}
           closeModal={closeModal}
           onSubmit={handleFormSubmit}
