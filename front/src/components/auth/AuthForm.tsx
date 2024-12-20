@@ -1,5 +1,4 @@
 // components/auth/AuthForm.jsx
-"use client";
 import Image from "next/image";
 import LanguageSelector from "../ui/LanguageSelector";
 import { useTranslation } from "react-i18next";

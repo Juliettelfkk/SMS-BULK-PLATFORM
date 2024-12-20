@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaginationResource;
+use App\Services\Role\PermissionService;
 use App\Services\Role\RoleService;
 use App\Models\Role;
+use App\Models\Permission;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -26,40 +28,80 @@ class RoleController extends Controller
     public function index(Request $request)
     {
         try {
-            $roles = Role::withCount('users')  
-                        ->with('permissions'); 
+            $rolesQuery = Role::withCount('users')->with('permissions');
             
             // Search functionality 
-            if ($request->has('search')) {
-                $searchTerm = $request->input('search');  
-
-                $roles->where(function ($query) use ($searchTerm) {
-                    $query->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($searchTerm) . '%'])
-                    ->orWhereRaw('LOWER(description) LIKE ?', ['%' . strtolower($searchTerm) . '%'])
-                    ->orWhereHas('permissions', function ($query) use ($searchTerm) {
-                    $query->whereRaw('LOWER(permissions.name) LIKE ?', ['%' . strtolower($searchTerm) . '%']);
-            }) ;
+            if ($request->has('search') && $request->filled('search')) {
+                $searchTerm = strtolower($request->input('search'));
+                
+                $rolesQuery->where(function ($query) use ($searchTerm) {
+                    $query->whereRaw('LOWER(name) LIKE ?', ["%{$searchTerm}%"])
+                        ->orWhereRaw('LOWER(description) LIKE ?', ["%{$searchTerm}%"])
+                        ->orWhereHas('permissions', function ($subQuery) use ($searchTerm) {
+                            $subQuery->whereRaw('LOWER(permissions.name) LIKE ?', ["%{$searchTerm}%"]);
+                        });
                 });
-
-             
-
             }
 
             // Pagination 
-            $roles = $roles->paginate(
+            $roles = $rolesQuery->paginate(
                 $request->input('per_page', 10),  
                 ['*'],                           
                 'page',                           
                 $request->input('page', 1)        
             );
 
-            return new PaginationResource($roles);
+            // Get all permissions
+            $permissions = Permission::all()->map(function ($permission) {
+                return [
+                    'id' => $permission->id,
+                    'name' => $permission->name,
+                    'description' => $permission->description,
+                ];
+            });
+
+            // Format roles for the response
+            $formattedRoles = $roles->map(function ($role) {
+                return [
+                    'id' => $role->id,
+                    'name' => $role->name,
+                    'description' => $role->description,
+                    'created_at' => $role->created_at,
+                    'updated_at' => $role->updated_at,
+                    'users_count' => $role->users_count,
+                    'permissions' => $role->permissions->map(function ($permission) {
+                        return [
+                            'id' => $permission->id,
+                            'name' => $permission->name,
+                            'description' => $permission->description,
+                            'created_at' => $permission->created_at,
+                            'updated_at' => $permission->updated_at,
+                            'pivot' => [
+                                'role_id' => $permission->pivot->role_id,
+                                'permission_id' => $permission->pivot->permission_id
+                            ]
+                        ];
+                    })
+                ];
+            });
+
+            // Use the updated PaginationResource
+            return new PaginationResource([
+                'data' => $formattedRoles,
+                'permissions' => $permissions,
+                'pagination' => [
+                    'total' => $roles->total(),
+                    'per_page' => $roles->perPage(),
+                    'current_page' => $roles->currentPage(),
+                    'last_page' => $roles->lastPage()
+                ]
+            ]);
 
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
-  
+
 
 
     /**

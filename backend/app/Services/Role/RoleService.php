@@ -15,6 +15,50 @@ class RoleService
     }
 
     /**
+     * Get all roles with their permissions and a list of all permissions in the database
+     */
+    public function getAllRolesWithPermissions()
+    {
+        // Fetch all roles with permissions and user count
+        $roles = $this->role
+            ->withCount('users')
+            ->with('permissions')
+            ->get()
+            ->map(function ($role) {
+                return [
+                    'id' => $role->id,
+                    'name' => $role->name,
+                    'description' => $role->description,
+                    'permissions' => $role->permissions->map(function ($permission) {
+                        return [
+                            'id' => $permission->id,
+                            'name' => $permission->name,
+                            'description' => $permission->description,
+                        ];
+                    }),
+                    'users_count' => $role->users_count,
+                    'created_at' => $role->created_at,
+                    'updated_at' => $role->updated_at,
+                ];
+            });
+
+        // Fetch all permissions in the database
+        $permissions = \App\Models\Permission::all()->map(function ($permission) {
+            return [
+                'id' => $permission->id,
+                'name' => $permission->name,
+                'description' => $permission->description,
+            ];
+        });
+
+        return [
+            'roles' => $roles,
+            'permissions' => $permissions,
+        ];
+    }
+
+
+    /**
      * Get all roles with permissions
      */
     public function getAllRoles()

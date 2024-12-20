@@ -1,51 +1,73 @@
+
 import api from './axiosConfig';
+import Cookies from 'js-cookie';
 
 class AuthService {
-    setLocalStorage(key: string , value: string) {
+    // setLocalStorage(key: string , value: string) {
+    //     if (typeof window !== 'undefined') {
+    //         localStorage.setItem(key, value);
+    //     }
+    // }
+    setCookie(key: string, value: string, options: { expires?: number, path?: string } = {}) {
         if (typeof window !== 'undefined') {
-            localStorage.setItem(key, value);
+            Cookies.set(key, value, { ...options, secure: true, sameSite: 'Strict' });
         }
     }
 
-    getLocalStorage(key : string) {
+
+    // getLocalStorage(key : string) {
+    //     if (typeof window !== 'undefined') {
+    //         return localStorage.getItem(key);
+    //     }
+    //     return null;
+    // }
+    getCookie(key: string) {
         if (typeof window !== 'undefined') {
-            return localStorage.getItem(key);
+            return Cookies.get(key);
         }
         return null;
     }
 
-    removeLocalStorage(key : string) {
+    // removeLocalStorage(key : string) {
+    //     if (typeof window !== 'undefined') {
+    //         localStorage.removeItem(key);
+    //     }
+    // }
+    removeCookie(key: string) {
         if (typeof window !== 'undefined') {
-            localStorage.removeItem(key);
+            Cookies.remove(key);
         }
     }
 
-    async login(email: string , password: string) {
+    async login(email: string, password: string) {
         try {
             const response = await api.post('/api/login', {
                 email,
                 password
             });
-            
+
             if (response.data.token) {
-                this.setLocalStorage('token', response.data.token);
-                this.setLocalStorage('user', JSON.stringify(response.data.user));
+                // Save the token to localStorage
+                const userJson = JSON.stringify(response.data.user); // Ensure it's a valid JSON string
+                this.setCookie('token', response.data.token, { expires: 7 });
+                this.setCookie('user', userJson, { expires: 7 }); // Store the user as a JSON string
             }
-            
+
             return response.data;
-        } catch (error : any) {
-            throw error.response?.data || error;
+        } catch (error: any) {
+            throw error.response?.data || error.message || error;
         }
     }
 
     async logout() {
         try {
             await api.post('/api/logout');
-            this.removeLocalStorage('token');
-            this.removeLocalStorage('user');
+            // Remove the cookies on logout
+            this.removeCookie('token');
+            this.removeCookie('user');
             return true;
-        } catch (error : any) {
-            throw error.response?.data || error;
+        } catch (error: any) {
+            throw error.response?.data || error.message || error;
         }
     }
 
@@ -53,18 +75,26 @@ class AuthService {
         try {
             const response = await api.get('/api/profile');
             return response.data;
-        } catch (error : any) {
-            throw error.response?.data || error;
+        } catch (error: any) {
+            throw error.response?.data || error.message || error;
         }
     }
 
     getUser() {
-        const userStr = this.getLocalStorage('user');
-        return userStr ? JSON.parse(userStr) : null;
+        const userStr = this.getCookie('user');
+        // console.log('User cookie value:', userStr);  // Log the cookie value to check its content
+
+        try {
+            return userStr ? JSON.parse(userStr) : null;
+        } catch (error) {
+            console.error('Error parsing user cookie:', error);
+            return null;
+        }
     }
+    
 
     isAuthenticated() {
-        return !!this.getLocalStorage('token');
+        return !!this.getCookie('token');
     }
 }
 

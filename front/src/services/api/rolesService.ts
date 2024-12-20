@@ -8,7 +8,7 @@ class RolesService {
       params: {
         page: currentPage,
         search: searchTerm,  // Ensure that 'search' is passed here, not 'searchTerm'
-        per_page: 10,        // Ensure 'per_page' is also passed
+        per_page: 10,
       },
     });
     return response.data;
@@ -36,6 +36,7 @@ class RolesService {
       return response.data;
     } catch (error) {
       throw this.handleError(error);
+      
     }
   }
 

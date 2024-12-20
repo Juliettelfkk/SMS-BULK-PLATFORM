@@ -13,7 +13,7 @@ import {
 import userService from "@/services/api/userService";
 import { Checkbox } from "../ui/checkbox";
 import { Button } from "../ui/button";
-import { User } from "@/types/types";
+import { Role, User } from "@/types/types";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -21,7 +21,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 
 
-export default function UserForm({ user, closeModal, onSubmit, error, successMessage, setError, setSuccessMessage }: {
+export default function UserForm({ user, closeModal, onSubmit, error, successMessage, setError, setSuccessMessage, roles }: {
   user: User,
   closeModal: () => void;
   onSubmit: (data: User) => Promise<void>;
@@ -29,9 +29,9 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
   successMessage: string;
   setError: React.Dispatch<React.SetStateAction<string>>;
   setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
+  roles: Role[];
 }) {
   const { toast } = useToast();
-  const [roles, setRoles] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [changePassword, setChangePassword] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false); //password visibility
@@ -48,25 +48,6 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
     password: "",
     password_confirmation: "",
   });
-
-
-
-
-
-
-  useEffect(() => {
-    setError("");
-    setSuccessMessage("");
-    const fetchRoles = async () => {
-      try {
-        const response = await userService.getRoles();
-        setRoles(response.data || []);
-      } catch (error) {
-        console.error("Failed to fetch roles:", error);
-      }
-    };
-    fetchRoles();
-  }, [setError, setSuccessMessage]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

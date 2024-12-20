@@ -1,10 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import rolesService from "@/services/api/rolesService";
 import { useToast } from "@/hooks/use-toast";
-import  { Role } from "@/types/types";
-
-
+import { Permission, Role } from "@/types/types";
 
 type RoleFormProps = {
   role?: Role;
@@ -18,12 +15,19 @@ type RoleFormProps = {
   successMessage: string;
   setError: React.Dispatch<React.SetStateAction<string>>;
   setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
-
+  permissions: Permission[];
 };
 
-
-
-export default function RoleForm({ role, closeModal, onSubmit , error, successMessage, setError, setSuccessMessage }: RoleFormProps) {
+export default function RoleForm({ 
+  role, 
+  closeModal, 
+  onSubmit, 
+  error, 
+  successMessage, 
+  setError, 
+  setSuccessMessage, 
+  permissions 
+}: RoleFormProps) {
   const [formData, setFormData] = useState<{
     name: string;
     description: string;
@@ -34,15 +38,12 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
     permissions: []
   });
 
-  const [availablePermissions, setAvailablePermissions] = useState<{ id: number; name: string; description?: string }[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [permissionsLoading, setPermissionsLoading] = useState<boolean>(true);
   const { toast } = useToast();
 
   useEffect(() => {
     setError("");
     setSuccessMessage("");
-    fetchPermissions();
     if (role) {
       setFormData({
         name: role.name || "",
@@ -50,22 +51,7 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
         permissions: role.permissions?.map((p) => p.id) || []
       });
     }
-  }, [role]);
-
-  const fetchPermissions = async () => {
-    setPermissionsLoading(true);
-    try {
-      const permissions = await rolesService.getPermissions();
-      console.log('Fetched permissions:', permissions);
-      setAvailablePermissions(permissions);
-    } catch (error) {
-      // console.error("Failed to fetch roles:", error);
-   
-      setError("Failed to load permissions");
-    } finally {
-      setPermissionsLoading(false);
-    }
-  };
+  }, [role, setError, setSuccessMessage]);
 
   const handlePermissionToggle = (permissionId: number) => {
     setFormData((prev) => ({
@@ -80,7 +66,6 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
     e.preventDefault();
     setSuccessMessage('');
     if (formData.permissions.length === 0) {
-   
       setError("Please select at least one permission");
       return;
     }
@@ -90,8 +75,8 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
       closeModal();
     } catch (err) {
       toast({
-        id : "role-error",
-        open : true,
+        id: "role-error",
+        open: true,
         title: "Error",
         description: typeof err === 'string' ? err : "Failed to save role",
         variant: "destructive",
@@ -114,15 +99,15 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
           </p>
         </div>
         {(successMessage && !error) && (
-              <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
-                {successMessage}
-              </div>
-            )}
-            {(error && !successMessage) && (
-              <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
-                {error}
-              </div>
-            )}
+          <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
+            {successMessage}
+          </div>
+        )}
+        {(error && !successMessage) && (
+          <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
@@ -151,11 +136,14 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Permissions</label>
             <div className="border border-gray-200 rounded-md p-4 max-h-48 overflow-y-auto">
-              {permissionsLoading ? (
-                <div className="text-sm text-gray-500 text-center py-2">Loading permissions...</div>
-              ) : availablePermissions.length > 0 ? (
-                availablePermissions.map((permission) => (
-                  <label key={permission.id} className="flex items-center gap-2 py-2 hover:bg-gray-50 px-2 rounded-md cursor-pointer">
+              {permissions.length === 0 ? (
+                <div className="text-sm text-gray-500 text-center py-2">No permissions available</div>
+              ) : (
+                permissions.map((permission) => (
+                  <label 
+                    key={permission.id} 
+                    className="flex items-center gap-2 py-2 hover:bg-gray-50 px-2 rounded-md cursor-pointer"
+                  >
                     <input
                       type="checkbox"
                       checked={formData.permissions.includes(permission.id)}
@@ -168,8 +156,6 @@ export default function RoleForm({ role, closeModal, onSubmit , error, successMe
                     </div>
                   </label>
                 ))
-              ) : (
-                <div className="text-sm text-gray-500 text-center py-2">No permissions available</div>
               )}
             </div>
           </div>

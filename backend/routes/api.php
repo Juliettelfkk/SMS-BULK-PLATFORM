@@ -15,7 +15,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthenticationController::class, 'logout']);
     Route::get('/profile', [AuthenticationController::class, 'profile']);
     //route for fetching users and roles
-    Route::get('/users', [UserController::class, 'index']);
+
 
 
 
@@ -43,3 +43,5 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 Route::get('/roles', [RoleController::class, 'index']);
+Route::get('/users', [UserController::class, 'index']);
+

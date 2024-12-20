@@ -2,22 +2,23 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Bell, Search, Menu as MenuIcon } from "lucide-react";
+import { Bell, Search, Menu as MenuIcon, Hand } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, Button, Avatar } from "@nextui-org/react";
+import { useLogout } from "@/hooks/useLogout";
 
-interface NavbarProps {
-  onToggleSidebar: () => void;
-}
 
-export default function Navbar({ onToggleSidebar }: NavbarProps) {
+
+export default function Navbar({ onToggleSidebar, fullWidth }: { onToggleSidebar: () => void, fullWidth: boolean }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const { user } = useAuth();
+  const handleLogout = useLogout();
 
   return (
-    <nav className="sticky top-0 z-30 w-full bg-white border-b border-gray-200 shadow-sm">
+    <nav className={`sticky top-0 z-30 w-full  ${fullWidth ? 'w-full' : 'w-auto'} bg-white border-b border-gray-200 shadow-sm`}>
       <div className="px-4 h-16 flex items-center justify-between">
         {/* Left side */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 ">
           <button
             onClick={onToggleSidebar}
             className="p-2 rounded-lg hover:bg-gray-100"
@@ -46,7 +47,6 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
             <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
           </button>
 
-          {/* User Profile */}
           <div className="relative group">
             <div
               className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100"
@@ -60,13 +60,25 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
                   {user?.role?.name || ""}
                 </div>
               </div>
-              <Image
-                src="/images/user.png"
-                alt="User Avatar"
-                width={32}
-                height={32}
-                className="rounded-full"
-              />
+            
+              <Dropdown>
+                <DropdownTrigger>
+                  <Image
+                    alt="Profile"
+                    width={40}
+                    height={40}
+                    className="transition-transform"
+                    src="/images/user.png"
+                  />
+
+                </DropdownTrigger>
+                <DropdownMenu>
+                  <DropdownItem key="profile" >Profile</DropdownItem>
+                  <DropdownItem key="settings" >Settings</DropdownItem>
+                  <DropdownItem   onPress={handleLogout}   className="text-red-500" color="danger" key="logout">Logout</DropdownItem>
+                </DropdownMenu>
+              </Dropdown>
+
             </div>
           </div>
         </div>

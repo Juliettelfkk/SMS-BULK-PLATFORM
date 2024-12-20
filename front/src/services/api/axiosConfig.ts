@@ -1,10 +1,13 @@
 import axios from 'axios';
+import Cookies from 'js-cookie';
+
 
 const getToken = () => {
-    if (typeof window !== 'undefined') {
-        return localStorage.getItem('token');
-    }
-    return null;
+    // if (typeof window !== 'undefined') {
+    //     return localStorage.getItem('token');
+    // }
+    // return null;
+    return Cookies.get('token');
 };
 
 const api = axios.create({
@@ -30,8 +33,10 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401 && typeof window !== 'undefined') {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
+            // localStorage.removeItem('token');
+            // localStorage.removeItem('user');
+            Cookies.remove('token');
+            Cookies.remove('user');
             window.location.href = '/login';
         }
         return Promise.reject(error);

@@ -7,41 +7,37 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-50 scrollbar-y ">
+    <div className="min-h-screen bg-gray-50 scrollbar-y">
       <div className="flex relative">
         {/* Sidebar - Responsive Approach */}
         <aside 
-          className={`
-            
-              fixed inset-y-0 left-0 z-50 transition-all duration-300
-              bg-gradient-to-b from-red-600 to-red-700
-
-      
-         
-
-       
-
-
+          className={`fixed inset-y-0 left-0 z-50 transition-all duration-500
+            bg-gradient-to-b from-red-600 to-red-700
+            transform ${isSidebarCollapsed ? 'translate-x-0' : '-translate-x-full'}
 
             # Mobile Screens
             w-[250px] 
-            ${isSidebarCollapsed ? 'translate-x-0' : '-translate-x-full'}
-
-            # Small Screens (sm)
             sm:w-[180px]
+            sm:translate-x-0
+
 
             # Medium Screens (md)
             md:w-[200px]
             md:translate-x-0
 
+            # Small Screens (sm)
+           
+
             # Large Screens (lg)
             lg:w-[250px]
+            lg:translate-x-0
+
 
             # Extra Large Screens (xl)
             xl:w-[280px]
 
             # Conditional Collapse for Larger Screens
-            ${isSidebarCollapsed ? '  md:w-[80px] lg:w-[80px] xl:w-[80px]' : ''}
+            ${isSidebarCollapsed ? 'md:w-[80px] lg:w-[80px] xl:w-[80px]' : ''}
           `}
         >
           <Menu collapsed={isSidebarCollapsed} />
@@ -57,8 +53,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Main Content - Responsive Margin */}
         <main 
-          className={`
-            flex-1 transition-all duration-300 min-h-screen bg-red-50/30
+          className={`flex-1 transition-all duration-300 min-h-screen bg-red-50/30
 
             # Mobile Screens
             w-full pl-0
@@ -79,17 +74,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             ${isSidebarCollapsed 
               ? 'md:pl-[80px] lg:pl-[80px] xl:pl-[80px]' 
               : ''}
+
+            # Full Width Navbar (when sidebar is collapsed)
+            ${isSidebarCollapsed ? 'min-h-screen w-full relative' : ''}
           `}
         >
           {/* Top Navbar */}
           <Navbar 
             onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            fullWidth={isSidebarCollapsed} 
           />
 
           {/* Page Content */}
           <div className="p-4 sm:p-6">
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+            
               {children}
+             
             </div>
           </div>
         </main>
@@ -97,3 +98,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
+screen

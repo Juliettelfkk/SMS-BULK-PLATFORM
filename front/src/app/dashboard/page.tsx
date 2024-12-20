@@ -1,16 +1,17 @@
 "use client";
 import React from 'react';
 import { useDashboard } from '@/hooks/useDashboard';
-import {  Card as UiCard,
-  CardHeader as UiCardHeader,
-  CardTitle as UiCardTitle,
-  CardContent as UiCardContent } from "@/components/ui/card";
+import { 
+  Card as UiCard, 
+  CardHeader as UiCardHeader, 
+  CardTitle as UiCardTitle, 
+  CardContent as UiCardContent 
+} from "@/components/ui/card";
 
 import { Users, ShieldCheck } from 'lucide-react';
 import { Stats } from '@/types/types';
 
-
-const CustomCard = (props : React.HTMLAttributes<HTMLDivElement>) => {
+const CustomCard = (props: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div {...props} className={`rounded-lg shadow ${props.className || ""}`}>
       {props.children}
@@ -18,7 +19,7 @@ const CustomCard = (props : React.HTMLAttributes<HTMLDivElement>) => {
   );
 }
 
-const CustomCardContent = (props : React.HTMLAttributes<HTMLDivElement>) => {
+const CustomCardContent = (props: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div {...props} className={`p-4 ${props.className || ""}`}>
       {props.children}
@@ -26,15 +27,15 @@ const CustomCardContent = (props : React.HTMLAttributes<HTMLDivElement>) => {
   );
 }
 
-const CustomCardHeader = (props : React.HTMLAttributes<HTMLDivElement>) => {
-  return ( 
+const CustomCardHeader = (props: React.HTMLAttributes<HTMLDivElement>) => {
+  return (
     <div {...props} className={`flex items-center justify-between ${props.className || ""}`}>
       {props.children}
     </div>
-  ) ;
+  );
 }
 
-const CustomCardTitle = (props : React.HTMLAttributes<HTMLDivElement>) => {
+const CustomCardTitle = (props: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div {...props} className={`text-lg font-semibold ${props.className || ""}`}>
       {props.children}
@@ -42,13 +43,9 @@ const CustomCardTitle = (props : React.HTMLAttributes<HTMLDivElement>) => {
   );
 }
 
-
-
-
 export default function DashboardPage() {
-
   const { stats, loading, error } = useDashboard() as {
-    stats : Stats ,
+    stats: Stats,
     loading: boolean,
     error: string | null
   };
@@ -79,16 +76,14 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between pb-2">
         <h1 className="hidden md:block text-lg font-semibold">Dashboard</h1>
         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-          
+          {/* Additional content or filters can go here */}
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 mt-4">
-        <CustomCard  className="bg-gradient-to-br from-blue-50 to-blue-100">
-       
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-6 mt-4">
+        <CustomCard className="bg-gradient-to-br from-blue-50 to-blue-100">
           <CustomCardContent className="p-6 flex items-center justify-between">
-
             <div>
               <p className="text-sm font-medium text-blue-600">Total Users</p>
               <p className="text-2xl font-bold text-blue-800">{stats.totalUsers}</p>
