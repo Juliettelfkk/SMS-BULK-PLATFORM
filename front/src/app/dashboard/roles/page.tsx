@@ -10,6 +10,8 @@ import type { Role, Permission, RoleData, } from "@/types/types";
 import { columns } from "@/components/Columns";
 import DataTable from "@/components/DataTable";
 import DeleteModal from "@/components/forms/DeleteModal";
+import DropDownMenu from "@/components/ui/DropDownMenu";
+
 
 
 export default function Role() {
@@ -29,23 +31,19 @@ export default function Role() {
   const [totalElements, setTotalElements] = useState(0);
 
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
 
   const fetchRoles = async () => {
     // setLoading(true);
     try {
       const response = await rolesService.getRoles(currentPage, searchTerm);
-      // console.log("API Response:", searchTerm);
+      // console.log("Fetched roles:", response);
+      // console.log("Fetched permissions:", response.permissions);
+      // console.log("Fetched total elements:", response.paginatin);
+
       setRoles(response.data);
-      console.log("f:", response.permissions);
-      setPermissions(response.permissions);    
-        // setTotalPages(6);
-
-
+      setPermissions(response.permissions);   
       setTotalPages(response.pagination.last_page);
-      setTotalElements(response.pagination.total);
+     setTotalElements(response.pagination.total); // Update total elements
     } catch (error: any) {
       toast({
         id: "error",
@@ -70,47 +68,28 @@ export default function Role() {
     setCurrentPage(1); // Reset to first page when searching
   };
 
-  const openModal = () => {
+ 
+   const openModal = useCallback(() => {
     setEditingRole(null);
-    setIsOpen(true);
-  };
+      setError("");
+      setSuccessMessage("");
+      setIsOpen(true);
+    }, []);
 
-  const closeModal = () => setIsOpen(false);
+    const closeModal = () => {
+      setIsOpen(false);
+      setError("");
+      setSuccessMessage("");
+    };
 
-  const handleEdit = (role: Role) => {
+  const handleEdit = useCallback((role : Role) => {
     setEditingRole(role);
     setIsOpen(true);
-  };
+  }, []);
 
-  // const handleDelete = async (roleId: number) => {
-  //   if (window.confirm("Are you sure you want to delete this role?")) {
-  //     try {
-  //       console.log(`Attempting to delete role with ID: ${roleId}`);
-
-  //       await rolesService.deleteRole(roleId);
-  //       toast({
-  //         id: "delete",
-  //         open: true,
-  //         className: "bg-green-600 text-white",
-  //         description: "Role deleted successfully",
-
-
-  //       });
-  //     } catch (error: any) {
-  //       toast({
-  //         id: "delete-error",
-  //         open: true,
-  //         title: "Error",
-  //         description: error.message || "Failed to delete role",
-  //         variant: "destructive",
-  //       });
-  //     }
-  //   }
-  // };
   const handleDelete = useCallback(async (roleId: number) => {
     setRoleToDelete(roleId);
     setIsDeleteModalOpen(true);
-    console.log(`Attempting to delete role with ID: ${roleId}`);
   }, []);
 
   const confirmDelete = async () => {
@@ -123,6 +102,7 @@ export default function Role() {
           className: "bg-green-600 text-white",
           description: "Role deleted successfully",
         });
+        fetchRoles();
       } catch (error: any) {
         toast({
           id: "delete-error",
@@ -142,8 +122,7 @@ export default function Role() {
 
   const handleFormSubmit = async (roleData: RoleData) => {
     try {
-      setError('');
-      setSuccessMessage('');
+    
       if (editingRole) {
         await rolesService.updateRole(editingRole.id, roleData);
         toast({
@@ -165,16 +144,17 @@ export default function Role() {
         });
       }
 
-      setIsOpen(false);
-      setEditingRole(null);
+      setSuccessMessage('Role created successfully');
+      closeModal();
+      fetchRoles(); //this will update the table and total elements
     } catch (error: any) {
-      setError(error.message || 'An unexpected error occurred');
-      setSuccessMessage('');
+      setError(error || 'An unexpected error occurred');
+      
     }
   };
 
   return (
-    <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
+    <div className=" p-4 flex-1 rounded-md m-3 mt-0">
     {/* Top */}
     <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
       <div className="flex items-center gap-2">
@@ -182,9 +162,9 @@ export default function Role() {
         <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
         <span className="ml-2 text-default-400 text-small text-gray-500">Total {totalElements}</span>
       </div>
-      <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+      <div className="flex  flex-col md:flex-row items-center gap-4 w-full md:w-auto">
         {/* Search Bar */}
-        <div className="w-full sm:w-80">
+        <div className="w-full sm:w-80 ">
           <TableSearch
             placeholder="Search by Role or Description ..."
             onSearch={handleSearch}
@@ -197,6 +177,9 @@ export default function Role() {
         >
           <Image src="/images/plus.png" alt="add" width={14} height={14} />
         </button>
+        <DropDownMenu />
+        
+        
       </div>
     </div>
   
@@ -217,7 +200,7 @@ export default function Role() {
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
-        onPageChange={handlePageChange}
+        onPageChange={(page) => setCurrentPage(page)}
         setLoading={setLoading}
       />
     </div>

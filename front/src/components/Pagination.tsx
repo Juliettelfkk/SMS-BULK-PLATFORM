@@ -5,6 +5,8 @@ export default function Pagination({
   totalPages,
   onPageChange,
   setLoading 
+
+
 }: {
   currentPage: number;
   totalPages: number;

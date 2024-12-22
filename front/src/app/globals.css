@@ -8,6 +8,7 @@
 html {
  -ms-overflow-style: auto;  /* IE and Edge */
   scrollbar-width: thin;  /* Firefox */
+  
 }
 
 html::-webkit-scrollbar {

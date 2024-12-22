@@ -28,32 +28,15 @@ class UserController extends Controller
     public function index(Request $request)
     {
         try {
-            // Fetch users with their roles
-            $usersQuery = User::with('role');
-            
-            // Search functionality 
-            if ($request->has('search') && $request->filled('search')) {
-                $searchTerm = strtolower($request->input('search'));
+            $searchTerm = $request->input('search', null);
+            $perPage = $request->input('per_page', 10);
 
-                $usersQuery->where(function ($query) use ($searchTerm) {
-                    $query->whereRaw('LOWER(name) LIKE ?', ["%{$searchTerm}%"])
-                        ->orWhereRaw('LOWER(email) LIKE ?', ["%{$searchTerm}%"])
-                        ->orWhereHas('role', function ($subQuery) use ($searchTerm) {
-                            $subQuery->whereRaw('LOWER(name) LIKE ?', ["%{$searchTerm}%"]);
-                        });
-                });
-            }
+            // Fetch users via the UserService
+            $users = $this->userService->getAllUsers($searchTerm, $perPage);
 
-            // Pagination 
-            $users = $usersQuery->paginate(
-                $request->input('per_page', 10),
-                ['*'],
-                'page',
-                $request->input('page', 1)
-            );
-
-            // Format users for the response
-            $formattedUsers = User::all()->map(function ($user) {
+            // Format users for the response - USE THE PAGINATED COLLECTION
+            $formattedUsers = $users->items(); // Get the actual collection of users
+            $formattedUsers = collect($formattedUsers)->map(function ($user) {
                 return [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -68,7 +51,7 @@ class UserController extends Controller
                 ];
             });
 
-            // Fetch all roles
+            // Fetch all roles (this is fine as it's a separate list)
             $roles = Role::all()->map(function ($role) {
                 return [
                     'id' => $role->id,
@@ -79,7 +62,6 @@ class UserController extends Controller
                 ];
             });
 
-            // Use the updated PaginationResource
             return new PaginationResource([
                 'data' => $formattedUsers,
                 'roles' => $roles,
@@ -95,7 +77,6 @@ class UserController extends Controller
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
-
     /**
      * Create new user
      */

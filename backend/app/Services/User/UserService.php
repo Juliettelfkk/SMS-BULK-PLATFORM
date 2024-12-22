@@ -17,33 +17,27 @@ class UserService
     /**
      * Get all users with their roles
      */
+    
+
     public function getAllUsers($searchTerm = null, $perPage = 10 , $filter = []): LengthAwarePaginator
     {
         $query =  $this->user->with('role');
 
-        //search functionality 
+        // Search functionality
         if ($searchTerm) {
             $searchTerm = strtolower($searchTerm); // Convert search term to lowercase
             $query->where(function ($query) use ($searchTerm) {
-                $query->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']) // Case-insensitive search for 'name'
-                    ->orWhereRaw('LOWER(email) LIKE ?', ['%' . $searchTerm . '%']) // Case-insensitive search for 'email'
+                $query->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%'])
+                    ->orWhereRaw('LOWER(email) LIKE ?', ['%' . $searchTerm . '%'])
                     ->orWhereHas('role', function ($query) use ($searchTerm) {
-                        $query->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']); // Case-insensitive search for related 'role' name
+                        $query->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']);
                     });
             });
         }
 
-        //filter functionality
-      
-        
-        return $query->paginate(
-            $perPage,
-            ['*'],
-            'page',
-            request()->input('page', 1)
-        );
+        // Pagination
+        return $query->paginate($perPage);
     }
-
     /**
      * Create a new user
      */

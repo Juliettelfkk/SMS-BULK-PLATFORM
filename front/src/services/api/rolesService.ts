@@ -7,7 +7,7 @@ class RolesService {
     const response = await api.get('/api/roles', {
       params: {
         page: currentPage,
-        search: searchTerm,  // Ensure that 'search' is passed here, not 'searchTerm'
+        search: searchTerm,  
         per_page: 10,
       },
     });
