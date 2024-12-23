@@ -1,0 +1,35 @@
+{
+  "loginPage": {
+    "message": "Bienvenue sur la plateforme BULK SMS",
+    "label": "Adresse email",
+    "passwordLabel": "Mot de passe",
+    "email": "Entrez votre email",
+    "password": "Entrez votre mot de passe",
+    "login": "Se connecter",
+    "loading": "Chargement...",
+    "forgotPassword": "Mot de passe oublié?"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "welcome": "Bienvenue, {name}!",
+    "users": "Utilisateurs",
+    "roles": "Rôles",
+    "settings": "Paramètres"
+  },
+  "role": {
+    "title": "Gestion des rôles",
+    "addRole": "Ajouter un rôle",
+    "editRole": "Modifier le rôle",
+    "deleteRole": "Supprimer le rôle",
+    "permissions": "Permissions"
+  },
+  "user": {
+    "title": "Gestion des utilisateurs",
+    "addUser": "Ajouter un utilisateur",
+    "editUser": "Modifier un utilisateur",
+    "deleteUser": "Supprimer un utilisateur",
+    "username": "Nom d'utilisateur",
+    "email": "Email",
+    "password": "Mot de passe"
+  }
+}

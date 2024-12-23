@@ -1,0 +1,19 @@
+{
+  "loginPage": {
+    "message": "Welcome to BULK SMS Platform",
+    "label": "Email",
+    "passwordLabel": "Password",
+    "email": "Enter your email",
+    "password": "Enter your password",
+    "login": "Sign In",
+    "loading": "Signing in...",
+    "forgotPassword": "Forgot password?"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back, {name}!",
+    "users": "Users",
+    "roles": "Roles",
+    "settings": "Settings"
+  }
+}

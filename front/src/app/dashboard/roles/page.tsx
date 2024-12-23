@@ -160,7 +160,7 @@ export default function Role() {
       <div className="flex items-center gap-2">
         {/* Title and Total Elements */}
         <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
-        <span className="ml-2 text-default-400 text-small text-gray-500">Total {totalElements}</span>
+        <span className="ml-2 t text-small text-gray-500">Total {totalElements}</span>
       </div>
       <div className="flex  flex-col md:flex-row items-center gap-4 w-full md:w-auto">
         {/* Search Bar */}

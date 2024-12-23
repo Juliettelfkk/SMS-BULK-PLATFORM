@@ -7,11 +7,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-50 scrollbar-y">
-      <div className="flex relative">
+    <div className="h-screen overflow-y-auto bg-gray-50 ">
+      <div className="flex relative  ">
+        
         {/* Sidebar - Responsive Approach */}
         <aside 
-          className={`fixed inset-y-0 left-0 z-50 transition-all duration-500
+          className={`sidebar fixed inset-y-0 left-0 z-50 transition-all duration-500
             bg-gradient-to-b from-red-600 to-red-700
             transform ${isSidebarCollapsed ? 'translate-x-0' : '-translate-x-full'}
 
@@ -86,8 +87,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           />
 
           {/* Page Content */}
-          <div className="p-4 sm:p-6">
-            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+          <div className="p-4 sm:p-6 ">
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 ">
             
               {children}
              

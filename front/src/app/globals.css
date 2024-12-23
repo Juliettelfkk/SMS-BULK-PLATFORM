@@ -3,70 +3,41 @@
 @tailwind utilities;
 @import "@fortawesome/fontawesome-free/css/all.css";
 
-/* Hide scrollbar for the entire website while maintaining scroll functionality */
-/* Remove hidden scrollbars */
-html {
- -ms-overflow-style: auto;  /* IE and Edge */
-  scrollbar-width: thin;  /* Firefox */
-  
-}
 
+/* Explicitly target the html element scrollbar */
 html::-webkit-scrollbar {
-  display: block;
-
+  width: 8px;
 }
 
-/* General scrollbar styles */
-.scrollbar-y {
-  overflow-y: auto; /* Make y-scroll functional */
+html::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.scrollbar-y::-webkit-scrollbar {
-  width: 8px; /* Adjust scrollbar width */
+html::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  border: 2px solid transparent;
 }
 
-.scrollbar-y::-webkit-scrollbar-track {
-  background-color: #f1f1f1; /* Light gray track */
+html::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.3);
 }
 
-.scrollbar-y::-webkit-scrollbar-thumb {
-  background-color: #d1d5db; /* Tailwind gray-300 */
-  border-radius: 8px; /* Rounded scrollbar thumb */
+/* Firefox */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
 }
 
-.scrollbar-y::-webkit-scrollbar-thumb:hover {
-  background-color: #9ca3af; /* Tailwind gray-400 */
-}
-/* Hide the scrollbar for the sidebar */
+/* Keep your existing sidebar scrollbar hiding as is */
 .sidebar::-webkit-scrollbar {
-  display: none; /* Hide the scrollbar */
+  display: none;
 }
 
-/* General styles for the sidebar */
 .sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100vh;
-  overflow-y: auto; /* Makes the sidebar scrollable */
-  scrollbar-width: none;  /* For Firefox */
+  scrollbar-width: none;
+  overflow-y: scroll;
 }
-
-/* Scrollable content within the sidebar */
-.sidebar .flex-1 {
-  overflow-y: auto; /* Allows scrolling inside the sidebar */
-}
-
-/* Ensure the sidebar content is still scrollable while the scrollbar is hidden */
-.sidebar .flex-1::-webkit-scrollbar {
-  display: none;  /* Hide the scrollbar */
-}
-
-
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 /* Add to your globals.css */
 @layer base {
   :root {
