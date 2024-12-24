@@ -9,11 +9,14 @@
     "loading": "Signing in...",
     "forgotPassword": "Forgot password?"
   },
-  "dashboard": {
+"dashboard": {
     "title": "Dashboard",
-    "welcome": "Welcome back, {name}!",
-    "users": "Users",
-    "roles": "Roles",
-    "settings": "Settings"
+    "totalUsers": "Total Users",
+    "totalRoles": "Total Roles",
+    "usersByRole": "Users by Role" ,
+    "Role" : "Role" , 
+    "userCount" : "User Count" , 
+    "percentage" : "Percentage"
   }
+  
 }

@@ -1,6 +1,7 @@
 "use client";
 import React from 'react';
 import { useDashboard } from '@/hooks/useDashboard';
+
 import { 
   Card as UiCard, 
   CardHeader as UiCardHeader, 
@@ -10,6 +11,7 @@ import {
 
 import { Users, ShieldCheck } from 'lucide-react';
 import { Stats } from '@/types/types';
+import { useTranslations } from 'next-intl';
 
 const CustomCard = (props: React.HTMLAttributes<HTMLDivElement>) => {
   return (
@@ -44,6 +46,8 @@ const CustomCardTitle = (props: React.HTMLAttributes<HTMLDivElement>) => {
 }
 
 export default function DashboardPage() {
+  const t = useTranslations("dashboard");
+
   const { stats, loading, error } = useDashboard() as {
     stats: Stats,
     loading: boolean,
@@ -69,12 +73,13 @@ export default function DashboardPage() {
       </div>
     );
   }
+  
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
       {/* Top */}
       <div className="flex items-center justify-between pb-2">
-        <h1 className="hidden md:block text-lg font-semibold">Dashboard</h1>
+        <h1 className="hidden md:block text-lg font-semibold">{t("title")}</h1>
         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
           {/* Additional content or filters can go here */}
         </div>
@@ -85,7 +90,7 @@ export default function DashboardPage() {
         <CustomCard className="bg-gradient-to-br from-blue-50 to-blue-100">
           <CustomCardContent className="p-6 flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-blue-600">Total Users</p>
+              <p className="text-sm font-medium text-blue-600">{t("totalUsers")}</p>
               <p className="text-2xl font-bold text-blue-800">{stats.totalUsers}</p>
             </div>
             <div className="p-4 bg-blue-500 rounded-full">
@@ -97,7 +102,7 @@ export default function DashboardPage() {
         <CustomCard className="bg-gradient-to-br from-green-50 to-green-100">
           <CustomCardContent className="p-6 flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-green-600">Total Roles</p>
+              <p className="text-sm font-medium text-green-600">{t("totalRoles")}</p>
               <p className="text-2xl font-bold text-green-800">{stats.totalRoles}</p>
             </div>
             <div className="p-4 bg-green-500 rounded-full">
@@ -110,16 +115,16 @@ export default function DashboardPage() {
       {/* Users by Role Table */}
       <CustomCard>
         <CustomCardHeader>
-          <CustomCardTitle className="text-lg font-semibold">Users by Role</CustomCardTitle>
+          <CustomCardTitle className="text-lg font-semibold ml-4 mt-2">{t("usersByRole")}</CustomCardTitle>
         </CustomCardHeader>
         <CustomCardContent>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="text-xs text-zinc-500 uppercase bg-gray-50">
                 <tr>
-                  <th className="text-left p-4">Role</th>
-                  <th className="text-left p-4">Users Count</th>
-                  <th className="text-left p-4">Percentage</th>
+                  <th className="text-left p-4">{t("Role")}</th>
+                  <th className="text-left p-4">{t("userCount")}</th>
+                  <th className="text-left p-4">{t("percentage")}</th>
                 </tr>
               </thead>
               <tbody>

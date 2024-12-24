@@ -3,15 +3,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import AuthForm from "@/components/auth/AuthForm";
+import { toast } from "@/hooks/use-toast";
 
 export default function LoginForm() {
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
-  const { login, error, loading } = useAuth();
+  const { login, error, loading , setError} = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e : React.FormEvent) => {
     e.preventDefault();
+    setError("");
     
     try {
       const response = await login(email, password);
@@ -21,15 +23,24 @@ export default function LoginForm() {
       }
     } catch (err : any) {
       if (err.message === "Network Error") {
-        console.log("Something went wrong, please try again later.");
-        // toast({
-        //   id : "network-error",
-        //   open : true  ,
-        //   description: "Something went wrong, please try again later." , 
-        //   className : "bg-white text-red-600" 
-        // })
+        console.log("Network error: Something went wrong, please try again later.");
+        const errorMessage = "Unable to connect to the server. Please check your internet connection and try again.";
+
+        toast({
+          open: true,
+          variant: "destructive",
+          title: "Connection Error",
+          description: errorMessage,
+          duration: 5000,
+        });
+    
+        setError(errorMessage);
+        console.error("Network error:", err);        
       } else {
-        console.log("Login failed:", err.message);
+        const errorMessage = err.message || "An unexpected error occurred. Please try again.";
+        setError(err.message);
+        setError(errorMessage);
+        console.error("Login failed:", err);
       }
     }
   };

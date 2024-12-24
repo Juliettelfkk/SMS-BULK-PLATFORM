@@ -29,7 +29,7 @@ export const useAuth = () => {
       if (error.message === "Network Error") {
         setError("Something went wrong, please try again later.");
       } else {
-        setError(error.message);
+        setError(error.message || "An unknown error occurred.");
       }
       throw error;
     } finally {
@@ -56,6 +56,7 @@ export const useAuth = () => {
     logout,
     loading,
     error,
+    setError,
     isAuthenticated,
   };
 };

@@ -11,10 +11,12 @@
   },
   "dashboard": {
     "title": "لوحة القيادة",
-    "welcome": "مرحبًا بك مرة أخرى، {name}!",
-    "users": "المستخدمين",
-    "roles": "الأدوار",
-    "settings": "الإعدادات"
+    "totalUsers": "إجمالي المستخدمين",
+    "totalRoles": "إجمالي الأدوار",
+    "usersByRole": "المستخدمين حسب الدور" ,
+    "Role" : "دور" , 
+    "userCount" : "عدد المستخدمين" ,
+    "percentage" : "النسبة"
   },
   "role": {
     "title": "إدارة الأدوار",

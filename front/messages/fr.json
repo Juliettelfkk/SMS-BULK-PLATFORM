@@ -10,11 +10,14 @@
     "forgotPassword": "Mot de passe oublié?"
   },
   "dashboard": {
-    "title": "Tableau de bord",
-    "welcome": "Bienvenue, {name}!",
-    "users": "Utilisateurs",
-    "roles": "Rôles",
-    "settings": "Paramètres"
+    "title": "Tableau De Bord",
+    "totalUsers": "Utilisateurs Totals",
+    "totalRoles": "Rôles Totals",
+    "usersByRole": "Utilisateurs par Rôle" ,
+    "Role" : "Rôle" ,
+    "userCount" : "Nombre d'utilisateurs", 
+    "percentage" : "Pourcentage"
+
   },
   "role": {
     "title": "Gestion des rôles",

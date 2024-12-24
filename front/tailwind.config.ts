@@ -12,10 +12,12 @@ export default {
   ],
   theme: {
   	extend: {
-			fontFamily: {
-				sans: ["var(--font-sans)", ...fontFamily.sans]
-			},
-
+  		fontFamily: {
+  			sans: [
+  				'var(--font-sans)',
+                    ...fontFamily.sans
+                ]
+  		},
   		colors: {
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
@@ -56,7 +58,8 @@ export default {
   				'3': 'hsl(var(--chart-3))',
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
-  			}
+  			},
+ 
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

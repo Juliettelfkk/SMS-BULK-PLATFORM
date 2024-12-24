@@ -9,6 +9,7 @@ export const useLogout = () => {
       router.push('/login'); // Redirect to login page
     } catch (error) {
       console.error('Logout failedcss:', error);
+      
     }
   };
   return handleLogout ; 
