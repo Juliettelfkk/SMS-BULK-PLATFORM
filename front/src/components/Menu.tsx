@@ -52,16 +52,6 @@ export default function Menu({ collapsed }: { collapsed: boolean }  ) {
   const handleMouseLeave = () => setActiveSubmenu(null);
   const isActive = (href: string): boolean => pathname === href;
   const handleLogout = useLogout(); 
-  
-  //  const handleLogout = async () => {
-  //   try {
-  //     await authService.logout();
-  //     router.push('/login');
-  //   } catch (error) {
-  //     console.error('Logout failed:', error);
-  //   }
-  // };
- 
 
   return (
     <div className="sidebar flex flex-col ">

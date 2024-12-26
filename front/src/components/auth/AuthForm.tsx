@@ -22,7 +22,6 @@ export default function AuthForm({
   const t = useTranslations("loginPage");
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-red-600 to-red-700">
       <div className="flex min-h-screen flex-col justify-center px-6 py-12 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-sm bg-gray-50 p-8 rounded-xl shadow-xl">
           <Image
@@ -104,6 +103,5 @@ export default function AuthForm({
           </div>
         </div>
       </div>
-    </div>
   );
 }
