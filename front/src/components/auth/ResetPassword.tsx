@@ -22,8 +22,8 @@ export  function ResetPasswordPage({password , setPassword, passwordConfirmation
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(email)}
-            required
             className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300"
+            required
 
           />
           <input

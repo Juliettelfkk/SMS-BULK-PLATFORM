@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\Auth\AuthenticationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\UserController;
@@ -17,7 +18,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthenticationController::class, 'profile']);
     //route for fetching users and roles
     Route::get('/roles', [RoleController::class, 'index']);
-    Route::get('/users', [UserController::class, 'index']); 
 
 
 
@@ -51,3 +51,5 @@ Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'
 Route::post('/reset-password', [PasswordResetController::class, 'reset']);
 
 
+Route::get('/users', [UserController::class, 'index']); 
+Route::get('activity-logs', [ActivityLogController::class, 'index']);

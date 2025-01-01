@@ -49,7 +49,6 @@ export default function Users() {
       setTotalElements(response.pagination.total);
     } catch (error) {
       toast({
-        id: "fetch-error",
         open: true,
         title: "Error",
         description: "Failed to fetch users",
@@ -99,7 +98,6 @@ export default function Users() {
       try {
         await userService.deleteUser(userToDelete);
         toast({
-          id: "delete",
           open: true,
           description: "User deleted successfully",
           className: "bg-red-600 text-white",
@@ -107,7 +105,7 @@ export default function Users() {
         fetchUsers();
       } catch (error: any) {
         toast({
-          id: "delete-error",
+      
           open: true,
           title: "Error",
           description: error.message || "Failed to delete user",
@@ -128,7 +126,6 @@ export default function Users() {
         await userService.updateUser(editingUser.id, userData);
         // setSuccessMessage("User updated successfully");
         toast({
-          id: "update",
           open: true,
           description: "User updated successfully",
           className: "bg-green-600 text-white",
@@ -139,7 +136,6 @@ export default function Users() {
         await userService.createUser(userData);
 
         toast({
-          id: "create",
           open: true,
           description: "User created successfully",
           className: "bg-green-600 text-white",

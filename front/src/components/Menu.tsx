@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from 'next/link';
-
 import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
 import authService from "@/services/api/authService";
@@ -17,6 +16,7 @@ import {
   Key,
   BarChart3,
   Shield,
+  HistoryIcon 
 } from 'lucide-react';
 import { useLogout } from "@/hooks/useLogout";
 
@@ -38,6 +38,7 @@ const menuItems = [
       { icon: Users, label: "Users", href: "/dashboard/users" },
       { icon: Shield, label: "Roles", href: "/dashboard/roles" },
       { icon: Settings, label: "Settings", href: "/dashboard/settings" },
+      {icon : HistoryIcon, label : "History ", href : "/dashboard/History"}
     ],
   },
 ];

@@ -1,13 +1,17 @@
 "use client";
 import { ResetPasswordPage } from '@/components/auth/ResetPassword';
 import { resetPassword } from '@/services/api/forgot-password';
-import { useSearchParams, useRouter } from 'next/navigation';  // Import useSearchParams
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';  // Import useSearchParams
 import { useState } from 'react';
 
 export default function ResetPassword() {
   const router = useRouter();
-  const searchParams = useSearchParams(); // Get the search params
-  const token = searchParams.get('token');  // Extract token from the query string
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const token = pathname.split('/reset-password/')[1];  // Extract token from the query string
+ 
+
+
   
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');

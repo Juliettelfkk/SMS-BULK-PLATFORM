@@ -1,4 +1,5 @@
 "use client";
+import { ActivityLog } from "@/types/activityLogs";
 import { Permission, Role } from "@/types/types";
 import type { TableColumn as Column, User } from "@/types/types";
 
@@ -81,9 +82,8 @@ export const columnsUser : Column<User>[] = [
 
     {
       header: "ROLE",
-      key: "role.name", // Sort by the nested `role.name`
+      key: "role.name", 
       render: (user: User) => {
-        // console.log(user.role?.name); // acess the object role name
         return (
           <span className="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
             {user.role?.name || 'No Role'}
@@ -102,3 +102,62 @@ export const columnsUser : Column<User>[] = [
     { header: "ACTIONS", key: "actions" , sortable: false},
   ];
 
+  export const columnsHistory: Column<ActivityLog>[] = [
+    {
+      header: "USER NAME",
+      key: "user_name",
+      render: (log: ActivityLog) => (
+        <span className="font-medium text-gray-900">{log.user_name}</span>
+      ),
+      sortable: true,
+    },
+    {
+      header: "ROLE",
+      key: "role_name",
+      render: (log: ActivityLog) => (
+        <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+          {log.role_name}
+        </span>
+      ),
+      sortable: true,
+    },
+    {
+      header: "ACTION",
+      key: "action",
+      render: (log: ActivityLog) => (
+        <span className="text-gray-600">{log.action}</span>
+      ),
+      sortable: true,
+    },
+    {
+      header: "ENTITY",
+      key: "entity",
+      render: (log: ActivityLog) => (
+        <span className="text-gray-600">{log.entity}</span>
+      ),
+      sortable: true,
+    },
+    {
+      header: "CHANGE",
+      key: "changes",
+      render: (log: ActivityLog) => {
+        const changes = log.changes.old && log.changes.new
+          ? `From: ${log.changes.old.name} -> To: ${log.changes.new.name}`
+          : 'No Changes';
+        return <span className="text-gray-600">{changes}</span>;
+      },
+      sortable: false,
+    },
+    {
+      header: "DATE",
+      key: "performed_at",
+      render: (log: ActivityLog) => (
+        <span className="text-gray-600">
+          {new Date(log.performed_at).toLocaleString()}
+        </span>
+      ),
+      sortable: true,
+    },
+    { header: "ACTIONS", key: "actions" , sortable: false},
+
+  ];
