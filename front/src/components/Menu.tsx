@@ -37,8 +37,8 @@ const menuItems = [
     items: [
       { icon: Users, label: "Users", href: "/dashboard/users" },
       { icon: Shield, label: "Roles", href: "/dashboard/roles" },
-      { icon: Settings, label: "Settings", href: "/dashboard/settings" },
-      {icon : HistoryIcon, label : "History ", href : "/dashboard/History"}
+      {icon : HistoryIcon, label : "History ", href : "/dashboard/History"},
+      { icon: Settings, label: "Settings", href: "/dashboard/settings" }
     ],
   },
 ];

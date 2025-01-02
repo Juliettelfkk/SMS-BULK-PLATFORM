@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { ArrowUp, Pencil, Trash2 } from "lucide-react";
+import { ArrowUp, ChevronsUpDownIcon, Pencil, Trash2 } from "lucide-react";
 import { 
   Table, 
   TableBody, 
@@ -175,11 +175,11 @@ export default function ShadcnTable<T extends { id: number }>({
               <div className="flex items-center gap-1">
                 {column.header}
                 {column.sortable !== false && (
-                  <ArrowUp
+                  <ChevronsUpDownIcon
                     className={`h-4 w-4 transition-transform ${
                       column.key === sort.sortKey
                         ? sort.direction === "desc"
-                          ? "rotate-180 text-primary"
+                          ? " text-primary"
                           : "text-primary"
                         : "text-muted-foreground"
                     }`}

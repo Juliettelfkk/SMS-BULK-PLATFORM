@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import DataTable from "@/components/DataTable";
-import { getActivityLogs } from "@/services/api/activity-logs";
+import { deleteActivityLog, getActivityLogs } from "@/services/api/activity-logs";
 import { ActivityLog } from "@/types/activityLogs"; // Adjust based on your types
 import { columnsHistory } from "@/components/Columns";
 import { toast } from "@/hooks/use-toast";
 import TableSearch from "@/components/TableSearch";
 import Pagination from "@/components/Pagination";
+import DeleteModal from "@/components/forms/DeleteModal";
 
 export default function History() {
   // States for data, loading, and other logic
@@ -16,6 +17,8 @@ export default function History() {
   const [totalPages, setTotalPages] = useState(1); // Add state for total pages
   const [currentPage, setCurrentPage] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [logDelete, setLogDelete] = useState<number | null>(null);
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -23,6 +26,7 @@ export default function History() {
   // Fetch logs on mount
   useEffect(() => {
     const fetchLogs = async () => {
+      // setLoading(true);
       try {
         const response = await getActivityLogs(currentPage, searchTerm);
         const { data, pagination } = response;
@@ -56,55 +60,88 @@ export default function History() {
     setCurrentPage(1); // Reset current page when searching
   };
 
-  const onDelete = (id: number) => {
+  const handleDelete = useCallback((id: number) => {
     console.log("Deleting log with ID:", id);
-    setLogs((prevData) => prevData.filter((log) => log.id !== id));
+    setLogDelete(id);
+    setIsDeleteModalOpen(true);
+  }, []);
+
+  const confirmDelete = async () => {
+    if (logDelete !== null) {
+      try {
+        await deleteActivityLog(logDelete);
+        setTotalElements(totalElements - 1);
+        toast({
+          open: true,
+          description: "Log deleted successfully",
+          className: "bg-green-600 text-white",
+        });
+      } catch (error: any) {
+        toast({
+          open: true,
+          title: "Error",
+          description: error.message || "Failed to delete log",
+          variant: "destructive",
+        });
+        console.error("Error deleting log:", error);
+      } finally {
+        setIsDeleteModalOpen(false);
+        setLogDelete(null);
+      }
+    }
   };
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
+
+        <div className="flex flex-col">
+          {/* Title and Total Elements */}
+          <h1 className="hidden md:block text-lg font-semibold">History</h1>
+          <span className="hidden md:block text-default-400 text-small">
+            Total {totalElements} records
+          </span>
+        </div>
+
+  {/* Search Bar */}
         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-          {/* Search Bar */}
           <div className="w-full sm:w-80">
             <TableSearch
-              placeholder="Search by Action or entity"
+              placeholder="Search by Action or Entity..."
               onSearch={handleSearch}
             />
           </div>
         </div>
-        <div className="flex ">
-          {/* Title and Total Elements */}
-          <h1 className="hidden md:block text-lg font-semibold">History</h1>
-        </div>
       </div>
-      <span className="hidden md:block text-default-400 text-small">
-        Total {totalElements} records
-      </span>
+
+
       <div className="mt-4 overflow-x-auto">
         <DataTable
           columns={columnsHistory}
           data={logs}
           loading={loading}
           // onEdit={onEdit}
-          onDelete={onDelete}
+          onDelete={handleDelete}
           searchTerm={searchTerm}
         />
-    
-
       </div>
+
       <div className="mt-4 flex justify-center">
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={handlePageChange}
           setLoading={setLoading}
-
         />
       </div>
 
+      <DeleteModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        description="Are you sure you want to delete this log?"
+      />
+
     </div>
-
-
   );
 }

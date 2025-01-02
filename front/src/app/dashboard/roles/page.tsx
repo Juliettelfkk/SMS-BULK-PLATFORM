@@ -11,6 +11,7 @@ import { columns } from "@/components/Columns";
 import DataTable from "@/components/DataTable";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropDownMenu from "@/components/ui/DropDownMenu";
+import { CirclePlus, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 
 
 
@@ -46,7 +47,7 @@ export default function Role() {
      setTotalElements(response.pagination.total); // Update total elements
     } catch (error: any) {
       toast({
-        id: "error",
+  
         open: true,
         title: "Error",
         description: "Failed to fetch roles",
@@ -97,7 +98,6 @@ export default function Role() {
       try {
         await rolesService.deleteRole(roleToDelete!);
         toast({
-          id: "delete",
           open: true,
           className: "bg-green-600 text-white",
           description: "Role deleted successfully",
@@ -105,7 +105,6 @@ export default function Role() {
         fetchRoles();
       } catch (error: any) {
         toast({
-          id: "delete-error",
           open: true,
           title: "Error",
           description: error.message || "You can't delete this role",
@@ -126,7 +125,7 @@ export default function Role() {
       if (editingRole) {
         await rolesService.updateRole(editingRole.id, roleData);
         toast({
-          id: "update",
+     
           open: true,
           className: "bg-green-600 text-white",
           description: "Role updated successfully",
@@ -137,7 +136,7 @@ export default function Role() {
       } else {
         await rolesService.createRole(roleData);
         toast({
-          id: "create",
+       
           open: true,
           className: "bg-green-600 text-white",
           description: "Role created successfully",
@@ -155,13 +154,15 @@ export default function Role() {
 
   return (
     <div className=" p-4 flex-1 rounded-md m-3 mt-0">
-    {/* Top */}
     <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
-      <div className="flex items-center gap-2">
-        {/* Title and Total Elements */}
-        <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
-        <span className="ml-2 t text-small text-gray-500">Total {totalElements}</span>
-      </div>
+    <div className="flex flex-col">
+          {/* Title and Total Elements */}
+          <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
+          <span className="hidden md:block text-default-400 text-small">
+            Total {totalElements} records
+          </span>
+        </div>
+
       <div className="flex  flex-col md:flex-row items-center gap-4 w-full md:w-auto">
         {/* Search Bar */}
         <div className="w-full sm:w-80 ">
@@ -170,16 +171,23 @@ export default function Role() {
             onSearch={handleSearch}
           />
         </div>
+
+         <div className="relative inline-block text-left">
+                  <div
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+                  >
+                    <DropDownMenu />
+                  </div>
+                </div>
         {/* Add Button */}
         <button
           onClick={openModal}
           className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
         >
-          <Image src="/images/plus.png" alt="add" width={14} height={14} />
+          {/* <Image src="/images/plus.png" alt="add" width={14} height={14} /> */}
+          <PlusIcon className="w-6 h-6 text-black-600"  />
         </button>
-        <DropDownMenu />
-        
-        
+   
       </div>
     </div>
   

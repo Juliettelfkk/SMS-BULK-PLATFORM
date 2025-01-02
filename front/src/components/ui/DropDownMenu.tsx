@@ -4,6 +4,7 @@ import Image from "next/image";
 
 import React from "react";
 import {Dropdown, DropdownTrigger, DropdownItem, Button, DropdownMenu} from "@nextui-org/react";
+import { SlidersHorizontalIcon } from "lucide-react";
 
 export default function DropDownMenu() {
   const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set(["text"]));
@@ -17,9 +18,8 @@ export default function DropDownMenu() {
     <Dropdown>
       <DropdownTrigger>
         <Button className="capitalize" variant="bordered">
-        <Image src='/images/filter.png' alt="filter" width={20} height={20} />
+        <SlidersHorizontalIcon className="w-6 h-6 text-black-600" />
 
-          {selectedValue}
         </Button>
       </DropdownTrigger>
       <DropdownMenu

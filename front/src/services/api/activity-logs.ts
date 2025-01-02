@@ -1,4 +1,4 @@
-import { ActivityLog, ActivityLogResponse } from '@/types/activityLogs';
+import { ActivityLogResponse } from '@/types/activityLogs';
 import api from './axiosConfig';
 
 export async function getActivityLogs ( currentPage : number , searchTerm : string)  :  Promise<ActivityLogResponse> {
@@ -22,5 +22,16 @@ export async function getActivityLogs ( currentPage : number , searchTerm : stri
 
     throw error.response?.data || error;
   }
+
+}
+export async function deleteActivityLog ( id : number ) : Promise<void> {
+  try {
+    const response = await api.delete(`/api/activity-logs/${id}`) ;
+    console.log('Deleted Activity Log:', response.data);
+    return response.data;
+  } catch (error : any) {
+    console.error('Error deleting activity log:', error);
+  }
+
 
 }

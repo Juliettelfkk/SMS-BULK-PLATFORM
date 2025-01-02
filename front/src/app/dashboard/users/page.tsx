@@ -13,6 +13,8 @@ import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropdownButton from "@/components/DropdownButton";
 import DropDownMenu from "@/components/ui/DropDownMenu";
+import { FilterIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
+import { Dropdown } from "@nextui-org/dropdown";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -22,8 +24,8 @@ export default function Users() {
   const { toast } = useToast();
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1); // Add state for total pages
-  const [totalElements, setTotalElements] = useState(0); 
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [totalElements, setTotalElements] = useState(0);
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [roles, setRoles] = useState<Role[]>([]);
@@ -31,17 +33,21 @@ export default function Users() {
   const [userToDelete, setUserToDelete] = useState<number | null>(null);
   const [isDropdownVisible, setIsDropdownVisible] = useState(false);
 
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
-  
+
   const fetchUsers = async () => {
-    console.log("Fetching users with page:", currentPage, "and search:", searchTerm);
+    console.log(
+      "Fetching users with page:",
+      currentPage,
+      "and search:",
+      searchTerm
+    );
 
     try {
       const response = await userService.getUsers(currentPage, searchTerm);
-    
+
       setUsers(response.data);
       setRoles(response.roles);
       setTotalPages(response.pagination.last_page);
@@ -90,7 +96,6 @@ export default function Users() {
   const handleDelete = useCallback((userId: number) => {
     setUserToDelete(userId);
     setIsDeleteModalOpen(true);
-
   }, []);
 
   const confirmDelete = async () => {
@@ -105,7 +110,6 @@ export default function Users() {
         fetchUsers();
       } catch (error: any) {
         toast({
-      
           open: true,
           title: "Error",
           description: error.message || "Failed to delete user",
@@ -121,7 +125,7 @@ export default function Users() {
   const handleFormSubmit = async (userData: User) => {
     // Handle form submission (either update or create)
     try {
-      //check if user is being edited 
+      //check if user is being edited
       if (editingUser && editingUser.id) {
         await userService.updateUser(editingUser.id, userData);
         // setSuccessMessage("User updated successfully");
@@ -140,8 +144,6 @@ export default function Users() {
           description: "User created successfully",
           className: "bg-green-600 text-white",
         });
-
-
       }
       setSuccessMessage("User created successfully");
       closeModal();
@@ -149,90 +151,93 @@ export default function Users() {
     } catch (error: any) {
       console.log("handleFormSubmit error", error);
       setError(error);
-
-     
-
     }
-
-
   };
   const toggleDropdown = () => {
     setIsDropdownVisible(!isDropdownVisible);
   };
 
-
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
-    {/* Top */}
-    <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
-      <div className="flex items-center gap-2">
+      {/* Top */}
+      <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
         {/* Title and Total Elements */}
-        <h1 className="hidden md:block text-lg font-semibold">Users</h1>
-        <span className="hidden md:block text-small text-gray-500">Total {totalElements}</span>
-      </div>
-      <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-        {/* Search Bar */}
-        <div className="w-full sm:w-80">
-          <TableSearch placeholder="Search by User or Email" onSearch={handleSearch} />
+        <div className="flex flex-col">
+          <h1 className="hidden md:block text-lg font-semibold">Users</h1>
+          <span className="hidden md:block text-default-400 text-small">
+            Total {totalElements} records
+          </span>
         </div>
-  
-        {/* Add Button */}
-        <button
-          onClick={openModal}
-          className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-        >
-          <Image src="/images/plus.png" alt="add" width={14} height={14} />
-        </button>
-  
-        {/* Dropdown */}
-        <DropDownMenu />
+
+        {/* right side */}
+        <div className="flex  justify-end align-bottom md:flex-row items-center  gap-4 w-full md:w-auto">
+          {/* Search Bar */}
+          <div className="w-full sm:w-80">
+            <TableSearch
+              placeholder="Search by User or Email"
+              onSearch={handleSearch}
+            />
+          </div>
+
+          {/* Dropdown */}
+          <div className="relative inline-block text-left">
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <DropDownMenu />
+            </div>
+          </div>
+
+          <button
+            onClick={openModal}
+            className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+          >
+            <PlusIcon className="w-6 h-6 text-black-600" />
+          </button>
+        </div>
       </div>
-    </div>
-  
-    {/* Table */}
-    <div className="overflow-x-auto">
-      <DataTable
-        columns={columnsUser}
-        data={users}
-        loading={loading}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        searchTerm={searchTerm}
-      />
-    </div>
-  
-    {/* Pagination */}
-    <div className="mt-4 flex justify-center">
-      <Pagination
+
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <DataTable
+          columns={columnsUser}
+          data={users}
+          loading={loading}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          searchTerm={searchTerm}
+        />
+      </div>
+
+      {/* Pagination */}
+      <div className="mt-4 flex justify-center">
+        <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={handlePageChange}
           setLoading={setLoading}
+        />
+      </div>
+
+      {/* User Form Modal */}
+      {isOpen && (
+        <UserForm
+          error={error}
+          setError={setError}
+          successMessage={successMessage}
+          setSuccessMessage={setSuccessMessage}
+          roles={roles}
+          user={editingUser as User}
+          closeModal={closeModal}
+          onSubmit={handleFormSubmit}
+        />
+      )}
+
+      {/* Delete Modal */}
+      <DeleteModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        description="Are you sure you want to delete this user?"
       />
     </div>
-  
-    {/* User Form Modal */}
-    {isOpen && (
-      <UserForm
-        error={error}
-        setError={setError}
-        successMessage={successMessage}
-        setSuccessMessage={setSuccessMessage}
-        roles={roles}
-        user={editingUser as User}
-        closeModal={closeModal}
-        onSubmit={handleFormSubmit}
-      />
-    )}
-  
-    {/* Delete Modal */}
-    <DeleteModal
-      isOpen={isDeleteModalOpen}
-      onClose={() => setIsDeleteModalOpen(false)}
-      onConfirm={confirmDelete}
-      description="Are you sure you want to delete this user?"
-    />
-  </div>
-  
   );
 }

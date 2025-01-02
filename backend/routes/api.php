@@ -52,4 +52,4 @@ Route::post('/reset-password', [PasswordResetController::class, 'reset']);
 
 
 Route::get('/users', [UserController::class, 'index']); 
-Route::get('activity-logs', [ActivityLogController::class, 'index']);
+Route::apiResource('activity-logs', ActivityLogController::class);
