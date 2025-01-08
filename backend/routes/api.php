@@ -8,9 +8,12 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\PermissionController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
+use App\Http\Controllers\Api\TemplateController;
 
 // Public routes
 Route::post('/login', [AuthenticationController::class, 'login']);
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
+Route::post('/reset-password', [PasswordResetController::class, 'reset']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -18,6 +21,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthenticationController::class, 'profile']);
     //route for fetching users and roles
     Route::get('/roles', [RoleController::class, 'index']);
+    Route::get('/users', [UserController::class, 'index']); 
+
 
 
 
@@ -35,6 +40,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('users', UserController::class);
     });
 
+    // Manage activities routes
+    Route::middleware('permission:manage_users')->group(function () {
+        Route::apiResource('activity-logs', ActivityLogController::class);
+    });
+
+    // Templates management routes
+    Route::middleware('permission:manage_users')->group(function () {
+        Route::apiResource('templates', TemplateController::class);
+    });
+
     // Role management routes
     Route::middleware('permission:manage_roles')->group(function () {
         Route::apiResource('roles', RoleController::class);
@@ -47,9 +62,5 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 
-Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
-Route::post('/reset-password', [PasswordResetController::class, 'reset']);
 
 
-Route::get('/users', [UserController::class, 'index']); 
-Route::apiResource('activity-logs', ActivityLogController::class);

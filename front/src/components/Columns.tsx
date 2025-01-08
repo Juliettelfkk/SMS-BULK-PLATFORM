@@ -1,5 +1,6 @@
 "use client";
 import { ActivityLog } from "@/types/activityLogs";
+import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
 import type { TableColumn as Column, User } from "@/types/types";
 
@@ -161,3 +162,75 @@ export const columnsUser : Column<User>[] = [
     { header: "ACTIONS", key: "actions" , sortable: false},
 
   ];
+
+  export const columnsTemplate: Column<Template>[] = [
+    {
+      header: "NAME",
+      key: "name",
+      render: (template: Template) => (
+        <span className="text-gray-600">{template.name}</span>
+      ),
+      sortable: true,
+    },
+    {
+   header : "CONTENT",
+   key : "content",
+   render: (template: Template) => (
+    <span className="text-gray-600">{template.content}</span>
+   )
+    } ,
+    {
+      header: "TYPE",
+      key: "type",
+      render: (template: Template) => (
+        <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+          {template.type}
+        </span>
+      ),
+      sortable: true,
+    } ,
+    {
+        header : "VARIABLES",
+        key : "variables",
+        render: (template: Template) => (
+          <span className="text-gray-600">
+        {template.variables ? JSON.stringify(template.variables) : 'No Variables'}
+          </span>
+        )
+    } ,
+    {
+      header : "LANGUAGE",
+      key : "language",
+      render: (template: Template) => (
+        <span className="text-gray-600">{template.language}</span>
+      ) , 
+      sortable: true
+    } ,
+    {
+      header : "CHARACTER COUNT",
+      key : "character_count",
+      render: (template: Template) => (
+        <span className="text-gray-600">{template.character_count}</span>
+      )
+    } ,
+    {
+      header: "CREATED BY",
+      key: "user_name",
+      render: (template: Template) => (
+        <span className="font-medium text-gray-900">{template.created_by}</span>
+      ),
+      sortable: true,
+    } ,
+
+    {
+      header: "CREATED",
+      key: "created_at",
+      render: (template: Template) => (
+        <span className="text-gray-600">
+          {new Date(template.created_at ?? '').toLocaleDateString()}        </span>
+      ),
+      sortable: true,
+    },
+    { header: "ACTIONS", key: "actions" , sortable: false}
+  ];
+    

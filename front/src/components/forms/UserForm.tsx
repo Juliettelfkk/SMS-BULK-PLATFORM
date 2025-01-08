@@ -1,7 +1,7 @@
 // components/forms/UserForm.tsx
 import { useState, useEffect, ChangeEvent, use } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@radix-ui/react-label";
 import {
   Select,

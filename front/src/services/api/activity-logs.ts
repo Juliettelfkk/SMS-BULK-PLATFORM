@@ -15,9 +15,9 @@ export async function getActivityLogs ( currentPage : number , searchTerm : stri
     // Handle paginated data
     console.log('Activity Logs:', data);
     console.log('Pagination:', pagination);
+    return { data, pagination };  
 
-
-    return { data, pagination };  } catch (error : any) {
+  } catch (error : any) {
     console.error('Error fetching activity logs:', error);
 
     throw error.response?.data || error;

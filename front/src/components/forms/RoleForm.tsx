@@ -75,7 +75,7 @@ export default function RoleForm({
       closeModal();
     } catch (err) {
       toast({
-        id: "role-error",
+    
         open: true,
         title: "Error",
         description: typeof err === 'string' ? err : "Failed to save role",

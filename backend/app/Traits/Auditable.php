@@ -7,7 +7,8 @@ use App\Models\ActivityLog;
 trait Auditable
 
 {
-  //registers event listeners for specific model events (created, updated, and deleted).
+    // tracking changes to models. 
+  //bootAuditable() is a model event listener that is called when a model is created, updated, or deleted.
     protected static function bootAuditable()
     {
         static::created(function ($model) {
