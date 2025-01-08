@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers\Api;
+
 use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TemplateResource;
@@ -11,11 +12,35 @@ use Illuminate\Support\Facades\Auth;
 class TemplateController extends Controller
 {
 
-      // Get all templatesa
-      public function index()
-      {
-        $templates = Template::all();
-        return TemplateResource::collection($templates);
+    // Get all templatesa
+    public function index(Request $request)
+    {
+        $perPage = $request->input('per_page', 10);
+        $search = $request->input('search');
+        // $templates = Template::paginate($perPage);
+        $query = Template::query();
+
+        if ($search) {
+            $query->where('name', 'like', '%' . $search . '%')
+                ->orWhere('content', 'like', '%' . $search . '%')
+                ->orWhere('type', 'like', '%' . $search . '%')
+                ->orWhere('language', 'like', '%' . $search . '%')
+                ->orWhere('character_count', 'like', '%' . $search . '%')
+                ->orWhere('variables', 'like', '%' . $search . '%');
+        }
+
+        $templates = $query->paginate($perPage);
+
+
+        // additional() method is used to add custom pagination data to the respons
+        return TemplateResource::collection($templates)->additional([
+            'pagination' => [
+                'total' => $templates->total(),
+                'per_page' => $templates->perPage(),
+                'current_page' => $templates->currentPage(),
+                'last_page' => $templates->lastPage(),
+            ]
+        ]);
     }
 
     // Store a new template
@@ -29,7 +54,7 @@ class TemplateController extends Controller
             'language' => 'required|string',
             'character_count' => 'required|integer',
             'variables' => 'nullable|array', // Only for dynamic templates
-            
+
         ]);
         $user = auth()->user();
 
@@ -79,6 +104,4 @@ class TemplateController extends Controller
 
         return response()->json(['message' => 'Template deleted successfully.']);
     }
-
-
 }

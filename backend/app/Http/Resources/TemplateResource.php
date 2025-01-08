@@ -25,6 +25,7 @@ class TemplateResource extends JsonResource
             'created_by' => $this->user->name,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at ,
+            
         ];
     }
 }
