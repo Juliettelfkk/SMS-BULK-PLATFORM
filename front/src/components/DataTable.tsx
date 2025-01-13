@@ -1,18 +1,20 @@
 "use client";
 
+// ShadcnTable.tsx
 import React, { useState, useEffect, useMemo } from "react";
 import { ArrowUp, ChevronsUpDownIcon, Pencil, Trash2 } from "lucide-react";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "./ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TableColumn } from "@/types/types";
+import { FilterCondition } from './Filtration';
 
 interface TableProps<T> {
   columns: TableColumn<T>[];
@@ -22,6 +24,7 @@ interface TableProps<T> {
   onDelete?: (id: number) => void;
   searchTerm?: string;
   loadingRowCount?: number;
+  filters?: FilterCondition[];
 }
 
 export default function ShadcnTable<T extends { id: number }>({
@@ -32,20 +35,20 @@ export default function ShadcnTable<T extends { id: number }>({
   onDelete,
   searchTerm = "",
   loadingRowCount = 5,
+  filters = [],
 }: TableProps<T>): React.ReactElement {
-  const [tableData, setTableData] = useState<T[]>([]); // Persisted data
+  const [tableData, setTableData] = useState<T[]>([]);
   const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
     sortKey: "",
     direction: "asc",
   });
 
-  // Populate the tableData on initial load
   useEffect(() => {
     if (data.length > 0) setTableData(data);
   }, [data]);
 
   const getNestedValue = (obj: any, path: string): any => {
-    return path.split('.').reduce((acc, part) => 
+    return path.split('.').reduce((acc, part) =>
       acc && acc[part] !== undefined ? acc[part] : '', obj);
   };
 
@@ -64,20 +67,102 @@ export default function ShadcnTable<T extends { id: number }>({
   }, [tableData, searchTerm, columns]);
 
   const sortedData = useMemo(() => {
-    if (!sort.sortKey) return filteredData;
+    let processedData = filteredData;
 
-    return [...filteredData].sort((a, b) => {
-      const aValue = getNestedValue(a, sort.sortKey);
-      const bValue = getNestedValue(b, sort.sortKey);
+    // Apply filters
+    if (filters && filters.length > 0) {
+      processedData = processedData.filter(item => {
+        return filters.every(filter => {
+          const value = getNestedValue(item, filter.column);
 
-      const aStr = typeof aValue === "string" ? aValue.toLowerCase() : aValue;
-      const bStr = typeof bValue === "string" ? bValue.toLowerCase() : bValue;
+          if (value === undefined || value === null) {
+            return false;
+          }
 
-      if (aStr === bStr) return 0;
+          console.log(filters);
 
-      return sort.direction === "asc" ? (aStr > bStr ? 1 : -1) : (aStr < bStr ? 1 : -1);
-    });
-  }, [filteredData, sort]);
+          const stringValue = String(value).toLowerCase();
+          const filterValue = filter.value.toLowerCase();
+          console.log('filterValue', filter);
+          switch (filter.operator) {
+            case 'includes':
+              console.log(value.map((item: { name: String; }) => item.name));
+              return value.map((item: { name: String; }) => item.name).includes('manage_roles');
+
+            case 'not includes':
+              console.log(value.map((item: { name: String; }) => item.name));
+              return !value.map((item: { name: String; }) => item.name).includes('manage_roles');
+
+            case 'equals':
+              return stringValue === filterValue;
+
+            case 'starts with':
+              return stringValue.startsWith(filterValue);
+
+            case 'ends with':
+              return stringValue.endsWith(filterValue);
+
+            case 'greater than':
+              const numValue = Number(value);
+              const numFilterValue = Number(filterValue);
+              return !isNaN(numValue) && !isNaN(numFilterValue) &&
+                numValue > numFilterValue;
+
+            case 'less than':
+              const lessNumValue = Number(value);
+              const lessNumFilterValue = Number(filterValue);
+              return !isNaN(lessNumValue) && !isNaN(lessNumFilterValue) &&
+                lessNumValue < lessNumFilterValue;
+
+            case 'between':
+              if (filter.endValue) {
+                // Handle date type
+                if (filter.column.includes('date') || filter.column.includes('created_at')) {
+                  const startDate = new Date(filter.value);
+                  const endDate = new Date(filter.endValue);
+                  const compareDate = new Date(value);
+                  return compareDate >= startDate && compareDate <= endDate;
+                }
+                // Handle number type
+                else {
+                  const numValue = Number(value);
+                  const startValue = Number(filter.value);
+                  const endValue = Number(filter.endValue);
+                  return !isNaN(numValue) && !isNaN(startValue) && !isNaN(endValue) &&
+                    numValue >= startValue && numValue <= endValue;
+                }
+              }
+              return false;
+
+            case 'after':
+              return new Date(value) > new Date(filterValue);
+
+            case 'before':
+              return new Date(value) < new Date(filterValue);
+
+            default:
+              return true;
+          }
+        });
+      });
+    }
+
+    // Apply sorting
+    if (sort.sortKey) {
+      return [...processedData].sort((a, b) => {
+        const aValue = getNestedValue(a, sort.sortKey);
+        const bValue = getNestedValue(b, sort.sortKey);
+
+        const aStr = typeof aValue === "string" ? aValue.toLowerCase() : aValue;
+        const bStr = typeof bValue === "string" ? bValue.toLowerCase() : bValue;
+
+        if (aStr === bStr) return 0;
+        return sort.direction === "asc" ? (aStr > bStr ? 1 : -1) : (aStr < bStr ? 1 : -1);
+      });
+    }
+
+    return processedData;
+  }, [filteredData, filters, sort.sortKey, sort.direction]);
 
   const handleHeaderClick = (column: TableColumn<T>) => {
     if (column.sortable === false) return;
@@ -95,9 +180,9 @@ export default function ShadcnTable<T extends { id: number }>({
 
   const handleDelete = (id: number) => {
     if (onDelete) {
-      onDelete(id); // Execute external logic
+      onDelete(id);
     }
-    setTableData((prevData) => prevData.filter((item) => item.id !== id)); // Update client cache
+    setTableData((prevData) => prevData.filter((item) => item.id !== id));
   };
 
   const renderCell = (column: TableColumn<T>, item: T) => {
@@ -168,21 +253,19 @@ export default function ShadcnTable<T extends { id: number }>({
             <TableHead
               key={index}
               onClick={() => handleHeaderClick(column)}
-              className={`${
-                column.sortable !== false ? "cursor-pointer" : "cursor-default"
-              } text-primary font-bold`}
+              className={`${column.sortable !== false ? "cursor-pointer" : "cursor-default"
+                } text-primary font-bold`}
             >
               <div className="flex items-center gap-1">
                 {column.header}
                 {column.sortable !== false && (
                   <ChevronsUpDownIcon
-                    className={`h-4 w-4 transition-transform ${
-                      column.key === sort.sortKey
+                    className={`h-4 w-4 transition-transform ${column.key === sort.sortKey
                         ? sort.direction === "desc"
-                          ? " text-primary"
+                          ? "text-primary"
                           : "text-primary"
                         : "text-muted-foreground"
-                    }`}
+                      }`}
                   />
                 )}
               </div>

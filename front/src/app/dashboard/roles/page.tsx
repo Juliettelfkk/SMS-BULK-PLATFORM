@@ -12,6 +12,7 @@ import DataTable from "@/components/DataTable";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropDownMenu from "@/components/ui/DropDownMenu";
 import { CirclePlus, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
+import Filtration, { FilterCondition } from "@/components/Filtration";
 
 
 
@@ -30,6 +31,13 @@ export default function Role() {
   const [successMessage, setSuccessMessage] = useState<string>('');
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [totalElements, setTotalElements] = useState(0);
+  const [filters, setFilters] = useState<FilterCondition[]>([]);
+
+  const handleFilterChange = (newFilters: FilterCondition[]) => {
+    console.log('Applying filters:', newFilters);
+    setFilters(newFilters);
+    setCurrentPage(1); // Reset to first page when filters change
+  };
 
 
 
@@ -38,16 +46,16 @@ export default function Role() {
     try {
       const response = await rolesService.getRoles(currentPage, searchTerm);
       // console.log("Fetched roles:", response);
-      // console.log("Fetched permissions:", response.permissions);
+      console.log("Fetched permissions:", response.permissions);
       // console.log("Fetched total elements:", response.paginatin);
 
       setRoles(response.data);
-      setPermissions(response.permissions);   
+      setPermissions(response.permissions);
       setTotalPages(response.pagination.last_page);
-     setTotalElements(response.pagination.total); // Update total elements
+      setTotalElements(response.pagination.total); // Update total elements
     } catch (error: any) {
       toast({
-  
+
         open: true,
         title: "Error",
         description: "Failed to fetch roles",
@@ -62,28 +70,28 @@ export default function Role() {
 
   useEffect(() => {
     fetchRoles();
-  }, [currentPage, searchTerm]);
+  }, [currentPage, searchTerm, filters]);
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
     setCurrentPage(1); // Reset to first page when searching
   };
 
- 
-   const openModal = useCallback(() => {
+
+  const openModal = useCallback(() => {
     setEditingRole(null);
-      setError("");
-      setSuccessMessage("");
-      setIsOpen(true);
-    }, []);
+    setError("");
+    setSuccessMessage("");
+    setIsOpen(true);
+  }, []);
 
-    const closeModal = () => {
-      setIsOpen(false);
-      setError("");
-      setSuccessMessage("");
-    };
+  const closeModal = () => {
+    setIsOpen(false);
+    setError("");
+    setSuccessMessage("");
+  };
 
-  const handleEdit = useCallback((role : Role) => {
+  const handleEdit = useCallback((role: Role) => {
     setEditingRole(role);
     setIsOpen(true);
   }, []);
@@ -121,11 +129,11 @@ export default function Role() {
 
   const handleFormSubmit = async (roleData: RoleData) => {
     try {
-    
+
       if (editingRole) {
         await rolesService.updateRole(editingRole.id, roleData);
         toast({
-     
+
           open: true,
           className: "bg-green-600 text-white",
           description: "Role updated successfully",
@@ -136,7 +144,7 @@ export default function Role() {
       } else {
         await rolesService.createRole(roleData);
         toast({
-       
+
           open: true,
           className: "bg-green-600 text-white",
           description: "Role created successfully",
@@ -148,14 +156,14 @@ export default function Role() {
       fetchRoles(); //this will update the table and total elements
     } catch (error: any) {
       setError(error || 'An unexpected error occurred');
-      
+
     }
   };
 
   return (
     <div className=" p-4 flex-1 rounded-md m-3 mt-0">
-    <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
-    <div className="flex flex-col">
+      <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
+        <div className="flex flex-col">
           {/* Title and Total Elements */}
           <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
           <span className="hidden md:block text-default-400 text-small">
@@ -163,78 +171,80 @@ export default function Role() {
           </span>
         </div>
 
-      <div className="flex  flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-        {/* Search Bar */}
-        <div className="w-full sm:w-80 ">
-          <TableSearch
-            placeholder="Search by Role or Description ..."
-            onSearch={handleSearch}
-          />
-        </div>
+        <div className="flex  flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+          {/* Search Bar */}
+          <div className="w-full sm:w-80 ">
+            <TableSearch
+              placeholder="Search by Role or Description ..."
+              onSearch={handleSearch}
+            />
+          </div>
 
-         <div className="relative inline-block text-left">
-                  <div
-                    className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-                  >
-                    <DropDownMenu />
-                  </div>
-                </div>
-        {/* Add Button */}
-        <button
-          onClick={openModal}
-          className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-        >
-          {/* <Image src="/images/plus.png" alt="add" width={14} height={14} /> */}
-          <PlusIcon className="w-6 h-6 text-black-600"  />
-        </button>
-   
+          <div className="relative inline-block text-left">
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <Filtration
+                columns={columns}
+                onFilterChange={handleFilterChange}
+              />
+            </div>
+          </div>
+          {/* Add Button */}
+          <button
+            onClick={openModal}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+          >
+            {/* <Image src="/images/plus.png" alt="add" width={14} height={14} /> */}
+            <PlusIcon className="w-6 h-6 text-black-600" />
+          </button>
+
+        </div>
       </div>
-    </div>
-  
-    {/* Table */}
-    <div className="overflow-x-auto">
-      <DataTable
-        data={roles}
-        columns={columns}
-        loading={loading}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        searchTerm={searchTerm}
+
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <DataTable
+          data={roles}
+          columns={columns}
+          loading={loading}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          searchTerm={searchTerm}
+          filters={filters} 
+        />
+      </div>
+
+      {/* Pagination */}
+      <div className="mt-4 flex justify-center">
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={(page) => setCurrentPage(page)}
+          setLoading={setLoading}
+        />
+      </div>
+
+      {/* Role Form Modal */}
+      {isOpen && (
+        <RoleForm
+          error={error}
+          setError={setError}
+          successMessage={successMessage}
+          setSuccessMessage={setSuccessMessage}
+          role={editingRole ?? undefined}
+          closeModal={closeModal}
+          onSubmit={handleFormSubmit}
+          permissions={permissions}
+        />
+      )}
+
+      {/* Delete Modal */}
+      <DeleteModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        description="Are you sure you want to delete this Role"
       />
     </div>
-  
-    {/* Pagination */}
-    <div className="mt-4 flex justify-center">
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={(page) => setCurrentPage(page)}
-        setLoading={setLoading}
-      />
-    </div>
-  
-    {/* Role Form Modal */}
-    {isOpen && (
-      <RoleForm
-        error={error}
-        setError={setError}
-        successMessage={successMessage}
-        setSuccessMessage={setSuccessMessage}
-        role={editingRole ?? undefined}
-        closeModal={closeModal}
-        onSubmit={handleFormSubmit}
-        permissions={permissions}
-      />
-    )}
-  
-    {/* Delete Modal */}
-    <DeleteModal
-      isOpen={isDeleteModalOpen}
-      onClose={() => setIsDeleteModalOpen(false)}
-      onConfirm={confirmDelete}
-      description="Are you sure you want to delete this Role"
-    />
-  </div>
-  
+
   );
 }

@@ -66,6 +66,8 @@ export interface TableColumn<T> {
   header: string;
   render?: (item: T) => React.ReactNode;
   sortable?: boolean;
+  type?: 'text' | 'number' | 'date' | 'select' | 'list';
+  options?: Array<{ id: string | number; name: string }>;
 }
 
 export interface Stats {

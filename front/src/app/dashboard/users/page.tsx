@@ -12,9 +12,10 @@ import DataTable from "@/components/DataTable";
 import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropdownButton from "@/components/DropdownButton";
-import DropDownMenu from "@/components/ui/DropDownMenu";
 import { FilterIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import { Dropdown } from "@nextui-org/dropdown";
+import { FilterCondition, Filtration } from "@/components/Filtration";
+import DropDownMenu from "@/components/ui/DropDownMenu";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,9 +33,17 @@ export default function Users() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<number | null>(null);
   const [isDropdownVisible, setIsDropdownVisible] = useState(false);
+  const [filters, setFilters] = useState<FilterCondition[]>([]);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+  };
+
+  const handleFilterChange = (newFilters: FilterCondition[]) => {
+    console.log('Applying filters:', newFilters);
+    setFilters(newFilters);
+    // Optionally reset to first page when filters change
+    setCurrentPage(1);
   };
 
   const fetchUsers = async () => {
@@ -179,10 +188,14 @@ export default function Users() {
             />
           </div>
 
-          {/* Dropdown */}
           <div className="relative inline-block text-left">
-            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-              <DropDownMenu />
+            <div
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+            >
+              <Filtration
+                columns={columnsUser}
+                onFilterChange={handleFilterChange}
+              />
             </div>
           </div>
 
@@ -204,6 +217,7 @@ export default function Users() {
           onEdit={handleEdit}
           onDelete={handleDelete}
           searchTerm={searchTerm}
+          filters={filters}
         />
       </div>
 
