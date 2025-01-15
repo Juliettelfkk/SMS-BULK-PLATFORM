@@ -47,20 +47,22 @@ export default function Users() {
   };
 
   const fetchUsers = async () => {
+    setLoading(true); 
     console.log(
       "Fetching users with page:",
       currentPage,
       "and search:",
-      searchTerm
+      searchTerm,
+      "and filters:",
+      filters 
     );
 
     try {
-      const response = await userService.getUsers(currentPage, searchTerm);
+      const response = await userService.getUsers(currentPage, searchTerm, filters);
 
       setUsers(response.data);
       setRoles(response.roles);
       setTotalPages(response.pagination.last_page);
-      console.log("pagination:", response.pagination.last_page);
       setTotalElements(response.pagination.total);
     } catch (error) {
       toast({
@@ -77,7 +79,8 @@ export default function Users() {
 
   useEffect(() => {
     fetchUsers();
-  }, [currentPage, searchTerm]);
+  }, [currentPage, searchTerm, filters]);
+
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);

@@ -30,12 +30,13 @@ class UserController extends Controller
         try {
             $searchTerm = $request->input('search', null);
             $perPage = $request->input('per_page', 10);
+            $filters = $request->input('filters', []); // Add this line to get filters
 
-            // Fetch users via the UserService
-            $users = $this->userService->getAllUsers($searchTerm, $perPage);
+            // Fetch users via the UserService with filters
+            $users = $this->userService->getAllUsers($searchTerm, $perPage, $filters); // Add filters parameter
 
-            // Format users for the response - USE THE PAGINATED COLLECTION
-            $formattedUsers = $users->items(); // Get the actual collection of users
+            // Rest of your code remains the same...
+            $formattedUsers = $users->items();
             $formattedUsers = collect($formattedUsers)->map(function ($user) {
                 return [
                     'id' => $user->id,
@@ -51,7 +52,6 @@ class UserController extends Controller
                 ];
             });
 
-            // Fetch all roles (this is fine as it's a separate list)
             $roles = Role::all()->map(function ($role) {
                 return [
                     'id' => $role->id,

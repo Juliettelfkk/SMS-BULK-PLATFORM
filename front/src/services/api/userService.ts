@@ -1,14 +1,16 @@
 import { User } from '@/types/types';
 import api from './axiosConfig';
 import axios from 'axios';
+import { FilterCondition } from '@/components/Filtration';
 
 class UserService {
-  async getUsers(currentPage: number, searchTerm: string) {
+  async getUsers(currentPage: number, searchTerm: string, filters: FilterCondition[]) {
     try {
       const response = await api.get('/api/users', {
         params: {
           page: currentPage,
           search: searchTerm,
+          filters: filters,
           per_page: 10,
         },
       });

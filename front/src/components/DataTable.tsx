@@ -83,7 +83,7 @@ export default function ShadcnTable<T extends { id: number }>({
 
           const stringValue = String(value).toLowerCase();
           const filterValue = filter.value.toLowerCase();
-          console.log('filterValue', filter);
+          console.log('filter.operator', filter.operator);
           switch (filter.operator) {
             case 'includes':
               console.log(value.map((item: { name: String; }) => item.name));

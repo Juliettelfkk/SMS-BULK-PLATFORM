@@ -41,9 +41,13 @@ export function Filtration<T>({ columns, onFilterChange }: FiltrationProps<T>) {
     if (column.type) return column.type;
     if (column.key.includes('date') || column.key.includes('created_at')) return 'date';
     if (column.key.includes('count') || column.key.includes('id')) return 'number';
-    if (column.key.includes('role') || column.key.includes('type')) return 'select';
-    if (column.key.includes('permissions')) return 'list';
     return 'text';
+  };
+
+  const applyFilters = () => {
+    console.log('Applying filters:', activeFilters);
+    onFilterChange(activeFilters);
+    setIsOpen(false);
   };
 
   const addFilter = () => {
@@ -85,9 +89,9 @@ export function Filtration<T>({ columns, onFilterChange }: FiltrationProps<T>) {
     setActiveFilters([]);
   };
 
-  useEffect(() => {
-    onFilterChange(activeFilters);
-  }, [activeFilters, onFilterChange]);
+  // useEffect(() => {
+  //   onFilterChange(activeFilters);
+  // }, [activeFilters, onFilterChange]);
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>, index: number, field: 'value' | 'endValue') => {
     e.stopPropagation();
@@ -141,21 +145,6 @@ export function Filtration<T>({ columns, onFilterChange }: FiltrationProps<T>) {
               />
             )}
           </div>
-        );
-      case 'select':
-        return (
-          <select
-            value={filter.value}
-            onChange={(e) => updateFilter(index, 'value', e.target.value)}
-            className="w-full p-2 rounded-md border border-input"
-          >
-            <option value="">Select...</option>
-            {column?.options?.map((option) => (
-              <option key={option.id} value={option.id.toString()}>
-                {option.name}
-              </option>
-            ))}
-          </select>
         );
       case 'list':
         return (
@@ -271,6 +260,13 @@ export function Filtration<T>({ columns, onFilterChange }: FiltrationProps<T>) {
             className="w-full mt-2 bg-red-100 hover:bg-red-200 text-black"
           >
             Add Filter
+          </Button>
+
+          <Button
+            onClick={applyFilters}
+            className="w-full mt-2 bg-red-100 hover:bg-red-200 text-black"
+          >
+            Apply Filters
           </Button>
         </div>
       </DropdownMenuContent>

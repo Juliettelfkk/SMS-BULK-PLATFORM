@@ -34,11 +34,9 @@ export default function Role() {
   const [filters, setFilters] = useState<FilterCondition[]>([]);
 
   const handleFilterChange = (newFilters: FilterCondition[]) => {
-    console.log('Applying filters:', newFilters);
-    setFilters(newFilters);
+    setSearchTerm('');
     setCurrentPage(1); // Reset to first page when filters change
   };
-
 
 
   const fetchRoles = async () => {
