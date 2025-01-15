@@ -17,7 +17,9 @@ export const columns: Column<Role>[] = [
     header: "DESCRIPTION",
     key: "description",
     render: (role: Role) => (
-      <span className="text-gray-600">{role.description || "No description"}</span>
+      <span className="text-gray-600">
+        {role.description || "No description"}
+      </span>
     ),
     sortable: true,
   },
@@ -52,185 +54,186 @@ export const columns: Column<Role>[] = [
         {role.users_count || 0}
       </span>
     ),
-    sortable : true
+    sortable: true,
   },
-  { header: "ACTIONS", key: "actions" , sortable: false},
+  { header: "ACTIONS", key: "actions", sortable: false },
 ];
 
-export const columnsUser : Column<User>[] = [
+export const columnsUser: Column<User>[] = [
+  {
+    header: "NAME",
+    key: "name",
+    render: (user: User) => (
+      <div className="flex items-center space-x-3">
+        <span className="font-medium text-gray-900">{user.name}</span>
+      </div>
+    ),
+    sortable: true,
+  },
 
+  {
+    header: "EMAIL",
+    key: "email",
+    render: (user: User) => <span className="text-gray-600">{user.email}</span>,
+    sortable: true,
+  },
 
-    {
-      header: "NAME",
-      key: "name",
-      render: (user: User) => (
-        <div className="flex items-center space-x-3">
-          <span className="font-medium text-gray-900">{user.name}</span>
-        </div>
-      ) , 
-      sortable: true
-    },
-
-    {
-      header: "EMAIL",
-      key: "email" , 
-      render: (user: User) => (
-        <span className="text-gray-600">{user.email}</span>
-      ) , 
-      sortable: true
-
-    },
-
-    {
-      header: "ROLE",
-      key: "role.name", 
-      render: (user: User) => {
-        return (
-          <span className="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
-            {user.role?.name || 'No Role'}
-          </span>
-        );
-      }, },
-    {
-      header: "CREATED",
-      key: "created_at",
-      render: (user: User) => (
-        <span className="text-gray-600">
-          {new Date(user.created_at ?? '').toLocaleDateString()}      </span>
-      ) ,
-      sortable: true
-    },
-    { header: "ACTIONS", key: "actions" , sortable: false},
-  ];
-
-  export const columnsHistory: Column<ActivityLog>[] = [
-    {
-      header: "USER NAME",
-      key: "user_name",
-      render: (log: ActivityLog) => (
-        <span className="font-medium text-gray-900">{log.user_name}</span>
-      ),
-      sortable: true,
-    },
-    {
-      header: "ROLE",
-      key: "role_name",
-      render: (log: ActivityLog) => (
-        <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
-          {log.role_name}
+  {
+    header: "ROLE",
+    key: "role.name",
+    render: (user: User) => {
+      return (
+        <span className="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+          {user.role?.name || "No Role"}
         </span>
-      ),
-      sortable: true,
+      );
     },
-    {
-      header: "ACTION",
-      key: "action",
-      render: (log: ActivityLog) => (
-        <span className="text-gray-600">{log.action}</span>
-      ),
-      sortable: true,
-    },
-    {
-      header: "ENTITY",
-      key: "entity",
-      render: (log: ActivityLog) => (
-        <span className="text-gray-600">{log.entity}</span>
-      ),
-      sortable: true,
-    },
-    {
-      header: "CHANGE",
-      key: "changes",
-      render: (log: ActivityLog) => {
-        const changes = log.changes.old && log.changes.new
+  },
+  {
+    header: "CREATED",
+    key: "created_at",
+    render: (user: User) => (
+      <span className="text-gray-600">
+        {new Date(user.created_at ?? "").toLocaleDateString()}{" "}
+      </span>
+    ),
+    sortable: true,
+  },
+  { header: "ACTIONS", key: "actions", sortable: false },
+];
+
+export const columnsHistory: Column<ActivityLog>[] = [
+  {
+    header: "USER NAME",
+    key: "user_name",
+    render: (log: ActivityLog) => (
+      <span className="font-medium text-gray-900">{log.user_name}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "ROLE",
+    key: "role_name",
+    render: (log: ActivityLog) => (
+      <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+        {log.role_name}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "ACTION",
+    key: "action",
+    render: (log: ActivityLog) => (
+      <span className="text-gray-600">{log.action}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "ENTITY",
+    key: "entity",
+    render: (log: ActivityLog) => (
+      <span className="text-gray-600">{log.entity}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "CHANGE",
+    key: "changes",
+    render: (log: ActivityLog) => {
+      const changes =
+        log.changes.old && log.changes.new
           ? `From: ${log.changes.old.name} -> To: ${log.changes.new.name}`
-          : 'No Changes';
-        return <span className="text-gray-600">{changes}</span>;
-      },
-      sortable: false,
+          : "No Changes";
+      return <span className="text-gray-600">{changes}</span>;
     },
-    {
-      header: "DATE",
-      key: "performed_at",
-      render: (log: ActivityLog) => (
-        <span className="text-gray-600">
-          {new Date(log.performed_at).toLocaleString()}
-        </span>
-      ),
-      sortable: true,
-    },
-    { header: "ACTIONS", key: "actions" , sortable: false},
+    sortable: false,
+  },
+  {
+    header: "DATE",
+    key: "performed_at",
+    render: (log: ActivityLog) => (
+      <span className="text-gray-600">
+        {new Date(log.performed_at).toLocaleString()}
+      </span>
+    ),
+    sortable: true,
+  },
+  { header: "ACTIONS", key: "actions", sortable: false },
+];
 
-  ];
+export const columnsTemplate: Column<Template>[] = [
+  {
+    header: "NAME",
+    key: "name",
+    render: (template: Template) => (
+      <span className="text-gray-600 ">{template.name}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "CONTENT",
+    key: "content",
+    render: (template: Template) => (
+      <span className="text-gray-600">{template.content}</span>
+    ),
+  },
+  {
+    header: "TYPE",
+    key: "type",
+    render: (template: Template) => (
+      <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+        {template.type}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "VARIABLES",
+    key: "variables",
+    render: (template: Template) => (
+      <span className="text-gray-600">
+        {(template.variables && template.variables.length > 0)
+          // ? JSON.stringify(template.variables)
+          ?Object.values(template.variables).join(", ")
+          : "No Variables"
+          }
+      </span>
+    ),
+  },
+  {
+    header: "LANGUAGE",
+    key: "language",
+    render: (template: Template) => (
+      <span className="text-gray-600">{template.language}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "CHARACTER COUNT",
+    key: "character_count",
+    render: (template: Template) => (
+      <span className="text-gray-600">{template.character_count}</span>
+    ),
+  },
+  {
+    header: "CREATED BY",
+    key: "user_name",
+    render: (template: Template) => (
+      <span className="">{template.created_by}</span>
+    ),
+    sortable: true,
+  },
 
-  export const columnsTemplate: Column<Template>[] = [
-    {
-      header: "NAME",
-      key: "name",
-      render: (template: Template) => (
-        <span className="text-gray-600">{template.name}</span>
-      ),
-      sortable: true,
-    },
-    {
-   header : "CONTENT",
-   key : "content",
-   render: (template: Template) => (
-    <span className="text-gray-600">{template.content}</span>
-   )
-    } ,
-    {
-      header: "TYPE",
-      key: "type",
-      render: (template: Template) => (
-        <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
-          {template.type}
-        </span>
-      ),
-      sortable: true,
-    } ,
-    {
-        header : "VARIABLES",
-        key : "variables",
-        render: (template: Template) => (
-          <span className="text-gray-600">
-        {template.variables ? JSON.stringify(template.variables) : 'No Variables'}
-          </span>
-        )
-    } ,
-    {
-      header : "LANGUAGE",
-      key : "language",
-      render: (template: Template) => (
-        <span className="text-gray-600">{template.language}</span>
-      ) , 
-      sortable: true
-    } ,
-    {
-      header : "CHARACTER COUNT",
-      key : "character_count",
-      render: (template: Template) => (
-        <span className="text-gray-600">{template.character_count}</span>
-      )
-    } ,
-    {
-      header: "CREATED BY",
-      key: "user_name",
-      render: (template: Template) => (
-        <span className="font-medium text-gray-900">{template.created_by}</span>
-      ),
-      sortable: true,
-    } ,
-
-    {
-      header: "CREATED",
-      key: "created_at",
-      render: (template: Template) => (
-        <span className="text-gray-600">
-          {new Date(template.created_at ?? '').toLocaleDateString()}        </span>
-      ),
-      sortable: true,
-    },
-    { header: "ACTIONS", key: "actions" , sortable: false}
-  ];
-    
+  {
+    header: "CREATED",
+    key: "created_at",
+    render: (template: Template) => (
+      <span className="text-gray-600">
+        {new Date(template.created_at ?? "").toLocaleDateString()}{" "}
+      </span>
+    ),
+    sortable: true,
+  },
+  { header: "ACTIONS", key: "actions", sortable: false },
+];

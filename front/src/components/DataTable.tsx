@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { ArrowUp, ChevronsUpDownIcon, Pencil, Trash2 } from "lucide-react";
+import { ChevronsUpDownIcon, Pencil, Trash2 } from "lucide-react";
 import { 
   Table, 
   TableBody, 
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "./ui/skeleton";
 import { TableColumn } from "@/types/types";
 
-interface TableProps<T> {
+interface TableProps<T extends { id?: number }> {
   columns: TableColumn<T>[];
   data: T[];
   loading?: boolean;
@@ -24,7 +24,7 @@ interface TableProps<T> {
   loadingRowCount?: number;
 }
 
-export default function ShadcnTable<T extends { id: number }>({
+export default function DataTable<T extends {  id?: number  }>({
   columns = [],
   data = [],
   loading = false,
@@ -33,6 +33,7 @@ export default function ShadcnTable<T extends { id: number }>({
   searchTerm = "",
   loadingRowCount = 5,
 }: TableProps<T>): React.ReactElement {
+  
   const [tableData, setTableData] = useState<T[]>([]); // Persisted data
   const [sort, setSort] = useState<{ sortKey: string; direction: "asc" | "desc" }>({
     sortKey: "",
@@ -120,7 +121,7 @@ export default function ShadcnTable<T extends { id: number }>({
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => handleDelete(item.id)}
+              onClick={() => handleDelete(item.id ?? 0)}
               className="text-red-600 hover:bg-red-50"
             >
               <Trash2 className="h-4 w-4" />
