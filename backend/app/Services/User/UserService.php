@@ -2,11 +2,14 @@
 
 namespace App\Services\User;
 
+use App\Traits\QueryFilterTrait;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class UserService
 {
+    use QueryFilterTrait;
+
     protected $user;
 
     public function __construct(User $user)
@@ -17,24 +20,16 @@ class UserService
     /**
      * Get all users with their roles
      */
-
-
-    public function getAllUsers($searchTerm = null, $perPage = 10, $filter = []): LengthAwarePaginator
+    public function getAllUsers($searchTerm = null, $perPage = 10, $filters = []): LengthAwarePaginator
     {
-        $query =  $this->user->with('role');
-
-        // Search functionality
-        if ($searchTerm) {
-            $searchTerm = strtolower($searchTerm); // Convert search term to lowercase
-            $query->where(function ($query) use ($searchTerm) {
-                $query->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%'])
-                    ->orWhereRaw('LOWER(email) LIKE ?', ['%' . $searchTerm . '%'])
-                    ->orWhereHas('role', function ($query) use ($searchTerm) {
-                        $query->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']);
-                    });
-            });
-        }
-
+        $query = $this->user->with('role');
+        
+        // Convert filters array to expected format if needed
+        $formattedFilters = is_array($filters) ? array_values($filters) : [];
+        
+        // Apply search and filters
+        $this->applySearchOrFilters($query, $searchTerm, $formattedFilters);
+        
         return $query->paginate($perPage);
     }
     /**

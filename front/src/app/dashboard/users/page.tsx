@@ -12,9 +12,10 @@ import DataTable from "@/components/DataTable";
 import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropdownButton from "@/components/DropdownButton";
-import DropDownMenu from "@/components/ui/DropDownMenu";
 import { FilterIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import { Dropdown } from "@nextui-org/dropdown";
+import { FilterCondition, Filtration } from "@/components/Filtration";
+import DropDownMenu from "@/components/ui/DropDownMenu";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,26 +33,36 @@ export default function Users() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<number | null>(null);
   const [isDropdownVisible, setIsDropdownVisible] = useState(false);
+  const [filters, setFilters] = useState<FilterCondition[]>([]);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
 
+  const handleFilterChange = (newFilters: FilterCondition[]) => {
+    console.log('Applying filters:', newFilters);
+    setFilters(newFilters);
+    // Optionally reset to first page when filters change
+    setCurrentPage(1);
+  };
+
   const fetchUsers = async () => {
+    setLoading(true); 
     console.log(
       "Fetching users with page:",
       currentPage,
       "and search:",
-      searchTerm
+      searchTerm,
+      "and filters:",
+      filters 
     );
 
     try {
-      const response = await userService.getUsers(currentPage, searchTerm);
+      const response = await userService.getUsers(currentPage, searchTerm, filters);
 
       setUsers(response.data);
       setRoles(response.roles);
       setTotalPages(response.pagination.last_page);
-      console.log("pagination:", response.pagination.last_page);
       setTotalElements(response.pagination.total);
     } catch (error) {
       toast({
@@ -68,7 +79,8 @@ export default function Users() {
 
   useEffect(() => {
     fetchUsers();
-  }, [currentPage, searchTerm]);
+  }, [currentPage, searchTerm, filters]);
+
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
@@ -153,9 +165,9 @@ export default function Users() {
       setError(error);
     }
   };
-  const toggleDropdown = () => {
-    setIsDropdownVisible(!isDropdownVisible);
-  };
+  // const toggleDropdown = () => {
+  //   setIsDropdownVisible(!isDropdownVisible);
+  // };
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
@@ -179,10 +191,14 @@ export default function Users() {
             />
           </div>
 
-          {/* Dropdown */}
           <div className="relative inline-block text-left">
-            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-              <DropDownMenu />
+            <div
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+            >
+              <Filtration
+                columns={columnsUser}
+                onFilterChange={handleFilterChange}
+              />
             </div>
           </div>
 
@@ -204,6 +220,7 @@ export default function Users() {
           onEdit={handleEdit}
           onDelete={handleDelete}
           searchTerm={searchTerm}
+          filters={filters}
         />
       </div>
 

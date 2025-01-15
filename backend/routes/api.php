@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
+    Route::apiResource('templates', TemplateController::class);
 
     // Dashboard Routes
     Route::prefix('dashboard')->group(function () {
