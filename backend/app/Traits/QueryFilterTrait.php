@@ -18,6 +18,12 @@ trait QueryFilterTrait
                 continue;
             }
 
+            // Special handling for users_count
+            if ($filter['column'] === 'users_count') {
+                $this->applyUsersCountFilter($query, $filter);
+                continue;
+            }
+
             // Check if filtering on relationship
             if (str_contains($filter['column'], '.')) {
                 $this->applyRelationshipFilter($query, $filter);
@@ -27,6 +33,53 @@ trait QueryFilterTrait
             $this->applyDirectFilter($query, $filter);
         }
         return $query;
+    }
+
+    /**
+     * Apply filter for users_count
+     *
+     * @param Builder $query
+     * @param array $filter
+     * @return void
+     */
+    protected function applyUsersCountFilter(Builder $query, array $filter): void
+    {
+        $operator = strtolower($filter['operator']);
+        $value = $filter['value'];
+
+        switch ($operator) {
+            case 'equals':
+            case '=':
+                $query->has('users', '=', $value);
+                break;
+            
+            case 'greater_than':
+            case '>':
+                $query->has('users', '>', $value);
+                break;
+                
+            case 'greater_than_or_equal':
+            case '>=':
+                $query->has('users', '>=', $value);
+                break;
+                
+            case 'less_than':
+            case '<':
+                $query->has('users', '<', $value);
+                break;
+                
+            case 'less_than_or_equal':
+            case '<=':
+                $query->has('users', '<=', $value);
+                break;
+                
+            case 'between':
+                if (isset($filter['endValue'])) {
+                    $query->has('users', '>=', $value)
+                          ->has('users', '<=', $filter['endValue']);
+                }
+                break;
+        }
     }
 
     /**
@@ -276,4 +329,60 @@ trait QueryFilterTrait
         }
         return $query;
     }
+
+
+    /**
+     * Apply role-specific search or filters
+     *
+     * @param Builder $query
+     * @param string|null $searchTerm
+     * @param array $filters
+     * @return Builder
+     */
+    protected function applyRoleSearchOrFilters(Builder $query, ?string $searchTerm, array $filters): Builder
+{
+   // Start with a clean query
+   $baseQuery = clone $query;
+
+   // Apply text search if provided
+   if ($searchTerm) {
+       $searchTerm = strtolower($searchTerm);
+       $query->where(function ($query) use ($searchTerm) {
+           $query->whereRaw("LOWER(roles.name::text) LIKE ?", ['%' . $searchTerm . '%'])
+               ->orWhereRaw("LOWER(roles.description::text) LIKE ?", ['%' . $searchTerm . '%'])
+               ->orWhereHas('permissions', function ($query) use ($searchTerm) {
+                   $query->whereRaw("LOWER(permissions.name::text) LIKE ?", ['%' . $searchTerm . '%']);
+               });
+       });
+   }
+
+   // Apply additional filters
+   if (!empty($filters)) {
+       foreach ($filters as $filter) {
+           if ($filter['column'] === 'users_count') {
+               // Convert 'contains' to 'equals' for users_count
+               if ($filter['operator'] === 'contains') {
+                   $filter['operator'] = 'equals';
+               }
+               $this->applyUsersCountFilter($query, $filter);
+           } else if ($filter['column'] === 'permissions') {
+               // Handle permissions search
+               $value = strtolower($filter['value']);
+               $query->whereHas('permissions', function ($query) use ($value) {
+                   $query->whereRaw("LOWER(permissions.name::text) LIKE ?", ['%' . $value . '%'])
+                         ->orWhereRaw("LOWER(permissions.description::text) LIKE ?", ['%' . $value . '%']);
+               });
+           } else {
+               // Other filters
+               if (str_contains($filter['column'], '.')) {
+                   $this->applyRelationshipFilter($query, $filter);
+               } else {
+                   $this->applyDirectFilter($query, $filter);
+               }
+           }
+       }
+   }
+
+   return $query;
+}
 }

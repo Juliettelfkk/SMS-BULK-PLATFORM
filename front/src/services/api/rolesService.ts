@@ -1,14 +1,16 @@
 import { RoleData } from '@/types/types';
 import api from './axiosConfig';
+import { FilterCondition } from '@/components/Filtration';
 
 class RolesService {
-  async getRoles(currentPage: number, searchTerm: string) {
+  async getRoles(currentPage: number, searchTerm: string , filters: FilterCondition[]) {
   try {
     const response = await api.get('/api/roles', {
       params: {
         page: currentPage,
         search: searchTerm,  
         per_page: 10,
+        filters: filters,
       },
     });
     return response.data;

@@ -1,6 +1,5 @@
 "use client";
 
-// ShadcnTable.tsx
 import React, { useState, useEffect, useMemo } from "react";
 import { ArrowUp, ChevronsUpDownIcon, Pencil, Trash2 } from "lucide-react";
 import {
@@ -44,7 +43,7 @@ export default function ShadcnTable<T extends { id: number }>({
   });
 
   useEffect(() => {
-    if (data.length > 0) setTableData(data);
+    setTableData(data);
   }, [data]);
 
   const getNestedValue = (obj: any, path: string): any => {
@@ -53,23 +52,22 @@ export default function ShadcnTable<T extends { id: number }>({
   };
 
   const filteredData = useMemo(() => {
-    if (!searchTerm) return tableData;
+    let processedData = tableData;
 
-    return tableData.filter((item) =>
-      columns.some((column) => {
-        const value =
-          column.key === "actions"
-            ? ""
-            : String(getNestedValue(item, column.key)).toLowerCase();
-        return value.includes(searchTerm.toLowerCase());
-      })
-    );
-  }, [tableData, searchTerm, columns]);
+    // Apply search filter
+    if (searchTerm) {
+      processedData = processedData.filter((item) =>
+        columns.some((column) => {
+          const value =
+            column.key === "actions"
+              ? ""
+              : String(getNestedValue(item, column.key)).toLowerCase();
+          return value.includes(searchTerm.toLowerCase());
+        })
+      );
+    }
 
-  const sortedData = useMemo(() => {
-    let processedData = filteredData;
-
-    // Apply filters
+    // Apply custom filters
     if (filters && filters.length > 0) {
       processedData = processedData.filter(item => {
         return filters.every(filter => {
@@ -79,19 +77,25 @@ export default function ShadcnTable<T extends { id: number }>({
             return false;
           }
 
-          console.log(filters);
-
           const stringValue = String(value).toLowerCase();
           const filterValue = filter.value.toLowerCase();
-          console.log('filter.operator', filter.operator);
+
           switch (filter.operator) {
             case 'includes':
-              console.log(value.map((item: { name: String; }) => item.name));
-              return value.map((item: { name: String; }) => item.name).includes('manage_roles');
+              if (Array.isArray(value)) {
+                return value.some((v: any) => 
+                  String(v.name || v).toLowerCase().includes(filterValue)
+                );
+              }
+              return stringValue.includes(filterValue);
 
             case 'not includes':
-              console.log(value.map((item: { name: String; }) => item.name));
-              return !value.map((item: { name: String; }) => item.name).includes('manage_roles');
+              if (Array.isArray(value)) {
+                return !value.some((v: any) => 
+                  String(v.name || v).toLowerCase().includes(filterValue)
+                );
+              }
+              return !stringValue.includes(filterValue);
 
             case 'equals':
               return stringValue === filterValue;
@@ -116,15 +120,12 @@ export default function ShadcnTable<T extends { id: number }>({
 
             case 'between':
               if (filter.endValue) {
-                // Handle date type
                 if (filter.column.includes('date') || filter.column.includes('created_at')) {
                   const startDate = new Date(filter.value);
                   const endDate = new Date(filter.endValue);
                   const compareDate = new Date(value);
                   return compareDate >= startDate && compareDate <= endDate;
-                }
-                // Handle number type
-                else {
+                } else {
                   const numValue = Number(value);
                   const startValue = Number(filter.value);
                   const endValue = Number(filter.endValue);
@@ -147,9 +148,12 @@ export default function ShadcnTable<T extends { id: number }>({
       });
     }
 
-    // Apply sorting
+    return processedData;
+  }, [tableData, searchTerm, columns, filters]);
+
+  const sortedData = useMemo(() => {
     if (sort.sortKey) {
-      return [...processedData].sort((a, b) => {
+      return [...filteredData].sort((a, b) => {
         const aValue = getNestedValue(a, sort.sortKey);
         const bValue = getNestedValue(b, sort.sortKey);
 
@@ -161,8 +165,8 @@ export default function ShadcnTable<T extends { id: number }>({
       });
     }
 
-    return processedData;
-  }, [filteredData, filters, sort.sortKey, sort.direction]);
+    return filteredData;
+  }, [filteredData, sort.sortKey, sort.direction]);
 
   const handleHeaderClick = (column: TableColumn<T>) => {
     if (column.sortable === false) return;
@@ -216,6 +220,19 @@ export default function ShadcnTable<T extends { id: number }>({
     }
 
     return <span>{String(getNestedValue(item, column.key))}</span>;
+  };
+
+  const getNoDataMessage = () => {
+    if (data.length === 0) {
+      return "No data available";
+    }
+    if (searchTerm && filteredData.length === 0) {
+      return `No results found for "${searchTerm}"`;
+    }
+    if (filters && filters.length > 0 && filteredData.length === 0) {
+      return "No results match the applied filters";
+    }
+    return "No data available";
   };
 
   if (loading) {
@@ -277,7 +294,7 @@ export default function ShadcnTable<T extends { id: number }>({
         {sortedData.length === 0 ? (
           <TableRow>
             <TableCell colSpan={columns.length} className="h-24 text-center">
-              {searchTerm ? `No results found for "${searchTerm}"` : "No data available"}
+              {getNoDataMessage()}
             </TableCell>
           </TableRow>
         ) : (

@@ -165,9 +165,9 @@ export default function Users() {
       setError(error);
     }
   };
-  const toggleDropdown = () => {
-    setIsDropdownVisible(!isDropdownVisible);
-  };
+  // const toggleDropdown = () => {
+  //   setIsDropdownVisible(!isDropdownVisible);
+  // };
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">

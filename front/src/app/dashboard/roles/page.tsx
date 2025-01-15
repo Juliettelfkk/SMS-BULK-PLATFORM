@@ -34,15 +34,15 @@ export default function Role() {
   const [filters, setFilters] = useState<FilterCondition[]>([]);
 
   const handleFilterChange = (newFilters: FilterCondition[]) => {
-    setSearchTerm('');
+    setFilters(newFilters);
     setCurrentPage(1); // Reset to first page when filters change
   };
 
 
   const fetchRoles = async () => {
-    // setLoading(true);
+    setLoading(true);
     try {
-      const response = await rolesService.getRoles(currentPage, searchTerm);
+      const response = await rolesService.getRoles(currentPage, searchTerm, filters);
       // console.log("Fetched roles:", response);
       console.log("Fetched permissions:", response.permissions);
       // console.log("Fetched total elements:", response.paginatin);
