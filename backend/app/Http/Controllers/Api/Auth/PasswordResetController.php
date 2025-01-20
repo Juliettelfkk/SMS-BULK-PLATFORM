@@ -57,8 +57,9 @@ class PasswordResetController extends Controller
                 $user->save();
             }
         ) ;
+        
         return $status === Password::PASSWORD_RESET
             ? response()->json(['message' => 'Password reset successfully'])
-            : response()->json(['error' => 'Unable to reset password'], 400);
+            : response()->json(['error' => 'Unable to reset password ' . $status], 400);
     }
 }

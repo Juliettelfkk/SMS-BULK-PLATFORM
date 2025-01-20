@@ -44,6 +44,8 @@ export const templateApi = {
     try {
       
       console.log("create template", template);
+      console.log('sent ', template);
+      delete template.variables;
       const response = await api.post('/api/templates', template);
       console.log("create template response", response.data);
       console.log("create template response", response);

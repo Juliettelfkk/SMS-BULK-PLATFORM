@@ -53,9 +53,13 @@ class TemplateController extends Controller
             'type' => 'required|in:static,dynamic',
             'language' => 'required|string',
             'character_count' => 'required|integer',
-            'variables' => 'nullable|array', // Only for dynamic templates
-
+            'variables' => 'nullable|array', // This is optional now
         ]);
+
+        // Extract variables from the content string
+        preg_match_all('/\{(\w+)\}/', $validated['content'], $matches);
+        $extractedVariables = array_unique($matches[1]);
+
         $user = auth()->user();
 
         // Create a new template
@@ -63,7 +67,7 @@ class TemplateController extends Controller
             'name' => $validated['name'],
             'content' => $validated['content'],
             'type' => $validated['type'],
-            'variables' => $validated['variables'] ?? null,
+            'variables' => $extractedVariables,
             'language' => $validated['language'],
             'character_count' => Str::length($validated['content']),
             'user_id' => $user->id,
@@ -71,6 +75,7 @@ class TemplateController extends Controller
 
         return new TemplateResource($template);
     }
+
 
     // Show a single template
     public function show($id)
