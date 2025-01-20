@@ -9,6 +9,8 @@ interface DeleteModalProps {
   onClose: () => void;
   onConfirm: () => void;
   description: string;
+  title? : string
+
 }
 
 export default function DeleteModal({ isOpen, onClose, onConfirm , description }: DeleteModalProps) {

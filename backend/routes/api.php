@@ -48,6 +48,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Templates management routes
     Route::middleware('permission:manage_users')->group(function () {
+        Route::apiResource('templates', TemplateController::class);
+
     });
 
     // Role management routes

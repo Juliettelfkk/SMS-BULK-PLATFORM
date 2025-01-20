@@ -2,13 +2,13 @@
 import { columnsTemplate } from "@/components/Columns";
 import DataTable from "@/components/DataTable";
 import DeleteModal from "@/components/forms/DeleteModal";
+import Pagination from "@/components/Pagination";
 import TableSearch from "@/components/TableSearch";
 import TemplateForm from "@/components/template/TemplateForm";
 import DropDownMenu from "@/components/ui/DropDownMenu";
-import { toast, useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { templateApi } from "@/services/api/template";
 import type { Template } from "@/types/templateType";
-import { cp } from "fs";
 import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -27,11 +27,16 @@ export default function Template() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [templateToDelete, setTemplateToDelete] = useState<number | null>(null);
 
-  const fetchTemplates = async () => {
-    try {
-      const data = await templateApi.getAll();
-      setTemplates(data);
-      console.log("Templates:", data);
+
+
+  const fetchTemplates = useCallback(async () => {  
+      try {
+      setLoading(true);
+      const response = await templateApi.getAll({ currentPage, searchTerm });
+      setTemplates(response.data);
+      setTotalPages(response.pagination.last_page);
+      setTotalElements(response.pagination.total);
+      console.log("Templates:", response);
     } catch (error: any) {
       toast({
         open: true,
@@ -43,10 +48,11 @@ export default function Template() {
     } finally {
       setLoading(false);
     }
-  };
+  } ,  [currentPage, searchTerm , toast]);
+
   useEffect(() => {
     fetchTemplates();
-  }, []);
+  }, [fetchTemplates]);
 
   const openModal = useCallback(() => {
     setEditingTemplate(null);
@@ -57,9 +63,16 @@ export default function Template() {
 
   const closeModal = useCallback(() => {
     setIsOpen(false);
-    setError("");
-    setSuccessMessage("");
+    // setError("");
+    // setSuccessMessage("");
   }, []);
+    const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    setCurrentPage(1); // Reset to first page when searching
+  };
 
   const handleEdit = useCallback((template: Template) => {
     setEditingTemplate(template);
@@ -72,15 +85,17 @@ export default function Template() {
   }, []);
 
   const confirmDelete = async () => {
-    if (templateToDelete !== null) {
+    if(!templateToDelete) return;
+
       try {
         await templateApi.delete(templateToDelete);
+        await fetchTemplates();
+
         toast({
           open: true,
           description: "Template deleted successfully",
-          className: "bg-green-600 text-white",
+          className: "bg-green-500 text-white",
         });
-        fetchTemplates();
       } catch (error: any) {
         toast({
           open: true,
@@ -90,38 +105,30 @@ export default function Template() {
         });
       } finally {
         setIsDeleteModalOpen(false);
+        
         setTemplateToDelete(null);
-      }
-    }
-  };
+      };
+  
+    };
+
+
 
   const handleFormSubmit = async (templateData: Template) => {
     try {
-      if (editingTemplate && editingTemplate.id) {
-        await templateApi.update(editingTemplate.id, templateData);
-        toast({
-          open: true,
-          className: "bg-green-600 text-white",
-          description: "Template updated successfully",
-        });
+      if (editingTemplate) {
+        await templateApi.update(editingTemplate.id!, templateData);
+        setSuccessMessage("Template updated successfully");
+        
       } else {
         await templateApi.create(templateData);
-        toast({
-          open: true,
-          className: "bg-green-600 text-white",
-          description: "Template created successfully",
-        });
+        setSuccessMessage("Template created successfully");
       }
 
-      setSuccessMessage("Template created successfully");
-      closeModal();
-      fetchTemplates(); 
+      await fetchTemplates();
+      setIsOpen(false);
+      setEditingTemplate(null);
     } catch (error: any) {
-      const errorMessage = typeof error === 'string' 
-      ? error 
-      : error.message || "An unexpected error occurred";
-      setError(error || "An unexpected error occurred");
-      console.error("form sublimt error" , error);
+      setError(error.message || "Failed to save template");
     }
   };
 
@@ -133,7 +140,7 @@ export default function Template() {
         <div className="flex flex-col">
           <h1 className="hidden md:block text-lg font-semibold">Template</h1>
           <span className="hidden md:block text-default-400 text-small">
-            Total records
+            Total records : {totalElements}
           </span>
         </div>
 
@@ -143,7 +150,7 @@ export default function Template() {
           <div className="w-full sm:w-80">
             <TableSearch
               placeholder="Search..."
-              onSearch={(term: string) => console.log(term)}
+              onSearch={handleSearch}
             />
           </div>
 
@@ -165,35 +172,45 @@ export default function Template() {
 
       <div className="mt-4 overflow-x-auto">
         <DataTable
-          loading={loading}
-          
           columns={columnsTemplate}
           data={templates}
+          loading={loading}
           onEdit={handleEdit}
           onDelete={handleDelete}
-          onSearch={""}
+          searchTerm={searchTerm}
         />
       </div>
 
-      <div>
-      
+      {/* Pagination */}
+        <div className="mt-4 flex justify-center">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                setLoading={setLoading}
+              />
+            </div>
 
-       {isOpen && (
+      <div>
+        {isOpen && (
           <TemplateForm
-          template={editingTemplate  ?? undefined}
-          successMessage={successMessage}
-          error={error}
-          closeModal={closeModal}
-          onSubmit={handleFormSubmit}
+            template={editingTemplate ?? undefined}
+            successMessage={successMessage}
+            error={error}
+            closeModal={closeModal}
+            onSubmit={handleFormSubmit}
           />
         )}
 
+{isDeleteModalOpen && (
         <DeleteModal
           isOpen={isDeleteModalOpen}
           onClose={() => setIsDeleteModalOpen(false)}
           onConfirm={confirmDelete}
+          title="Delete Template"
           description="Are you sure you want to delete this template?"
         />
+      )}
       </div>
     </div>
   );
