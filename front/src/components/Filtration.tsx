@@ -31,7 +31,7 @@ export function Filtration<T>({ columns, onFilterChange }: FiltrationProps<T>) {
 
   const operators = {
     text: ['contains', 'equals', 'starts with', 'ends with'],
-    number: ['equals', 'greater than', 'less than', 'between'],
+    number: ['equals', 'greater than', 'less than'],
     date: ['equals', 'after', 'before', 'between'],
     select: ['equals', 'not equals'],
     list: ['includes', 'not includes']

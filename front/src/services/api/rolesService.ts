@@ -8,9 +8,9 @@ class RolesService {
     const response = await api.get('/api/roles', {
       params: {
         page: currentPage,
-        search: searchTerm,  
+        search: searchTerm, 
+        filters: filters, 
         per_page: 10,
-        filters: filters,
       },
     });
     return response.data;
