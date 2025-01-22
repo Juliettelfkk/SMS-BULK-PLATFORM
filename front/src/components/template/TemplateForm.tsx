@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
+import { Signal, Wifi, Battery, ChevronLeft } from 'lucide-react';
 
 interface TemplateFormProps {
   template?: Template | null;
@@ -20,6 +21,8 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   successMessage,
 }) => {
   const { toast } = useToast();
+  const textAreaRef = useRef(null);
+  const keywordTimeoutRef = useRef(null);
 
   const [formData, setFormData] = useState<Template>({
     id: template?.id || 0,
@@ -33,6 +36,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [inputValue, setInputValue] = useState('');
 
   useEffect(() => {
     if (template) {
@@ -43,36 +47,136 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
         type: template.type,
         language: template.language,
         character_count: template.character_count,
-        variables: template.variables || [],
         created_at: template.created_at,
       });
     }
   }, [template]);
 
-  // Automatically generate content based on variables
+  // Scan content for variables when it changes
   useEffect(() => {
-    if (formData.type === "dynamic" && formData.variables?.length > 0) {
-      // Clean up the variables input (split by commas, trim spaces, and remove empty values)
-      const cleanedVariables = formData.variables
-      ?.map((variable: string) => variable.trim()) // Trim spaces
-      .filter((variable: string) => variable.length > 0);
-  
-      // Create placeholders from the cleaned variables
-      const placeholders = cleanedVariables
-      .map((variable: string) => `{${variable}}`) // Wrap each variable with {}
-      .join(" ");// Ensure spaces between placeholders, not commas
-  
-      setFormData((prevData) => ({
-        ...prevData,
-        content: prevData.content
-          .replace(/{.*?}/g, "") // Remove all previous placeholders from content
-          .trim() // Remove leading/trailing spaces
-          + ` ${placeholders}`, // Add the new placeholders with a space in between
+    const matches = formData.content.match(/\{([^}]+)\}/g) || [];
+    const extractedVariables = matches.map(match => match.slice(1, -1));
+    
+    // Add any new variables found in content
+    const newVariables = extractedVariables.filter(variable => 
+      !formData.variables?.includes(variable)
+    );
+
+    if (newVariables.length > 0) {
+      setFormData(prev => ({
+        ...prev,
+        variables: [...(prev.variables || []), ...newVariables]
       }));
     }
-  }, [formData.variables]);
-  
-  
+  }, [formData.content]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setInputValue(value);
+
+    // Clear existing timeout
+    if (keywordTimeoutRef.current) {
+      clearTimeout(keywordTimeoutRef.current);
+    }
+
+    // Set new timeout
+    keywordTimeoutRef.current = setTimeout(() => {
+      if (value.trim() && !formData.variables?.includes(value.trim())) {
+        setFormData(prev => ({
+          ...prev,
+          variables: [...(prev.variables || []), value.trim()]
+        }));
+        setInputValue('');
+      }
+    }, 1000); // 1 second delay
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && inputValue.trim()) {
+      e.preventDefault();
+      if (!formData.variables?.includes(inputValue.trim())) {
+        setFormData(prev => ({
+          ...prev,
+          variables: [...(prev.variables || []), inputValue.trim()]
+        }));
+      }
+      setInputValue('');
+      // Clear the timeout when Enter is pressed
+      if (keywordTimeoutRef.current) {
+        clearTimeout(keywordTimeoutRef.current);
+      }
+    }
+  };
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (keywordTimeoutRef.current) {
+        clearTimeout(keywordTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const removeKeyword = (indexToRemove: number) => {
+    setFormData(prev => ({
+      ...prev,
+      variables: prev.variables?.filter((_, index) => index !== indexToRemove) || []
+    }));
+  };
+
+  const handleDragStart = (e: React.DragEvent, keyword: string) => {
+    e.dataTransfer.setData('text/plain', `{${keyword}}`);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const keyword = e.dataTransfer.getData('text/plain');
+    insertKeywordAtCursor(keyword);
+  };
+
+  const insertKeywordAtCursor = (keywordText: string) => {
+    const textarea = textAreaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const currentText = textarea.value;
+    const newText = currentText.substring(0, start) + 
+                    keywordText + 
+                    currentText.substring(end);
+    
+    setFormData(prev => ({
+      ...prev,
+      content: newText
+    }));
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + keywordText.length, start + keywordText.length);
+    }, 0);
+  };
+
+  const handleKeywordClick = (keyword: string) => {
+    insertKeywordAtCursor(`{${keyword}}`);
+  };
+
+  const getPreviewMessages = () => {
+    if (!formData.content) return [];
+    return formData.content.split('\n').filter(text => text.trim());
+  };
+
+  const formatMessageText = (text: string) => {
+    let formattedText = text;
+    formData.variables?.forEach(keyword => {
+      const regex = new RegExp(`{${keyword}}`, 'g');
+      formattedText = formattedText.replace(regex, `<span class="text-emerald-700">{${keyword}}</span>`);
+    });
+    return formattedText;
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -92,107 +196,177 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { id, value } = e.target;
-    setFormData((prevData) => ({
-      ...prevData,
-      [id]: id === "variables" ? value.split(", ").map((item) => item.trim()) : value,
-    }));
-  };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md">
-        <h2 className="text-xl font-semibold mb-4">
-          {template ? "Edit Template" : "Create Template"}
-        </h2>
-        {error && <div className="text-red-600 text-sm mb-2">{error}</div>}
-        {successMessage && <div className="text-green-600 text-sm mb-2">{successMessage}</div>}
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">Name</label>
-            <input
-              type="text"
-              id="name"
-              value={formData.name}
-              onChange={handleChange}
-              className="mt-1 p-2 w-full border rounded-md"
-              required
-            />
-          </div>
-          <div className="mb-4">
-            <label htmlFor="type" className="block text-sm font-medium text-gray-700">
-              Type
-            </label>
-            <select
-              id="type"
-              value={formData.type}
-              onChange={handleChange}
-              className="mt-1 p-2 w-full border rounded-md"
-              required
-            >
-              <option value="static">Static</option>
-              <option value="dynamic">Dynamic</option>
-            </select>
-          </div>
-          {formData.type === "dynamic" && (
+      <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex gap-6">
+        {/* Form Section */}
+        <div className="w-1/2">
+          <h2 className="text-xl font-semibold mb-4">
+            {template ? "Edit Template" : "Create Template"}
+          </h2>
+          {error && <div className="text-red-600 text-sm mb-2">{error}</div>}
+          {successMessage && <div className="text-green-600 text-sm mb-2">{successMessage}</div>}
+          <form onSubmit={handleSubmit}>
             <div className="mb-4">
-              <label htmlFor="variables" className="block text-sm font-medium text-gray-700">
-                Variables
+              <label className="block text-sm font-medium text-gray-700">Name</label>
+              <input
+                type="text"
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                className="mt-1 p-2 w-full border rounded-md"
+                required
+              />
+            </div>
+            <div className="mb-4">
+              <label htmlFor="type" className="block text-sm font-medium text-gray-700">
+                Type
+              </label>
+              <select
+                id="type"
+                value={formData.type}
+                onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
+                className="mt-1 p-2 w-full border rounded-md"
+                required
+              >
+                <option value="static">Static</option>
+                <option value="dynamic">Dynamic</option>
+              </select>
+            </div>
+            {formData.type === "dynamic" && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700">
+                  Variables
+                </label>
+                <div className="border rounded-lg p-2 min-h-24 bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {formData.variables?.map((keyword, index) => (
+                      <div
+                        key={index}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, keyword)}
+                        className="group flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm transition-colors"
+                      >
+                        <span 
+                          onClick={() => handleKeywordClick(keyword)}
+                          className="cursor-pointer hover:text-blue-600 flex items-center gap-1"
+                        >
+                          <span className="opacity-50 group-hover:opacity-100">⋮</span>
+                          {keyword}
+                        </span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeKeyword(index);
+                          }}
+                          className="hover:text-blue-600 font-bold ml-1"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={inputValue}
+                    onChange={handleInputChange}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Type a keyword and wait or press Enter..."
+                    className="w-full border-none focus:outline-none p-1"
+                  />
+                </div>
+              </div>
+            )}
+            <div className="mb-4">
+              <label htmlFor="content" className="block text-sm font-medium text-gray-700">
+                Content (drag or click keywords to add)
+              </label>
+              <textarea
+                ref={textAreaRef}
+                id="content"
+                value={formData.content}
+                onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+                className="mt-1 p-2 w-full border rounded-md min-h-32"
+                required
+              />
+              <span>Characters: {formData.content.length}</span>
+            </div>
+            <div className="mb-4">
+              <label htmlFor="language" className="block text-sm font-medium text-gray-700">
+                Language
               </label>
               <input
                 type="text"
-                id="variables"
-                value={formData.variables?.join(", ")}
-                onChange={handleChange}
+                id="language"
+                value={formData.language}
+                onChange={(e) => setFormData(prev => ({ ...prev, language: e.target.value }))}
                 className="mt-1 p-2 w-full border rounded-md"
+                required
               />
-              <small className="text-gray-500">Enter variables separated by commas</small>
             </div>
-          )}
-          <div className="mb-4">
-            <label htmlFor="content" className="block text-sm font-medium text-gray-700">
-              Content
-            </label>
-            <textarea
-              id="content"
-              value={formData.content}
-              onChange={handleChange}
-              className="mt-1 p-2 w-full border rounded-md"
-              required
-            />
-            <span>Characters: {formData.content.length}</span>
+            <div className="flex justify-end gap-4">
+              <button
+                type="button"
+                onClick={closeModal}
+                className="py-2 px-4 bg-gray-400 text-white rounded-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="py-2 px-4 bg-blue-600 text-white rounded-md"
+              >
+                {isSubmitting ? "Saving..." : template ? "Save Changes" : "Create Template"}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Preview Section */}
+        {formData.type === "dynamic" && (
+          <div className="w-1/2">
+            <div className="mx-auto border-8 border-black rounded-3xl bg-white shadow-xl w-80">
+              {/* Status Bar */}
+              <div className="bg-white px-4 py-2 flex justify-between items-center text-sm">
+                <div>12:00</div>
+                <div className="flex items-center gap-2">
+                  <Signal className="h-3 w-3" />
+                  <Wifi className="h-3 w-3" />
+                  <Battery className="h-3 w-3" />
+                </div>
+              </div>
+
+              {/* Messages Container */}
+              <div className="p-4 space-y-3 h-96 overflow-y-auto bg-gray-100">
+                {getPreviewMessages().map((message, index) => (
+                  <div key={index} className="flex justify-start">
+                    <div className="relative max-w-[80%] bg-gray-300 px-4 py-2 rounded-2xl text-black">
+                      <div 
+                        className="text-sm"
+                        dangerouslySetInnerHTML={{ 
+                          __html: formatMessageText(message)
+                        }}
+                      />
+                      <div className="text-xs text-gray-500 mt-1">
+                        Delivered
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Message Input */}
+              <div className="bg-gray-50 px-4 py-3 flex items-center gap-2 border-t">
+                <div className="flex-1 bg-gray-200 rounded-full px-4 py-2 text-sm text-gray-400">
+                  iMessage
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="mb-4">
-            <label htmlFor="language" className="block text-sm font-medium text-gray-700">
-              Language
-            </label>
-            <input
-              type="text"
-              id="language"
-              value={formData.language}
-              onChange={handleChange}
-              className="mt-1 p-2 w-full border rounded-md"
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-4">
-            <button
-              type="button"
-              onClick={closeModal}
-              className="py-2 px-4 bg-gray-400 text-white rounded-md"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="py-2 px-4 bg-blue-600 text-white rounded-md"
-            >
-              {isSubmitting ? "Saving..." : template ? "Save Changes" : "Create Template"}
-            </button>
-          </div>
-        </form>
+        )}
       </div>
     </div>
   );

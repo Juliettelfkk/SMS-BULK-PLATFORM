@@ -1,6 +1,6 @@
-import { RoleData, Role, Permission } from '@/types/types';
-import api from './axiosConfig';
-import { FilterCondition } from '@/components/Filtration';
+import { RoleData, Role, Permission } from "@/types/types";
+import api from "./axiosConfig";
+import { FilterCondition } from "@/components/Filtration";
 
 type RoleResponse = {
   data: Role[];
@@ -9,13 +9,17 @@ type RoleResponse = {
     total: number;
     last_page: number;
     current_page: number;
-  }
-}
+  };
+};
 
 class RolesService {
-  async getRoles(currentPage: number, searchTerm: string, filters? : FilterCondition[]): Promise<RoleResponse> {
+  async getRoles(
+    currentPage: number,
+    searchTerm: string,
+    filters?: FilterCondition[]
+  ): Promise<RoleResponse> {
     try {
-      const response = await api.get<RoleResponse>('/api/roles', {
+      const response = await api.get<RoleResponse>("/api/roles", {
         params: {
           page: currentPage,
           search: searchTerm,
@@ -30,10 +34,10 @@ class RolesService {
   }
 
   async createRole(roleData: RoleData): Promise<Role> {
-    console.log('Role data being sent:', roleData);
+    console.log("Role data being sent:", roleData);
 
     try {
-      const response = await api.post<Role>('/api/roles', roleData);
+      const response = await api.post<Role>("/api/roles", roleData);
       return response.data;
     } catch (error) {
       throw this.handleError(error);
@@ -60,17 +64,19 @@ class RolesService {
 
   async getPermissions(): Promise<Permission[]> {
     try {
-      const response = await api.get<{ permissions: Permission[] }>('/api/permissions');
-      console.log('Permissions API Response:', response.data);
+      const response = await api.get<{ permissions: Permission[] }>(
+        "/api/permissions"
+      );
+      console.log("Permissions API Response:", response.data);
       return response.data?.permissions || [];
     } catch (error) {
-      console.error('Permissions API Error:', error);
+      console.error("Permissions API Error:", error);
       throw this.handleError(error);
     }
   }
 
   private handleError(error: any): string {
-    return error.response?.data?.message || 'An error occurred';
+    return error.response?.data?.message || "An error occurred";
   }
 }
 

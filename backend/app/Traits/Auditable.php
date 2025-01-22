@@ -27,11 +27,13 @@ trait Auditable
     protected static function logActivity($action, $model)
     {
         $user = auth()->user();
-        
+        if ($user === null) {
+            return;
+        }
         ActivityLog::create([
             'action' => $action,
-            'user_id' => $user->id,
-            'role_id' => $user->role_id,
+            'user_id' => $user?->id,
+            'role_id' => $user?->role_id,
             'entity' => get_class($model),
             'entity_id' => $model->id,
             'performed_at' => now(),
