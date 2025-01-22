@@ -7,11 +7,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/Input';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { TableColumn } from '@/types/types';
-
+import {Input} from './ui/Input';
 export interface FilterCondition {
   column: string;
   operator: string;

@@ -19,7 +19,7 @@ import DropDownMenu from "@/components/ui/DropDownMenu";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const { toast } = useToast();
@@ -60,7 +60,7 @@ export default function Users() {
     try {
       const response = await userService.getUsers(currentPage, searchTerm, filters);
 
-      setUsers(response.data);
+      setUsers(response.data );
       setRoles(response.roles);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);

@@ -23,7 +23,6 @@ export const useDashboard = () => {
     } catch (error : any) {
       setError(error.message || 'Failed to load dashboard data');
       toast({
-        id : "error",
         open : true  ,
         title: "Error",
         description: "Failed to load dashboard data",

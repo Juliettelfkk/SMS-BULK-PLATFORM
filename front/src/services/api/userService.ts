@@ -1,12 +1,22 @@
-import { User } from '@/types/types';
+import { Role, User } from '@/types/types';
 import api from './axiosConfig';
 import axios from 'axios';
 import { FilterCondition } from '@/components/Filtration';
 
+type UserResponse = {
+  data: User[];
+  roles: Role[];
+  pagination: {
+    total: number;
+    last_page: number;
+    current_page: number;
+  }
+}
+
 class UserService {
-  async getUsers(currentPage: number, searchTerm: string, filters: FilterCondition[]) {
+  async getUsers(currentPage: number, searchTerm: string, filters: FilterCondition[]): Promise<UserResponse> {
     try {
-      const response = await api.get('/api/users', {
+      const response = await api.get<UserResponse>('/api/users', {
         params: {
           page: currentPage,
           search: searchTerm,
@@ -20,9 +30,9 @@ class UserService {
     }
   }
 
-  async createUser(userData: User) {
+  async createUser(userData: User): Promise<User> {
     try {
-      const response = await api.post('/api/users', userData);
+      const response = await api.post<User>('/api/users', userData);
       return response.data;
     } catch (error: any) {
       if (axios.isAxiosError(error)) {
@@ -36,7 +46,6 @@ class UserService {
             role: errors.role_id?.[0],
           };
           
-  
           // Create a more comprehensive error message
           const combinedErrorMessage = Object.values(errorMessages)
             .filter(Boolean)
@@ -60,16 +69,17 @@ class UserService {
       throw new Error(error.message || "An unexpected error occurred");
     }
   }
-  async updateUser(id: number, userData: User) {
+
+  async updateUser(id: number, userData: User): Promise<User> {
     try {
-      const response = await api.put(`/api/users/${id}`, userData);
+      const response = await api.put<User>(`/api/users/${id}`, userData);
       return response.data;
     } catch (error) {
       throw this.handleError(error);
     }
   }
 
-  async deleteUser(id: number) {
+  async deleteUser(id: number): Promise<void> {
     try {
       const response = await api.delete(`/api/users/${id}`);
       return response.data;
@@ -78,16 +88,16 @@ class UserService {
     }
   }
 
-  async getRoles() {
+  async getRoles(): Promise<Role[]> {
     try {
-      const response = await api.get('/api/roles');
+      const response = await api.get<Role[]>('/api/roles');
       return response.data;
     } catch (error) {
       throw this.handleError(error);
     }
   }
 
-  handleError(error: any) {
+  private handleError(error: any): string {
     // Provides more detailed error handling
     if (error.response) {
       // The request was made and the server responded with a status code

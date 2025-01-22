@@ -1,9 +1,18 @@
-// src/services/api/passwordService.ts
 import api from './axiosConfig';
 
-export async function forgotPassword(email: string) {
+type ForgotPasswordResponse = {
+  status: string;
+  message: string;
+}
+
+type ResetPasswordResponse = {
+  status: string;
+  message: string;
+}
+
+export async function forgotPassword(email: string): Promise<ForgotPasswordResponse> {
   try {
-    const response = await api.post('/api/forgot-password', { email });
+    const response = await api.post<ForgotPasswordResponse>('/api/forgot-password', { email });
     console.log(response.data);
     return response.data;
   } catch (error: any) {
@@ -14,10 +23,13 @@ export async function forgotPassword(email: string) {
   }
 }
 
-
-export async function resetPassword(token: string, email: string, password: string) {
+export async function resetPassword(
+  token: string, 
+  email: string, 
+  password: string
+): Promise<ResetPasswordResponse> {
   try {
-    const response = await api.post('/api/reset-password', {
+    const response = await api.post<ResetPasswordResponse>('/api/reset-password', {
       token,
       email,
       password,
@@ -31,10 +43,7 @@ export async function resetPassword(token: string, email: string, password: stri
     if (error.response?.status === 422) {
       const validationErrors = error.response.data.errors;
       const errorMessages = Object.values(validationErrors).flat();
-
       throw new Error(errorMessages.join(', '));
-
-
     }
     
     if (error.response?.data?.error) {

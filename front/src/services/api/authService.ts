@@ -1,33 +1,44 @@
 import api from "./axiosConfig";
 import Cookies from "js-cookie";
+import { User } from "@/types/types";
+
+type LoginResponse = {
+  token: string;
+  user: User;
+  message?: string;
+}
+
+type ProfileResponse = {
+  user: User;
+}
 
 class AuthService {
   setCookie(
     key: string,
     value: string,
-    options: { expires?: number; path?: string } = {}
-  ) {
+    options: { expires?: number; path?: string; secure?: boolean; sameSite?: 'Strict' | 'Lax' | 'None' } = {}
+  ): void {
     if (typeof window !== "undefined") {
       Cookies.set(key, value, { ...options, secure: true, sameSite: "Strict" });
     }
   }
 
-  getCookie(key: string) {
+  getCookie(key: string): string | null {
     if (typeof window !== "undefined") {
-      return Cookies.get(key);
+      return Cookies.get(key) || null;
     }
     return null;
   }
 
-  removeCookie(key: string) {
+  removeCookie(key: string): void {
     if (typeof window !== "undefined") {
       Cookies.remove(key);
     }
   }
 
-  async login(email: string, password: string) {
+  async login(email: string, password: string): Promise<LoginResponse> {
     try {
-      const response = await api.post("/api/login", { email, password });
+      const response = await api.post<LoginResponse>("/api/login", { email, password });
 
       if (response.data.token) {
         const userJson = JSON.stringify(response.data.user);
@@ -41,7 +52,7 @@ class AuthService {
     }
   }
 
-  async logout() {
+  async logout(): Promise<boolean> {
     try {
       await api.post("/api/logout");
       this.removeCookie("token");
@@ -52,16 +63,16 @@ class AuthService {
     }
   }
 
-  async getProfile() {
+  async getProfile(): Promise<ProfileResponse> {
     try {
-      const response = await api.get("/api/profile");
+      const response = await api.get<ProfileResponse>("/api/profile");
       return response.data;
     } catch (error: any) {
       throw error.response?.data || error.message || error;
     }
   }
 
-  getUser() {
+  getUser(): User | null {
     const userStr = this.getCookie("user");
     try {
       return userStr ? JSON.parse(userStr) : null;
@@ -71,7 +82,7 @@ class AuthService {
     }
   }
 
-  isAuthenticated() : boolean {
+  isAuthenticated(): boolean {
     return !!this.getCookie("token");
   }
 }

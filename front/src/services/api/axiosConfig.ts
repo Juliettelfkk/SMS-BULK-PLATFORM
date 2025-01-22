@@ -33,8 +33,6 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401 && typeof window !== 'undefined') {
-            // localStorage.removeItem('token');
-            // localStorage.removeItem('user');
             Cookies.remove('token');
             Cookies.remove('user');
             window.location.href = '/login';

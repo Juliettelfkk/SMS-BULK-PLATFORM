@@ -11,12 +11,11 @@ export const useRoles = (currentPage: number, searchTerm: string) => {
     setLoading(true);
     try {
       const currentPage = 1;
-      const response = await rolesService.getRoles(currentPage , searchTerm );
+      const response = await rolesService.getRoles (currentPage , searchTerm );
       setRoles(response.data);
     } catch (error) {
       console.error('Failed to fetch roles:', error);
       toast({
-        id: 'error',
         open: true,
         description: "Failed to fetch roles"
       });
@@ -30,14 +29,12 @@ export const useRoles = (currentPage: number, searchTerm: string) => {
       const response = await rolesService.createRole(roleData);
       setRoles(current => [...current, response.data]);
       toast({
-        id: 'create',
         open : true  ,
         description: "Role created successfully"
       });
       return response.data;
     } catch (error : any) {
       toast({
-        id : "role-error",
         open : true ,
         description: error.message || "Failed to create role"
       });
@@ -52,14 +49,12 @@ export const useRoles = (currentPage: number, searchTerm: string) => {
         current.map(role => role.id === id ? response.data : role)
       );
       toast({
-        id : "update",
         open : true  ,
         description: "Role updated successfully"
       });
       return response.data;
     } catch (error : any) {
       toast({
-        id : "role-error",
         open : true  ,
         description: error.message || "Failed to update role"
       });
@@ -72,13 +67,11 @@ export const useRoles = (currentPage: number, searchTerm: string) => {
       await rolesService.deleteRole(id);
       setRoles(current => current.filter(role => role.id !== id));
       toast({
-        id : "delete",
         open : true  ,
         description: "Role deleted successfully"
       });
     } catch (error : any) {
       toast({
-        id : "role-error",
         open : true  ,
         description: error.message || "Failed to delete role"
       });

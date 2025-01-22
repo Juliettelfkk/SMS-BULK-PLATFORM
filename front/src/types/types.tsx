@@ -1,8 +1,9 @@
-import React, { JSXElementConstructor } from 'react';
+import React from 'react';
 
 // Role Interface
 
 export interface Role {
+  data: Role;
   id: number;
   name: string;
   description: string;
