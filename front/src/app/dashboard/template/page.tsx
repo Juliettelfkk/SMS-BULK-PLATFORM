@@ -9,6 +9,7 @@ import DropDownMenu from "@/components/ui/DropDownMenu";
 import { useToast } from "@/hooks/use-toast";
 import { templateApi } from "@/services/api/template";
 import type { Template } from "@/types/templateType";
+import { set } from "date-fns";
 import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -27,16 +28,17 @@ export default function Template() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [templateToDelete, setTemplateToDelete] = useState<number | null>(null);
 
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
 
-
-  const fetchTemplates = useCallback(async () => {  
+  const fetchTemplates =  async () => {
+    setLoading(true);
       try {
-      setLoading(true);
       const response = await templateApi.getAll({ currentPage, searchTerm });
       setTemplates(response.data);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);
-      console.log("Templates:", response);
     } catch (error: any) {
       toast({
         open: true,
@@ -48,11 +50,11 @@ export default function Template() {
     } finally {
       setLoading(false);
     }
-  } ,  [currentPage, searchTerm , toast]);
+  } 
 
   useEffect(() => {
     fetchTemplates();
-  }, [fetchTemplates]);
+  }, [currentPage, searchTerm]);
 
   const openModal = useCallback(() => {
     setEditingTemplate(null);
@@ -61,17 +63,15 @@ export default function Template() {
     setIsOpen(true);
   }, []);
 
-  const closeModal = useCallback(() => {
+  const closeModal = () => {
     setIsOpen(false);
-    // setError("");
-    // setSuccessMessage("");
-  }, []);
-    const handlePageChange = (page: number) => {
-    setCurrentPage(page);
+    setError("");
+    setSuccessMessage("");
   };
+   
   const handleSearch = (term: string) => {
     setSearchTerm(term);
-    setCurrentPage(1); // Reset to first page when searching
+    setCurrentPage(1);
   };
 
   const handleEdit = useCallback((template: Template) => {
@@ -89,13 +89,14 @@ export default function Template() {
 
       try {
         await templateApi.delete(templateToDelete);
-        await fetchTemplates();
 
         toast({
           open: true,
           description: "Template deleted successfully",
           className: "bg-green-500 text-white",
         });
+        await fetchTemplates();
+
       } catch (error: any) {
         toast({
           open: true,
@@ -105,7 +106,6 @@ export default function Template() {
         });
       } finally {
         setIsDeleteModalOpen(false);
-        
         setTemplateToDelete(null);
       };
   
@@ -117,18 +117,28 @@ export default function Template() {
     try {
       if (editingTemplate) {
         await templateApi.update(editingTemplate.id!, templateData);
-        setSuccessMessage("Template updated successfully");
+        toast({
+          open: true,
+          description: "Template updated successfully",
+          className: "bg-green-500 text-white",
+        });
         
       } else {
         await templateApi.create(templateData);
-        setSuccessMessage("Template created successfully");
+        toast({
+          open: true,
+          description: "Template created successfully",
+          className: "bg-green-500 text-white",
+        });
       }
-
-      await fetchTemplates();
-      setIsOpen(false);
-      setEditingTemplate(null);
+      setSuccessMessage("Template created successfully");
+      closeModal();
+      fetchTemplates();
+      // setIsOpen(false);
+      // setEditingTemplate(null);
     } catch (error: any) {
-      setError(error.message || "Failed to save template");
+      console.log("Error in page:", error);
+      setError(error || "Failed to save template");
     }
   };
 
@@ -194,6 +204,8 @@ export default function Template() {
       <div>
         {isOpen && (
           <TemplateForm
+          setError={setError}
+          setSuccessMessage={setSuccessMessage}
             template={editingTemplate ?? undefined}
             successMessage={successMessage}
             error={error}

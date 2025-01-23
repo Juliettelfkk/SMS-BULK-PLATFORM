@@ -25,7 +25,7 @@ export const templateApi = {
   
 
     }catch (error : any) {
-      console.error('Error fetching templates:', error);
+      console.error('Error fetching templates:', error.message);
  
       throw new Error(error.response?.data?.message || 'Failed to fetch templates');
     }
@@ -36,28 +36,20 @@ export const templateApi = {
       const response = await api.get(`/api/templates/${id}`);
       return response.data.data;
     }catch (error : any) {
-      throw error.response?.data || error || 'Failed to fetch template';
+      throw error.response.data.message || 'Failed to fetch template';
     }
   } ,
 
+
   create : async ( template : Template ) : Promise<Template> => {
     try {
-      
-      console.log("create template", template);
-      console.log('sent ', template);
       delete template.variables;
       const response = await api.post('/api/templates', template);
-      console.log("create template response", response.data);
-      console.log("create template response", response);
-
-
-      console.log("create template response", response.data.data);
-      return response.data;
+          return response.data;
     
     }catch (error : any) {
-      console.log(error);
-
-      throw error.response?.data || error || 'Failed to create template';
+      console.log(error.response.data.message );
+      throw error.response.data.message || 'Failed to create template';
     }
   },
 
@@ -66,7 +58,7 @@ export const templateApi = {
       const response = await api.put(`/api/templates/${id}`, template);
       return response.data.data;
     }catch (error : any) {
-      throw error.response?.data || error || 'Failed to update template';
+      throw error.response.data.message || 'Failed to update template';
     }
   } ,
 
@@ -75,7 +67,7 @@ export const templateApi = {
       const response = await api.delete(`/api/templates/${id}`);
       return response.data.data; ;
     }catch (error : any) {
-      throw error.response?.data || error || 'Failed to delete template';
+      throw error.response.data.message || 'Failed to delete template';
     }
   }
 

@@ -3,19 +3,14 @@ import React, { useState, useEffect, useCallback } from "react";
 import UserForm from "@/components/forms/UserForm";
 import Pagination from "@/components/Pagination";
 import TableSearch from "@/components/TableSearch";
-import Image from "next/image";
 import userService from "@/services/api/userService";
 import { useToast } from "@/hooks/use-toast";
 import { Role, User } from "@/types/types";
-import { serialize } from "v8";
 import DataTable from "@/components/DataTable";
 import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
-import DropdownButton from "@/components/DropdownButton";
-import { FilterIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
-import { Dropdown } from "@nextui-org/dropdown";
+import {  PlusIcon} from "lucide-react";
 import { FilterCondition, Filtration } from "@/components/Filtration";
-import DropDownMenu from "@/components/ui/DropDownMenu";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -48,15 +43,7 @@ export default function Users() {
 
   const fetchUsers = async () => {
     setLoading(true); 
-    console.log(
-      "Fetching users with page:",
-      currentPage,
-      "and search:",
-      searchTerm,
-      "and filters:",
-      filters 
-    );
-
+ 
     try {
       const response = await userService.getUsers(currentPage, searchTerm, filters);
 
@@ -137,7 +124,6 @@ export default function Users() {
   const handleFormSubmit = async (userData: User) => {
     // Handle form submission (either update or create)
     try {
-      //check if user is being edited
       if (editingUser && editingUser.id) {
         await userService.updateUser(editingUser.id, userData);
         // setSuccessMessage("User updated successfully");
@@ -148,8 +134,8 @@ export default function Users() {
         });
         // toast.success('Operation successful!'); // Show toast after a short delay
       } else {
-        //check if user is being created
-        await userService.createUser(userData);
+      // Create user
+      await userService.createUser(userData);
 
         toast({
           open: true,
@@ -161,13 +147,11 @@ export default function Users() {
       closeModal();
       fetchUsers(); //this will update the table and total elements
     } catch (error: any) {
-      console.log("handleFormSubmit error", error);
-      setError(error);
+      console.log("Error :", error.message);
+      setError(error.message || 'Something went wrong. Please try again later.');
     }
   };
-  // const toggleDropdown = () => {
-  //   setIsDropdownVisible(!isDropdownVisible);
-  // };
+ 
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">

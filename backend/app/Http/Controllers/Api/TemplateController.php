@@ -2,37 +2,32 @@
 
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\TemplateRequest;
 use App\Http\Resources\TemplateResource;
 use App\Models\Template;
+use App\Services\Template\TemplateService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class TemplateController extends Controller
 {
+    protected $templateService;
 
-    // Get all templatesa
+    public function __construct(TemplateService $templateService)
+    {
+        $this->templateService = $templateService;
+    }
+
+    // Get all templates
     public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
         $search = $request->input('search');
-        // $templates = Template::paginate($perPage);
-        $query = Template::query();
 
-        if ($search) {
-            $query->where('name', 'like', '%' . $search . '%')
-                ->orWhere('content', 'like', '%' . $search . '%')
-                ->orWhere('type', 'like', '%' . $search . '%')
-                ->orWhere('language', 'like', '%' . $search . '%')
-                ->orWhere('character_count', 'like', '%' . $search . '%')
-                ->orWhere('variables', 'like', '%' . $search . '%');
-        }
+        $templates = $this->templateService->getAllTemplates($perPage, $search);
 
-        $templates = $query->paginate($perPage);
-
-
-        // additional() method is used to add custom pagination data to the respons
+        //return response()->json($templates); we use TemplateResource instead
         return TemplateResource::collection($templates)->additional([
             'pagination' => [
                 'total' => $templates->total(),
@@ -44,38 +39,26 @@ class TemplateController extends Controller
     }
 
     // Store a new template
-    public function store(Request $request)
+    public function store(TemplateRequest $request)
     {
-        // Validate input directly in the controller
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'content' => 'required|string',
-            'type' => 'required|in:static,dynamic',
-            'language' => 'required|string',
-            'character_count' => 'required|integer',
-            'variables' => 'nullable|array', // This is optional now
-        ]);
+        try {
+            // $validated = $request->validate([
+            //     'name' => 'required|string|max:255|unique:templates',
+            //     'content' => 'required|string',
+            //     'type' => 'required|in:static,dynamic',
+            //     'language' => 'required|string',
+            //     'character_count' => 'required|integer',
+            //     'variables' => 'nullable|array',
+            // ]);
+            $validated = $request->validated();
 
-        // Extract variables from the content string
-        preg_match_all('/\{(\w+)\}/', $validated['content'], $matches);
-        $extractedVariables = array_unique($matches[1]);
+            $template = $this->templateService->storeTemplate($validated);
 
-        $user = auth()->user();
-
-        // Create a new template
-        $template = Template::create([
-            'name' => $validated['name'],
-            'content' => $validated['content'],
-            'type' => $validated['type'],
-            'variables' => $extractedVariables,
-            'language' => $validated['language'],
-            'character_count' => Str::length($validated['content']),
-            'user_id' => $user->id,
-        ]);
-
-        return new TemplateResource($template);
+            return new TemplateResource($template);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
-
 
     // Show a single template
     public function show($id)
@@ -84,28 +67,28 @@ class TemplateController extends Controller
         return new TemplateResource($template);
     }
 
-    public function update(Request $request, $id)
+    // Update an existing template
+    public function update(TemplateRequest $request, $id)
     {
-        // Validate input directly in the controller
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'content' => 'required|string',
-            'type' => 'required|in:static,dynamic',
-            'language' => 'required|string',
-            'variables' => 'nullable|array',
-        ]);
-        $validated['character_count'] = Str::length($validated['content']);
-        $template = Template::findOrFail($id);
-        $template->update($validated);
+        //instead of rewritting the validation in both update and store we can use a TemplateRequest that will be used in both
+        // $validated = $request->validate([
+        //     'name' => 'required|string|max:255|unique:templates,name,' . $id,
+        //     'content' => 'required|string',
+        //     'type' => 'required|in:static,dynamic',
+        //     'language' => 'required|string',
+        //     'variables' => 'nullable|array',
+        // ]);
+        $validated = $request->validated();
+
+        $template = $this->templateService->updateTemplate($id, $validated);
 
         return new TemplateResource($template);
     }
 
-
+    // Delete a template
     public function destroy($id)
     {
-        $template = Template::findOrFail($id);
-        $template->delete();
+        $this->templateService->deleteTemplate($id);
 
         return response()->json(['message' => 'Template deleted successfully.']);
     }

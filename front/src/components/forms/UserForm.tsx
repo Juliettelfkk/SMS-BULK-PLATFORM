@@ -1,5 +1,4 @@
-// components/forms/UserForm.tsx
-import { useState, useEffect, ChangeEvent, use } from "react";
+import { useState, useEffect, ChangeEvent } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@radix-ui/react-label";
@@ -10,19 +9,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import userService from "@/services/api/userService";
 import { Checkbox } from "../ui/checkbox";
 import { Button } from "../ui/button";
 import { Role, User } from "@/types/types";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff } from "lucide-react";
 
-
-
-
-
-export default function UserForm({ user, closeModal, onSubmit, error, successMessage, setError, setSuccessMessage, roles }: {
-  user: User,
+interface UserFormProps {
+  user?: User;  // Made optional
   closeModal: () => void;
   onSubmit: (data: User) => Promise<void>;
   error: string;
@@ -30,11 +24,23 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
   setError: React.Dispatch<React.SetStateAction<string>>;
   setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
   roles: Role[];
-}) {
+}
+
+export default function UserForm({
+  user,
+  closeModal,
+  onSubmit,
+  error,
+  successMessage,
+  setError,
+  setSuccessMessage,
+  roles,
+}: UserFormProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState<boolean>(false);
   const [changePassword, setChangePassword] = useState<boolean>(false);
-  const [showPassword, setShowPassword] = useState<boolean>(false); //password visibility
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  
   const [formData, setFormData] = useState<{
     name: string;
     email: string;
@@ -44,10 +50,21 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
   }>({
     name: user?.name || "",
     email: user?.email || "",
-    role_id: user?.role_id?.toString() || "",
+    role_id: user?.role?.id ? user.role.id.toString() : "",
     password: "",
     password_confirmation: "",
   });
+
+  useEffect(() => {
+    if (user) {
+      setFormData(prev => ({
+        ...prev,
+        name: user.name || "",
+        email: user.email || "",
+        role_id: user.role?.id ? user.role.id.toString() : "",
+      }));
+    }
+  }, [user]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -55,44 +72,56 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
       ...prev,
       [name]: value,
     }));
+    // Clear error when user starts typing
+    if (error) setError("");
   };
 
   const handleRoleChange = (value: string) => {
+    if (!value) {
+      setError("Please select a role");
+      return;
+    }
     setFormData(prev => ({
       ...prev,
       role_id: value,
     }));
+    // Clear error when role is selected
+    if (error) setError("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSuccessMessage('');
-    const { password, password_confirmation } = formData;
+    setSuccessMessage("");
+    setError("");
 
-    // Check if the password and password_confirmation match
-    if (password !== password_confirmation) {
+    // Validation checks
+    if (!formData.role_id) {
+      setError("Please select a role");
+      return;
+    }
+
+    const { password, password_confirmation } = formData;
+    if ((!user || changePassword) && password !== password_confirmation) {
       setError("Passwords do not match");
       return;
     }
+
     setLoading(true);
 
-    // If editing and not changing password, remove password fields
     const submitData = { ...formData };
     if (user && !changePassword) {
-      // Make the password fields optional
       delete submitData.password;
       delete submitData.password_confirmation;
     }
 
-
     try {
+     // Call onSubmit function passed as prop (create or update user)
       await onSubmit({
         ...submitData,
         role_id: parseInt(submitData.role_id, 10),
       });
-      setSuccessMessage("");
     } catch (error: any) {
-      console.error("Error occurred during form submission:", error); // Add this line
+      console.log("Error occurred during form submission:", error.message);
       setError(error.message || 'Something went wrong. Please try again later.');
     
     } finally {
@@ -108,16 +137,19 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
             <h2 className="text-lg font-semibold mb-4">
               {user ? "Edit User" : "Create User"}
             </h2>
-            {(successMessage && !error) && (
+            
+            {successMessage && !error && (
               <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
                 {successMessage}
               </div>
             )}
-            {(error && !successMessage) && (
-              <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
-                {error}
-              </div>
-            )}
+            
+            {error && !successMessage && (
+  <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+    {error}
+  </div>
+)}
+
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
@@ -128,6 +160,8 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
                   value={formData.name}
                   onChange={handleInputChange}
                   required
+                  disabled={loading}
+                  className="w-full"
                 />
               </div>
 
@@ -140,6 +174,8 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
                   value={formData.email}
                   onChange={handleInputChange}
                   required
+                  disabled={loading}
+                  className="w-full"
                 />
               </div>
 
@@ -149,13 +185,19 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
                   value={formData.role_id}
                   onValueChange={handleRoleChange}
                   required
+                  disabled={loading}
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a role">
+                      {roles.find(role => role.id.toString() === formData.role_id)?.name}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent className="bg-white">
                     {roles.map(role => (
-                      <SelectItem key={role.id} value={role.id.toString()}>
+                      <SelectItem 
+                        key={role.id} 
+                        value={role.id.toString()}
+                      >
                         {role.name}
                       </SelectItem>
                     ))}
@@ -169,6 +211,7 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
                     id="changePassword"
                     checked={changePassword}
                     onCheckedChange={(checked) => setChangePassword(checked === true)}
+                    disabled={loading}
                   />
                   <Label htmlFor="changePassword">Change Password</Label>
                 </div>
@@ -186,15 +229,16 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
                       onChange={handleInputChange}
                       required={!user || changePassword}
                       minLength={6}
-                      className="pr-10"
+                      className="pr-10 w-full"
+                      disabled={loading}
                     />
-
-                    <button type="button" onClick={() => setShowPassword((prev) => !prev)} className="absolute right-3 top-1/2 transform -translate-y-1 text-gray-500">
-                      {showPassword ? (
-                        <EyeOff size={20} />
-                      ) : (
-                        <Eye size={20} />
-                      )}
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(prev => !prev)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1 text-gray-500"
+                      disabled={loading}
+                    >
+                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                   </div>
 
@@ -208,30 +252,24 @@ export default function UserForm({ user, closeModal, onSubmit, error, successMes
                       onChange={handleInputChange}
                       required={!user || changePassword}
                       minLength={6}
-                      className="pr-10"
-
-
+                      className="pr-10 w-full"
+                      disabled={loading}
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword((prev) => !prev)} // Toggle visibility
+                      onClick={() => setShowPassword(prev => !prev)}
                       className="absolute right-3 top-1/2 transform -translate-y-1 text-gray-500"
-
+                      disabled={loading}
                     >
-                      {showPassword ? (
-                        <EyeOff size={20} />
-                      ) : (
-                        <Eye size={20} />
-                      )}
+                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
-
                   </div>
                 </>
               )}
 
               <div className="flex justify-end space-x-2 pt-4">
                 <Button
-                  type="submit"
+                  type="button"  // Changed from "submit"
                   variant="outline"
                   onClick={closeModal}
                   disabled={loading}

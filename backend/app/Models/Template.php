@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Models;
-
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,8 +14,8 @@ class Template extends Model
         'type',
         'variables',
         'language',
-        'character_count', 
-        'user_id', 
+        'character_count',
+        'user_id',
     ];
 
     protected $casts = [
