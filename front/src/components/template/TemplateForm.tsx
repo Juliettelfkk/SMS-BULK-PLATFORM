@@ -5,8 +5,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
 import { Signal, Wifi, Battery, ChevronLeft } from "lucide-react";
 import { set } from "date-fns";
-
-interface TemplateFormProps {
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";interface TemplateFormProps {
   template?: Template | null;
   closeModal: () => void;
   onSubmit: (templateData: Template) => void;
@@ -25,9 +30,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   setError,
   setSuccessMessage,
 }) => {
+
   const { toast } = useToast();
   const textAreaRef = useRef(null);
-  const keywordTimeoutRef = useRef(null);
+  const keywordTimeoutRef = useRef<number | null>(null);
 
   const [formData, setFormData] = useState<Template>({
     id: template?.id || 0,
@@ -70,7 +76,9 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     if (newVariables.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        variables: [...(prev.variables || []), ...newVariables],
+        variables: Array.isArray(prev.variables)
+          ? [...prev.variables, ...newVariables]
+          : [...newVariables],
       }));
     }
   }, [formData.content]);
@@ -80,16 +88,18 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     setInputValue(value);
 
     // Clear existing timeout
-    if (keywordTimeoutRef.current) {
+    if (keywordTimeoutRef.current !== null) {
       clearTimeout(keywordTimeoutRef.current);
     }
 
     // Set new timeout
-    keywordTimeoutRef.current = setTimeout(() => {
+    keywordTimeoutRef.current = window.setTimeout(() => {
       if (value.trim() && !formData.variables?.includes(value.trim())) {
         setFormData((prev) => ({
           ...prev,
-          variables: [...(prev.variables || []), value.trim()],
+          variables: Array.isArray(prev.variables)
+            ? [...prev.variables, value.trim()]
+            : [value.trim()],
         }));
         setInputValue("");
       }
@@ -102,12 +112,14 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       if (!formData.variables?.includes(inputValue.trim())) {
         setFormData((prev) => ({
           ...prev,
-          variables: [...(prev.variables || []), inputValue.trim()],
+          variables: Array.isArray(prev.variables)
+            ? [...prev.variables, inputValue.trim()]
+            : [inputValue.trim()],
         }));
       }
       setInputValue("");
       // Clear the timeout when Enter is pressed
-      if (keywordTimeoutRef.current) {
+      if (keywordTimeoutRef.current !== null) {
         clearTimeout(keywordTimeoutRef.current);
       }
     }
@@ -116,7 +128,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (keywordTimeoutRef.current) {
+      if (keywordTimeoutRef.current !== null) {
         clearTimeout(keywordTimeoutRef.current);
       }
     };
@@ -126,7 +138,9 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     setFormData((prev) => ({
       ...prev,
       variables:
-        prev.variables?.filter((_, index) => index !== indexToRemove) || [],
+        prev.variables?.filter(
+          (_: string, index: number) => index !== indexToRemove
+        ) || [],
     }));
   };
 
@@ -161,7 +175,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       content: newText,
     }));
 
-    setTimeout(() => {
+    window.setTimeout(() => {
       textarea.focus();
       textarea.setSelectionRange(
         start + keywordText.length,
@@ -181,7 +195,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
 
   const formatMessageText = (text: string) => {
     let formattedText = text;
-    formData.variables?.forEach((keyword) => {
+    formData.variables?.forEach((keyword: string) => {
       const regex = new RegExp(`{${keyword}}`, "g");
       formattedText = formattedText.replace(
         regex,
@@ -206,9 +220,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     try {
       await onSubmit(formData);
     } catch (error: any) {
-  
-      setError(error.message || "something went wrong"); ;
-      
+      setError(error.message || "something went wrong");
     } finally {
       setIsSubmitting(false);
     }
@@ -222,18 +234,17 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
           <h2 className="text-xl font-semibold mb-4">
             {template ? "Edit Template" : "Create Template"}
           </h2>
-          {successMessage && !error && (
+          {successMessage && (
             <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
               {successMessage}
             </div>
           )}
-          {
-            error && (
-              <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
-                {error}
-              </div>
-            )
-          }
+
+          {error && (
+            <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+              {error}
+            </div>
+          )}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700">
@@ -260,9 +271,12 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               <select
                 id="type"
                 value={formData.type}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, type: e.target.value }))
-                }
+                onChange={(e) => {
+                  const type = e.target.value as "static" | "dynamic";
+                  if (type === "static" || type === "dynamic") {
+                    setFormData((prev) => ({ ...prev, type }));
+                  }
+                }}
                 className="mt-1 p-2 w-full border rounded-md"
                 required
               >
@@ -277,33 +291,35 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                 </label>
                 <div className="border rounded-lg p-2 min-h-24 bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
                   <div className="flex flex-wrap gap-2 mb-2">
-                    {formData.variables?.map((keyword, index) => (
-                      <div
-                        key={index}
-                        draggable
-                        onDragStart={(e) => handleDragStart(e, keyword)}
-                        className="group flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm transition-colors"
-                      >
-                        <span
-                          onClick={() => handleKeywordClick(keyword)}
-                          className="cursor-pointer hover:text-blue-600 flex items-center gap-1"
+                    {formData.variables?.map(
+                      (keyword: string, index: number) => (
+                        <div
+                          key={index}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, keyword)}
+                          className="group flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm transition-colors"
                         >
-                          <span className="opacity-50 group-hover:opacity-100">
-                            ⋮
+                          <span
+                            onClick={() => handleKeywordClick(keyword)}
+                            className="cursor-pointer hover:text-blue-600 flex items-center gap-1"
+                          >
+                            <span className="opacity-50 group-hover:opacity-100">
+                              ⋮
+                            </span>
+                            {keyword}
                           </span>
-                          {keyword}
-                        </span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeKeyword(index);
-                          }}
-                          className="hover:text-blue-600 font-bold ml-1"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeKeyword(index);
+                            }}
+                            className="hover:text-blue-600 font-bold ml-1"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      )
+                    )}
                   </div>
                   <input
                     type="text"
@@ -354,6 +370,27 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                 className="mt-1 p-2 w-full border rounded-md"
                 required
               />
+            {/* <Select
+            value = {formData.language}
+            onValueChange={(value : string ) => setFormData((prev) => ({ ...prev, language: value }))}
+            required
+
+            >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a language" >
+                    {formData.language}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  {languages.map((language) => (
+                    <SelectItem key={language} value={language}>
+                      {language}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select> */}
+
+
             </div>
             <div className="flex justify-end gap-4">
               <button

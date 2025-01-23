@@ -1,5 +1,6 @@
 import { Template } from '@/types/templateType';
 import api from './axiosConfig';
+import { error } from 'console';
 
 interface PaginatedResponse{
   data : Template[];
@@ -12,6 +13,7 @@ interface PaginatedResponse{
 
 export const templateApi = {
   getAll : async ({currentPage,searchTerm}: {currentPage : number , searchTerm : string}) : Promise<PaginatedResponse> => {
+    
     try {
       const response = await api.get('/api/templates',{
         params: {
@@ -20,12 +22,11 @@ export const templateApi = {
           per_page: 10,
         },
       });
-      console.log('Templates API Response:', response.data);
       return response.data;
   
 
     }catch (error : any) {
-      console.error('Error fetching templates:', error.message);
+      console.error('Error fetching templates:', error);
  
       throw new Error(error.response?.data?.message || 'Failed to fetch templates');
     }
@@ -48,7 +49,7 @@ export const templateApi = {
           return response.data;
     
     }catch (error : any) {
-      console.log(error.response.data.message );
+      console.log(error.response.data.message);
       throw error.response.data.message || 'Failed to create template';
     }
   },
