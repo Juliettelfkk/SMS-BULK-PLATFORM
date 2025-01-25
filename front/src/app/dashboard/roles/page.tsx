@@ -43,21 +43,15 @@ export default function Role() {
     setLoading(true);
     try {
       const response = await rolesService.getRoles(currentPage, searchTerm, filters);
-      // console.log("Fetched roles:", response);
-      console.log("Fetched permissions:", response.permissions);
-      // console.log("Fetched total elements:", response.paginatin);
-
       setRoles(response.data);
       setPermissions(response.permissions);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total); // Update total elements
     } catch (error: any) {
       toast({
-
         open: true,
         title: "Error",
         description: "Failed to fetch roles",
-
         variant: "destructive",
       });
       setRoles([]);
@@ -137,7 +131,6 @@ export default function Role() {
       } else {
         await rolesService.createRole(roleData);
         toast({
-
           open: true,
           className: "bg-green-600 text-white",
           description: "Role created successfully",
@@ -157,15 +150,14 @@ export default function Role() {
   return (
     <div className=" p-4 flex-1 rounded-md m-3 mt-0">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
-        <div className="flex flex-col">
-          {/* Title and Total Elements */}
+      <div className="flex flex-col">
           <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
           <span className="hidden md:block text-default-400 text-small">
             Total {totalElements} records
           </span>
         </div>
 
-        <div className="flex  flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+        <div className="flex  justify-end align-bottom md:flex-row items-center  gap-4 w-full md:w-auto">
           {/* Search Bar */}
           <div className="w-full sm:w-80 ">
             <TableSearch
@@ -175,7 +167,9 @@ export default function Role() {
           </div>
 
           <div className="relative inline-block text-left">
-            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+            <div
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+            >
               <Filtration
                 columns={columns}
                 onFilterChange={handleFilterChange}
@@ -183,13 +177,12 @@ export default function Role() {
             </div>
           </div>
           {/* Add Button */}
-          <button
-            onClick={openModal}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-          >
-            {/* <Image src="/images/plus.png" alt="add" width={14} height={14} /> */}
-            <PlusIcon className="w-6 h-6 text-black-600" />
-          </button>
+        <button
+                   onClick={openModal}
+                   className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+                 >
+                   <PlusIcon className="w-6 h-6 text-black-600" />
+                 </button>
 
         </div>
       </div>

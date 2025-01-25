@@ -137,7 +137,22 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     };
   }, []);
 
+  const findUsedVariables = () => {
+    const matches = formData.content.match(/\{([^}]+)\}/g) || [];
+    return matches.map((match) => match.slice(1, -1));
+  };
+
   const removeKeyword = (indexToRemove: number) => {
+    const usedVariables = findUsedVariables();
+    const variableToRemove = formData.variables?.[indexToRemove];
+
+    // Check if the variable is used in content
+    if (usedVariables.includes(variableToRemove)) {
+      setError(`Cannot remove variable {${variableToRemove}} as it is used in the content.`);
+      return;
+    }
+
+    setError('');
     setFormData((prev) => ({
       ...prev,
       variables:
@@ -218,6 +233,9 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       setError("Please enter a name");
       return;
     }
+    if (error) {
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -251,6 +269,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
           {error}
         </div>
       )}
+      
+      
+
+
       <form onSubmit={handleSubmit}>
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700">Name</label>
@@ -325,6 +347,8 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                       )
                     )}
                   </div>
+                  
+      
                   <input
                     type="text"
                     value={inputValue}
