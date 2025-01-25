@@ -127,18 +127,13 @@ export default function Role() {
 
   const handleFormSubmit = async (roleData: RoleData) => {
     try {
-
       if (editingRole) {
         await rolesService.updateRole(editingRole.id, roleData);
         toast({
-
           open: true,
           className: "bg-green-600 text-white",
           description: "Role updated successfully",
         });
-
-
-
       } else {
         await rolesService.createRole(roleData);
         toast({
@@ -153,7 +148,8 @@ export default function Role() {
       closeModal();
       fetchRoles(); //this will update the table and total elements
     } catch (error: any) {
-      setError(error || 'An unexpected error occurred');
+      console.log("error message:", error.message);
+      setError(error.message || 'Something went wrong. Please try again later.');
 
     }
   };

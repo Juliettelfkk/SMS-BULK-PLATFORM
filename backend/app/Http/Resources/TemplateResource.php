@@ -24,6 +24,7 @@ class TemplateResource extends JsonResource
             'language' => $this->language,
             'character_count' => $this->character_count ,
             'created_by' => $this->user->name,
+            'created_email' => $this->user->email,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at ,
 

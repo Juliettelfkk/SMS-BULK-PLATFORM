@@ -167,7 +167,7 @@ export const columnsTemplate: Column<Template>[] = [
     header: "NAME",
     key: "name",
     render: (template: Template) => (
-      <span className="text-gray-600 ">{template.name}</span>
+      <span className="text-gray-600">{template.name}</span>
     ),
     sortable: true,
   },
@@ -193,11 +193,9 @@ export const columnsTemplate: Column<Template>[] = [
     key: "variables",
     render: (template: Template) => (
       <span className="text-gray-600">
-        {(template.variables && template.variables.length > 0)
-          // ? JSON.stringify(template.variables)
-          ?Object.values(template.variables).join(", ")
-          : "No Variables"
-          }
+        {template.variables && template.variables.length > 0
+          ? Object.values(template.variables).join(", ")
+          : "No Variables"}
       </span>
     ),
   },
@@ -218,13 +216,20 @@ export const columnsTemplate: Column<Template>[] = [
   },
   {
     header: "CREATED BY",
-    key: "user_name",
+    key: "created_by",
     render: (template: Template) => (
-      <span className="">{template.created_by}</span>
+      <span className="text-gray-600">{template.created_by}</span>
     ),
     sortable: true,
   },
-
+  {
+    header: "CREATED EMAIL",
+    key: "created_email",
+    render: (template: Template) => (
+      <span className="text-gray-600">{template.created_email}</span>
+    ),
+    sortable: true,
+  },
   {
     header: "CREATED",
     key: "created_at",
@@ -237,3 +242,4 @@ export const columnsTemplate: Column<Template>[] = [
   },
   { header: "ACTIONS", key: "actions", sortable: false },
 ];
+

@@ -4,14 +4,16 @@ import React, { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
 import { Signal, Wifi, Battery, ChevronLeft } from "lucide-react";
-import { set } from "date-fns";
+import { formatDate, set } from "date-fns";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";interface TemplateFormProps {
+} from "@/components/ui/select";
+import { DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
+interface TemplateFormProps {
   template?: Template | null;
   closeModal: () => void;
   onSubmit: (templateData: Template) => void;
@@ -34,6 +36,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   const { toast } = useToast();
   const textAreaRef = useRef(null);
   const keywordTimeoutRef = useRef<number | null>(null);
+  const languages = [ "English", "French", "Arabic" , "Amazigh"];
 
   const [formData, setFormData] = useState<Template>({
     id: template?.id || 0,
@@ -58,7 +61,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
         type: template.type,
         language: template.language,
         character_count: template.character_count,
-        created_at: template.created_at,
+        created_at: template.created_at,        
       });
     }
   }, [template]);
@@ -159,7 +162,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   };
 
   const insertKeywordAtCursor = (keywordText: string) => {
-    const textarea = textAreaRef.current;
+    const textarea = textAreaRef.current as unknown as HTMLTextAreaElement;
     if (!textarea) return;
 
     const start = textarea.selectionStart;
@@ -199,7 +202,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       const regex = new RegExp(`{${keyword}}`, "g");
       formattedText = formattedText.replace(
         regex,
-        `<span class="text-emerald-700">{${keyword}}</span>`
+        `<span class="text-green-700 font-semibold">{${keyword}}</span>`
       );
     });
     return formattedText;
@@ -225,43 +228,44 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       setIsSubmitting(false);
     }
   };
-
-  return (
+  const currentDate = new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "numeric",
+    hour12: true,
+  })
+  return   (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex gap-6">
-        {/* Form Section */}
-        <div className="w-1/2">
-          <h2 className="text-xl font-semibold mb-4">
-            {template ? "Edit Template" : "Create Template"}
-          </h2>
-          {successMessage && (
-            <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
-              {successMessage}
-            </div>
-          )}
-
-          {error && (
-            <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
-              {error}
-            </div>
-          )}
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700">
-                Name
-              </label>
-              <input
-                type="text"
-                id="name"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, name: e.target.value }))
-                }
-                className="mt-1 p-2 w-full border rounded-md"
-                required
-              />
-            </div>
-            <div className="mb-4">
+  <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex flex-col md:flex-row gap-6">
+    {/* Form Section */}
+    <div className="flex-1">
+      <h2 className="text-xl font-semibold mb-4">
+        {template ? "Edit Template" : "Create Template"}
+      </h2>
+      {successMessage && (
+        <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
+          {successMessage}
+        </div>
+      )}
+      {error && (
+        <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit}>
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-700">Name</label>
+          <input
+            type="text"
+            id="name"
+            value={formData.name}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, name: e.target.value }))
+            }
+            className="mt-1 p-2 w-full border rounded-md"
+            required
+          />
+        </div>
+        <div className="mb-4">
               <label
                 htmlFor="type"
                 className="block text-sm font-medium text-gray-700"
@@ -354,23 +358,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               <span>Characters: {formData.content.length}</span>
             </div>
             <div className="mb-4">
-              <label
-                htmlFor="language"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Language
-              </label>
-              <input
-                type="text"
-                id="language"
-                value={formData.language}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, language: e.target.value }))
-                }
-                className="mt-1 p-2 w-full border rounded-md"
-                required
-              />
-            {/* <Select
+            <label className="block text-sm font-medium text-gray-700">
+              Language
+            </label>
+            <Select
             value = {formData.language}
             onValueChange={(value : string ) => setFormData((prev) => ({ ...prev, language: value }))}
             required
@@ -388,7 +379,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select> */}
+              </Select>
 
 
             </div>
@@ -413,53 +404,56 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               </button>
             </div>
           </form>
+    </div>
+
+    {/* Preview Section */}
+    <div className="flex-1 flex justify-center ">
+      <div className="mx-auto border-8  border-black rounded-3xl shadow-lg w-80 h-auto relative">
+        {/* Status Bar */}
+        <div className="bg-slate-700 text-white px-4 py-2 flex justify-between items-center text-xs rounded-t-3xl">
+          <div>{currentDate}</div>
+          <div className="flex items-center gap-3">
+            <Signal className="h-4 w-4" />
+            <Wifi className="h-4 w-4" />
+            <Battery className="h-4 w-4" />
+          </div>
         </div>
 
-        {/* Preview Section */}
-        {formData.type === "dynamic" && (
-          <div className="w-1/2">
-            <div className="mx-auto border-8 border-black rounded-3xl bg-white shadow-xl w-80">
-              {/* Status Bar */}
-              <div className="bg-white px-4 py-2 flex justify-between items-center text-sm">
-                <div>12:00</div>
-                <div className="flex items-center gap-2">
-                  <Signal className="h-3 w-3" />
-                  <Wifi className="h-3 w-3" />
-                  <Battery className="h-3 w-3" />
-                </div>
-              </div>
-
-              {/* Messages Container */}
-              <div className="p-4 space-y-3 h-96 overflow-y-auto bg-gray-100">
-                {getPreviewMessages().map((message, index) => (
-                  <div key={index} className="flex justify-start">
-                    <div className="relative max-w-[80%] bg-gray-300 px-4 py-2 rounded-2xl text-black">
-                      <div
-                        className="text-sm"
-                        dangerouslySetInnerHTML={{
-                          __html: formatMessageText(message),
-                        }}
-                      />
-                      <div className="text-xs text-gray-500 mt-1">
-                        Delivered
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Message Input */}
-              <div className="bg-gray-50 px-4 py-3 flex items-center gap-2 border-t">
-                <div className="flex-1 bg-gray-200 rounded-full px-4 py-2 text-sm text-gray-400">
-                  iMessage
-                </div>
+        {/* Messages Container */}
+        <div className="p-4 space-y-3 h-96 overflow-y-auto bg-zinc-100">
+          {getPreviewMessages().map((message, index) => (
+            <div key={index} className="flex justify-start">
+              <div className="relative max-w-[80%]  bg-blue-500 text-white px-4 py-2 rounded-2xl">
+                <div
+                  className="text-sm "
+                  dangerouslySetInnerHTML={{
+                    __html: formatMessageText(message),
+                  }}
+                />
+                <div className="text-xs text-gray-400 mt-1">Delivered</div>
               </div>
             </div>
-          </div>
-        )}
+          ))}
+        </div>
+
+        {/* Message Input */}
+        <div className="mb-0  px-2 py-7 flex items-center gap-2 border-t rounded-b-3xl">
+          <input
+            type="text"
+            placeholder="iMessage"
+            className="flex-1 bg-gray-200 rounded-full px-4 py-2 text-sm text-gray-700 outline-none"
+          />
+          <button className="bg-blue-500 text-white px-3 py-2 rounded-full text-sm">
+            Send
+          </button>
+        </div>
       </div>
     </div>
-  );
+  </div>
+</div>
+  )
+
 };
+
 
 export default TemplateForm;

@@ -65,23 +65,19 @@ export default function RoleForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSuccessMessage('');
+    setError('');
+
     if (formData.permissions.length === 0) {
       setError("Please select at least one permission");
       return;
     }
+  
     setLoading(true);
     try {
       await onSubmit(formData);
-      closeModal();
-    } catch (err) {
-      toast({
-    
-        open: true,
-        title: "Error",
-        description: typeof err === 'string' ? err : "Failed to save role",
-        variant: "destructive",
-      });
-      setError(typeof err === 'string' ? err : "Failed to save role");
+    } catch (error : any) {
+      setError(error.message);
+
     } finally {
       setLoading(false);
     }

@@ -39,7 +39,8 @@ class RolesService {
     try {
       const response = await api.post<Role>("/api/roles", roleData);
       return response.data;
-    } catch (error) {
+    } catch (error : any ) {
+      console.log("Error creating role:", error);
       throw this.handleError(error);
     }
   }
@@ -75,9 +76,15 @@ class RolesService {
     }
   }
 
-  private handleError(error: any): string {
-    return error.response?.data?.message || "An error occurred";
+  private handleError(error: any): {message : string , status : number ; details? : any} { {
+    // return error.response?.data?.message || "An error occurred";
+    return {
+      message: error.response?.data?.message || error.message,
+      status: error.response?.status || 500,
+      details: error.response?.data?.details || null,
+    };
   }
+} 
 }
 
 export default new RolesService();
