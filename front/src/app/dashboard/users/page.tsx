@@ -104,7 +104,7 @@ export default function Users() {
         toast({
           open: true,
           description: "User deleted successfully",
-          className: "bg-red-600 text-white",
+          className: "bg-green-500 text-white",
         });
         fetchUsers();
       } catch (error: any) {

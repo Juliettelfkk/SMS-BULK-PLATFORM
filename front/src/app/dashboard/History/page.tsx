@@ -50,46 +50,43 @@ export default function History() {
     fetchLogs();
   }, [currentPage, searchTerm]);
 
-  // Handlers for editing and deleting logs (optional)
-  // const onEdit = (id: number) => {
-  //   console.log("Editing log with ID:", id);
-
-  // };
+ 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
     setCurrentPage(1); // Reset current page when searching
   };
 
-  const handleDelete = useCallback((id: number) => {
-    console.log("Deleting log with ID:", id);
-    setLogDelete(id);
-    setIsDeleteModalOpen(true);
-  }, []);
+  // const handleDelete = useCallback((id: number) => {
+  //   console.log("Deleting log with ID:", id);
+  //   setLogDelete(id);
+  //   setIsDeleteModalOpen(true);
+  // }, []);
 
-  const confirmDelete = async () => {
-    if (logDelete !== null) {
-      try {
-        await deleteActivityLog(logDelete);
-        setTotalElements(totalElements - 1);
-        toast({
-          open: true,
-          description: "Log deleted successfully",
-          className: "bg-green-600 text-white",
-        });
-      } catch (error: any) {
-        toast({
-          open: true,
-          title: "Error",
-          description: error.message || "Failed to delete log",
-          variant: "destructive",
-        });
-        console.error("Error deleting log:", error);
-      } finally {
-        setIsDeleteModalOpen(false);
-        setLogDelete(null);
-      }
-    }
-  };
+  // const confirmDelete = async () => {
+  //   if (logDelete !== null) {
+  //     try {
+  //       await deleteActivityLog(logDelete);
+  //       setTotalElements(totalElements - 1);
+  //       toast({
+  //         open: true,
+  //         description: "Log deleted successfully",
+  //         className: "bg-green-600 text-white",
+  //       });
+        
+  //     } catch (error: any) {
+  //       toast({
+  //         open: true,
+  //         title: "Error",
+  //         description: error.message || "Failed to delete log",
+  //         variant: "destructive",
+  //       });
+  //       console.log("Error deleting log:", error);
+  //     } finally {
+  //       setIsDeleteModalOpen(false);
+  //       setLogDelete(null);
+  //     }
+  //   }
+  // };
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
@@ -121,7 +118,8 @@ export default function History() {
           data={logs}
           loading={loading}
           // onEdit={onEdit}
-          onDelete={handleDelete}
+          // onDelete={handleDelete}
+
           searchTerm={searchTerm}
         />
       </div>
@@ -135,12 +133,12 @@ export default function History() {
         />
       </div>
 
-      <DeleteModal
+      {/* <DeleteModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={confirmDelete}
         description="Are you sure you want to delete this log?"
-      />
+      /> */}
 
     </div>
   );

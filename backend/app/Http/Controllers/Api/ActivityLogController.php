@@ -10,7 +10,6 @@ class ActivityLogController extends Controller
 {
     public function index(Request $request)
     {
-        // Get pagination parameters from the request
         $currentPage = $request->input('page', 1);
         $perPage = $request->input('per_page', 10);
         $searchTerm = $request->input('search', null);
@@ -38,6 +37,7 @@ class ActivityLogController extends Controller
             return [
                 'id' => $log->id,
                 'user_name' => $log->user->name,
+                'user_email' => $log->user->email,
                 'role_name' => $log->role->name,
                 'action' => $log->action,
                 'entity' => class_basename($log->entity),
@@ -58,13 +58,13 @@ class ActivityLogController extends Controller
         ]);
     }
 
-    public function destroy(ActivityLog $activityLog)
-    {   //delete the activity log record
-        $activityLog->delete();
-        return response()->json([
-            'message' => 'Activity log deleted successfully'
-        ]);
+    // public function destroy(ActivityLog $activityLog)
+    // {   //delete the activity log record
+    //     $activityLog->delete();
+    //     return response()->json([
+    //         'message' => 'Activity log deleted successfully'
+    //     ]);
 
 
-    }
+    // }
 }

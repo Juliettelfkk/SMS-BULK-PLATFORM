@@ -5,10 +5,8 @@ namespace App\Traits;
 use App\Models\ActivityLog;
 
 trait Auditable
-
 {
-    // tracking changes to models. 
-  //bootAuditable() is a model event listener that is called when a model is created, updated, or deleted.
+    // Boot the Auditable trait
     protected static function bootAuditable()
     {
         static::created(function ($model) {
@@ -16,7 +14,10 @@ trait Auditable
         });
 
         static::updated(function ($model) {
-            self::logActivity('updated', $model);
+            // Check if any attributes are dirty before logging
+            if ($model->isDirty()) {
+                self::logActivity('updated', $model);
+            }
         });
 
         static::deleted(function ($model) {
@@ -30,17 +31,35 @@ trait Auditable
         if ($user === null) {
             return;
         }
+
+        // Prepare the changes array based on the action
+        $changes = [];
+        if ($action === 'updated') {
+            $changes = [
+                'old' => array_intersect_key($model->getOriginal(), $model->getDirty()),
+                'new' => $model->getDirty(),
+            ];
+        } elseif ($action === 'created') {
+            $changes = [
+                'old' => null,
+                'new' => $model->getAttributes(),
+            ];
+        } elseif ($action === 'deleted') {
+            $changes = [
+                'old' => $model->getOriginal(),
+                'new' => null,
+            ];
+        }
+
+        // Create the activity log
         ActivityLog::create([
             'action' => $action,
-            'user_id' => $user?->id,
-            'role_id' => $user?->role_id,
+            'user_id' => $user->id,
+            'role_id' => $user->role_id,
             'entity' => get_class($model),
             'entity_id' => $model->id,
             'performed_at' => now(),
-            'changes' => [
-                'old' => $action !== 'created' ? $model->getOriginal() : null,
-                'new' => $action !== 'deleted' ? $model->getAttributes() : null,
-            ],
+            'changes' => $changes,
         ]);
     }
 
@@ -49,4 +68,3 @@ trait Auditable
         return $this->morphMany(ActivityLog::class, 'entity');
     }
 }
-

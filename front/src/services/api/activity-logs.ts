@@ -18,20 +18,19 @@ export async function getActivityLogs ( currentPage : number , searchTerm : stri
     return { data, pagination };  
 
   } catch (error : any) {
-    console.error('Error fetching activity logs:', error);
+    console.log('Error fetching activity logs:', error);
 
     throw error.response?.data || error;
   }
 
 }
-export async function deleteActivityLog ( id : number ) : Promise<void> {
+export async function deleteActivityLog(id: number): Promise<void> {
   try {
-    const response = await api.delete(`/api/activity-logs/${id}`) ;
+    const response = await api.delete(`/api/activity-logs/${id}`);
     console.log('Deleted Activity Log:', response.data);
     return response.data;
-  } catch (error : any) {
-    console.error('Error deleting activity log:', error);
+  } catch (error: any) {
+    console.log('Error deleting activity log:', error);
+    throw error.response?.data || error; 
   }
-
-
 }
