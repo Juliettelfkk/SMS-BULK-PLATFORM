@@ -367,6 +367,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
     key: "actions",
     render: (log: ActivityLog) => (
       <button className="text-blue-500 hover:text-blue-700">View Details</button>
+      
     ),
     sortable: false,
   },

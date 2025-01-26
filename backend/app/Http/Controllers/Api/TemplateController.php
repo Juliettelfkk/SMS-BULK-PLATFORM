@@ -61,7 +61,7 @@ class TemplateController extends Controller
     }
 
     // Show a single template
-    public function show($id)
+    public function show( $id)
     {
         $template = Template::findOrFail($id);
         return new TemplateResource($template);
