@@ -64,7 +64,14 @@ class TemplateService
         $template = Template::findOrFail($id);
         $template->delete();
     }
+    public function getTemplateById($id)
+    {
+        return Template::findOrFail($id);
+    }
+
+
 }
+
 
 
 ?>

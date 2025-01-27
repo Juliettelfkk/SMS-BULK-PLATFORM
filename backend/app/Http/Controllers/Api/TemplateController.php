@@ -7,6 +7,7 @@ use App\Http\Requests\TemplateRequest;
 use App\Http\Resources\TemplateResource;
 use App\Models\Template;
 use App\Services\Template\TemplateService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -41,7 +42,7 @@ class TemplateController extends Controller
     // Store a new template
     public function store(TemplateRequest $request)
     {
-        try {
+
             // $validated = $request->validate([
             //     'name' => 'required|string|max:255|unique:templates',
             //     'content' => 'required|string',
@@ -55,15 +56,13 @@ class TemplateController extends Controller
             $template = $this->templateService->storeTemplate($validated);
 
             return new TemplateResource($template);
-        } catch (ValidationException $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
+
     }
 
     // Show a single template
     public function show( $id)
     {
-        $template = Template::findOrFail($id);
+        $template = $this->templateService->getTemplateById($id);
         return new TemplateResource($template);
     }
 
@@ -86,7 +85,7 @@ class TemplateController extends Controller
     }
 
     // Delete a template
-    public function destroy($id)
+    public function destroy($id):JsonResponse
     {
         $this->templateService->deleteTemplate($id);
 
