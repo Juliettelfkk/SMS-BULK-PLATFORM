@@ -289,7 +289,8 @@ export const columnsHistory: Column<ActivityLog>[] = [
         return (
           <div className="text-gray-600 space-y-2">
             <p className="text-sm font-medium">
-              <strong>{log.user_email} <span className="text-red-500 ">deleted</span>  {log.entity} </strong>
+              <strong>{log.user_email} </strong>
+                deleted<strong>  {log.entity} </strong>
             </p>
           </div>
         );
@@ -319,9 +320,9 @@ export const columnsHistory: Column<ActivityLog>[] = [
       return (
         <div className="text-gray-600 space-y-2">
           <p className="text-sm font-medium">
-            Changes made by <strong>{log.user_email}</strong>:
+          <strong>{log.user_email} </strong> has updated  <strong> {log.entity} </strong> 
           </p>
-          <ul className="space-y-1">
+          {/* <ul className="space-y-1">
             {changedFields.map((field, index) => {
               const oldValue = old[field as keyof typeof old];
               const newValue = newData[field as keyof typeof newData];
@@ -346,7 +347,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
                 </li>
               );
             })}
-          </ul>
+          </ul> */}
         </div>
       );
     },
@@ -365,10 +366,10 @@ export const columnsHistory: Column<ActivityLog>[] = [
   {
     header: "ACTIONS",
     key: "actions",
-    render: (log: ActivityLog) => (
-      <button className="text-blue-500 hover:text-blue-700">View Details</button>
+    // render: (log: ActivityLog) => (
+    //   <button className="text-blue-500 hover:text-blue-700">View Details</button>
       
-    ),
+    // ),
     sortable: false,
   },
 ];

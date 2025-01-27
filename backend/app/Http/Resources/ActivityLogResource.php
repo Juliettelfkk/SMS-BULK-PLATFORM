@@ -10,7 +10,6 @@ class ActivityLogResource extends JsonResource {
      */
     public function toArray($request)
     {
-        //ensures that the response format is consistent
         return [
             'id' => $this->id ,
             'user_name' => $this->user->name,

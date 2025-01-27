@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { ChevronsUpDownIcon, Pencil, Trash2 } from "lucide-react";
+import { ChevronsUpDownIcon, Eye, Pencil, Trash2 } from "lucide-react";
 
 import {
   Table,
@@ -26,6 +26,7 @@ interface TableProps<T extends { id?: number }> {
   searchTerm?: string;
   loadingRowCount?: number;
   filters?: FilterCondition[];
+  handleView?: (item: T) => void;
 }
 
 export default function DataTable<T extends {  id?: number  }>({
@@ -37,6 +38,7 @@ export default function DataTable<T extends {  id?: number  }>({
   searchTerm = "",
   loadingRowCount = 5,
   filters = [],
+  handleView
 }: TableProps<T>): React.ReactElement {
 
   const [tableData, setTableData] = useState<T[]>([]);
@@ -192,6 +194,8 @@ export default function DataTable<T extends {  id?: number  }>({
     setTableData((prevData) => prevData.filter((item) => item.id !== id));
   };
 
+  
+
   const renderCell = (column: TableColumn<T>, item: T) => {
     if (column.render) return column.render(item);
 
@@ -216,6 +220,16 @@ export default function DataTable<T extends {  id?: number  }>({
               className="text-red-600 hover:bg-red-50"
             >
               <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+          {handleView && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleView(item)}
+              className="text-blue-600 hover:bg-blue-50"
+            >
+              <Eye  className="h-4 w-4" />
             </Button>
           )}
         </div>

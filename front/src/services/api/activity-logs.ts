@@ -1,4 +1,4 @@
-import { ActivityLogResponse } from '@/types/activityLogs';
+import { ActivityLog, ActivityLogResponse } from '@/types/activityLogs';
 import api from './axiosConfig';
 
 export async function getActivityLogs ( currentPage : number , searchTerm : string)  :  Promise<ActivityLogResponse> {
@@ -35,7 +35,7 @@ export async function getActivityLogs ( currentPage : number , searchTerm : stri
 //   }
 // }
 
-export async function getActivityLog(id: number): Promise<ActivityLogResponse> {
+export async function getActivityLog(id: number): Promise<ActivityLog> {
   try {
     const response = await api.get(`/api/activity-logs/${id}`);
     return response.data.data;

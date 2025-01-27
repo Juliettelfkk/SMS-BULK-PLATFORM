@@ -1,24 +1,25 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import DataTable from "@/components/DataTable";
-import { deleteActivityLog, getActivityLogs } from "@/services/api/activity-logs";
+import {  getActivityLogs } from "@/services/api/activity-logs";
 import { ActivityLog } from "@/types/activityLogs"; // Adjust based on your types
 import { columnsHistory } from "@/components/Columns";
 import { toast } from "@/hooks/use-toast";
 import TableSearch from "@/components/TableSearch";
 import Pagination from "@/components/Pagination";
 import DeleteModal from "@/components/forms/DeleteModal";
+import { useRouter } from "next/navigation";
 
 export default function History() {
-  // States for data, loading, and other logic
+  const router = useRouter(); 
+
   const [logs, setLogs] = useState<ActivityLog[]>([]); // State to store the logs
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [totalPages, setTotalPages] = useState(1); // Add state for total pages
   const [currentPage, setCurrentPage] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [logDelete, setLogDelete] = useState<number | null>(null);
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -56,6 +57,11 @@ export default function History() {
     setCurrentPage(1); // Reset current page when searching
   };
 
+  const handleView = useCallback((log: ActivityLog) => {
+    console.log("Viewing log:", log);
+    router.push(`/dashboard/History/${log.id}`);
+  }, []);
+
   // const handleDelete = useCallback((id: number) => {
   //   console.log("Deleting log with ID:", id);
   //   setLogDelete(id);
@@ -88,6 +94,7 @@ export default function History() {
   //   }
   // };
 
+
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
@@ -119,6 +126,7 @@ export default function History() {
           loading={loading}
           // onEdit={onEdit}
           // onDelete={handleDelete}
+          handleView={handleView }
 
           searchTerm={searchTerm}
         />
