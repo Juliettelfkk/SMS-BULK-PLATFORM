@@ -217,7 +217,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       const regex = new RegExp(`{${keyword}}`, "g");
       formattedText = formattedText.replace(
         regex,
-        `<span class="text-green-700 font-semibold">{${keyword}}</span>`
+        `<span class="text-red-500 font-semibold">{${keyword}}</span>`
       );
     });
     return formattedText;

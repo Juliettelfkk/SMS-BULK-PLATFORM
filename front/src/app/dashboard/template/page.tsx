@@ -1,6 +1,7 @@
 "use client";
-import { columnsTemplate } from "@/components/Columns";
+import { columnsTemplate, columnsUser } from "@/components/Columns";
 import DataTable from "@/components/DataTable";
+import Filtration, { FilterCondition } from "@/components/Filtration";
 import DeleteModal from "@/components/forms/DeleteModal";
 import Pagination from "@/components/Pagination";
 import TableSearch from "@/components/TableSearch";
@@ -27,6 +28,16 @@ export default function Template() {
   const [successMessage, setSuccessMessage] = useState<string>("");
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [templateToDelete, setTemplateToDelete] = useState<number | null>(null);
+    const [filters, setFilters] = useState<FilterCondition[]>([]);
+
+
+  const handleFilterChange = (newFilters: FilterCondition[]) => {
+    console.log('Applying filters:', newFilters);
+    setFilters(newFilters);
+    // Optionally reset to first page when filters change
+    setCurrentPage(1);
+  };
+
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -164,10 +175,14 @@ export default function Template() {
             />
           </div>
 
-          {/* Dropdown */}
           <div className="relative inline-block text-left">
-            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-              <DropDownMenu />
+            <div
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+            >
+              <Filtration
+                columns={columnsUser}
+                onFilterChange={handleFilterChange}
+              />
             </div>
           </div>
 
