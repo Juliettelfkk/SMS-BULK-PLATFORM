@@ -3,8 +3,8 @@ namespace App\Enums;
 
 enum TemplateLanguage: string
 {
-    case FRENCH = "french";
-    case ENGLISH = "english";
-    case ARABIC = "arabic";
-    case AMAZIGH = "amazigh";
+    case FRENCH = "Français";
+    case ENGLISH = "English";
+    case ARABIC = "ar";
+    case AMAZIGH = "am";
 }

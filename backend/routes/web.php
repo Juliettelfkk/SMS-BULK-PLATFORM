@@ -19,10 +19,5 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::prefix('test-activity')->group(function () {
-    Route::get('/create-user', [TestActivityController::class, 'createUser']);
-    Route::get('/update-user/{user}', [TestActivityController::class, 'updateUser']);
-    Route::get('/delete-user/{user}', [TestActivityController::class, 'deleteUser']);
-    Route::get('/view-logs', [TestActivityController::class, 'viewLogs']);
-});
+
 

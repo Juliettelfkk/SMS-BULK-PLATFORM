@@ -3,9 +3,11 @@ import Cookies from "js-cookie";
 import { User } from "@/types/types";
 
 type LoginResponse = {
-  token: string;
-  user: User;
-  message?: string;
+  original: { 
+    token: string;
+    user: User;
+    message?: string; 
+  }
 }
 
 type ProfileResponse = {
@@ -39,10 +41,10 @@ class AuthService {
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
       const response = await api.post<LoginResponse>("/api/login", { email, password });
-
-      if (response.data.token) {
-        const userJson = JSON.stringify(response.data.user);
-        this.setCookie("token", response.data.token, { expires: 7 });
+      console.log("Login response:", response.data.original.token);
+      if (response.data.original.token) {
+        const userJson = JSON.stringify(response.data.original.user);
+        this.setCookie("token", response.data.original.token, { expires: 7 });
         this.setCookie("user", userJson, { expires: 7 });
       }
 

@@ -17,7 +17,8 @@ export default function LoginForm() {
     
     try {
       const response = await login(email, password);
-      if (response && response.token) {
+      console.log(response);
+      if (response && response.original.token) {
         router.replace("/dashboard");
         
       }

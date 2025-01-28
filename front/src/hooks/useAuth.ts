@@ -23,7 +23,7 @@ export const useAuth = () => {
 
     try {
       const response = await authService.login(email, password);
-      setUser(response.user); // response.user must conform to the User type
+      setUser(response.original.user); // response.user must conform to the User type
       return response;
     } catch (error: any) {
       if (error.message === "Network Error") {
