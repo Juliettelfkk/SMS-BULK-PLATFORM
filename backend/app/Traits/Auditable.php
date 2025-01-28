@@ -28,15 +28,17 @@ trait Auditable
     protected static function logActivity($action, $model)
     {
         $user = auth()->user();
-        if ($user === null) {
-            return;
-        }
+        if (!$user) return;
 
         $changes = [];
         if ($action === 'updated') {
+            $dirtyFields = $model->getDirty();
+            if (empty($dirtyFields)) return; // Skip if no changes
+
             $changes = [
-                'old' => array_intersect_key($model->getOriginal(), $model->getDirty()),
-                'new' => $model->getDirty(),
+                'old' => array_intersect_key($model->getOriginal(), $dirtyFields),
+                'new' => $dirtyFields,
+                'modified_fields' => array_keys($dirtyFields)
             ];
         } elseif ($action === 'created') {
             $changes = [
@@ -50,7 +52,6 @@ trait Auditable
             ];
         }
 
-        // Create the activity log
         ActivityLog::create([
             'action' => $action,
             'user_id' => $user->id,

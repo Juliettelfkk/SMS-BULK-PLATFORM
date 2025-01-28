@@ -22,7 +22,7 @@ class AdminSeeder extends Seeder
             ['name' => 'manage_users', 'description' => 'Can manage users'],
             ['name' => 'manage_roles', 'description' => 'Can manage roles'],
             ['name' => 'manage_permissions', 'description' => 'Can manage permissions'],
-            ['name' => 'view_dashboard', 'description' => 'Can view dashboard statistics'],
+            ['name' => 'manage_templates', 'description' => 'Can manage templates'],
         ];
 
         foreach ($permissions as $permission) {

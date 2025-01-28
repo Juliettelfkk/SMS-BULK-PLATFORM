@@ -4,39 +4,37 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\AuthActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
+
 class PasswordResetController extends Controller
-
 {
-
     public function sendResetLink(Request $request)
-{
-    // Step 1: Validate the email format (validation.php)
-    $validator = Validator::make($request->all(), [
-        'email' => 'required|email', // Only checks for email format
-    ]);
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email',
+        ]);
 
-    if ($validator->fails()) {
-        // Return validation.php message for invalid email format
-        return response()->json(['error' => $validator->errors()], 422);
+        if ($validator->fails()) {
+            return response()->json(['error' => __('validation.email')], 422);
+        }
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json(['error' => __('passwords.user')], 404);
+        }
+
+        AuthActivityLogger::logPasswordReset($user, 'password_reset_requested');
+
+        $status = Password::sendResetLink($request->only('email'));
+
+        return $status === Password::RESET_LINK_SENT
+            ? response()->json(['message' => __('passwords.sent')])
+            : response()->json(['error' => __('passwords.throttled')], 400);
     }
-
-    // heck if email exists in the database (password.php)
-    if (!User::where('email', $request->email)->exists()) {
-        // Return password.php 'user' message for non-existent email
-        return response()->json(['error' => __('passwords.user')], 404);
-    }
-
-    //Send password reset link if validation passes
-    $status = Password::sendResetLink($request->only('email'));
-
-    return $status === Password::RESET_LINK_SENT
-        ? response()->json(['message' => __('passwords.sent')])
-        : response()->json(['error' => 'Unable to send reset link'], 400);
-}
-
 
     public function reset(Request $request)
     {
@@ -50,16 +48,24 @@ class PasswordResetController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
+        $user = User::where('email', $request->email)->first();
+
+        if ($user) {
+            AuthActivityLogger::logPasswordReset($user, 'password_reset_attempted');
+        }
+
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user , $password){
+            function ($user, $password) {
                 $user->password = $password;
                 $user->save();
+                
+                AuthActivityLogger::logPasswordReset($user, 'password_reset_successful');
             }
-        ) ;
+        );
         
         return $status === Password::PASSWORD_RESET
-            ? response()->json(['message' => 'Password reset successfully'])
-            : response()->json(['error' => 'Unable to reset password ' . $status], 400);
+            ? response()->json(['message' => __('passwords.reset')])
+            : response()->json(['error' => __('passwords.token')], 400);
     }
 }

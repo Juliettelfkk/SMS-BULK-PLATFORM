@@ -6,27 +6,30 @@ use Illuminate\Http\JsonResponse;
 
 trait ApiResponse
 {
-    /**
-     * Success Response
-     */
     protected function successResponse($data, string $message = null, int $code = 200): JsonResponse
     {
         return response()->json([
             'status' => 'success',
             'message' => $message,
             'data' => $data
-        ], $code);
+        ], $code, [], JSON_UNESCAPED_UNICODE);
     }
 
-    /**
-     * Error Response
-     */
     protected function errorResponse(string $message, int $code = 400): JsonResponse
     {
         return response()->json([
             'status' => 'error',
             'message' => $message,
-        ], $code);
+        ], $code, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    protected function validationErrorResponse(array $errors, string $message = null, int $code = 422): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'message' => $message,
+            'errors' => $errors
+        ], $code, [], JSON_UNESCAPED_UNICODE);
     }
 
     /**

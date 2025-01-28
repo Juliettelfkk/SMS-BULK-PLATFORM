@@ -54,8 +54,8 @@ class TestActivityController extends Controller
                 return [
                     'id' => $log->id,
                     'action' => $log->action,
-                    'user_name' => $log->user->name, // Only user name
-                    'role_name' => $log->role->name, // Only role name
+                    'user_name' => $log->user->name,
+                    'role_name' => $log->role->name,
                     'entity' => $log->entity,
                     'entity_id' => $log->entity_id,
                     'changes' => $log->changes,

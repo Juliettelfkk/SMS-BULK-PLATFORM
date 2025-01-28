@@ -81,8 +81,10 @@ return [
     | to any of the locales which will be supported by the application.
     |
     */
+    'locale' => env('APP_LOCALE', 'en'),
 
-    'locale' => 'en',
+
+    // 'locale' => 'en',
 
     /*
     |--------------------------------------------------------------------------
@@ -97,6 +99,10 @@ return [
 
     'fallback_locale' => 'en',
 
+
+
+    'available_locales' => ['en', 'fr', 'ar'],
+    'encoding' => 'UTF-8',
     /*
     |--------------------------------------------------------------------------
     | Faker Locale
