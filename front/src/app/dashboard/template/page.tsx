@@ -1,6 +1,7 @@
 "use client";
 import { columnsTemplate, columnsUser } from "@/components/Columns";
 import DataTable from "@/components/DataTable";
+import ExportButton from "@/components/ExportButton";
 import Filtration, { FilterCondition } from "@/components/Filtration";
 import DeleteModal from "@/components/forms/DeleteModal";
 import Pagination from "@/components/Pagination";
@@ -182,6 +183,15 @@ export default function Template() {
               <Filtration
                 columns={columnsUser}
                 onFilterChange={handleFilterChange}
+              />
+            </div>
+          </div>
+
+          <div className="relative inline-block text-left">
+            <div
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+            >
+              <ExportButton
               />
             </div>
           </div>

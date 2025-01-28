@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaginationResource;
 use App\Services\User\UserService;
+use App\Services\ExportService; // Add this line to import the ExportService
 use App\Models\User;
-use App\Models\Role; // Assuming Role model is used
+use App\Models\Role;
+use App\Exports\BaseExport; // Import the UsersExport class
 use Illuminate\Http\Request;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -16,10 +18,12 @@ class UserController extends Controller
     use ApiResponse;
 
     protected $userService;
+    protected $exportService; // Add this line for ExportService
 
-    public function __construct(UserService $userService)
+    public function __construct(UserService $userService, ExportService $exportService)
     {
         $this->userService = $userService;
+        $this->exportService = $exportService; // Inject ExportService
     }
 
     /**
@@ -31,6 +35,13 @@ class UserController extends Controller
             $searchTerm = $request->input('search', null);
             $perPage = $request->input('per_page', 10);
             $filters = $request->input('filters', []); // Add this line to get filters
+
+            // Check if export is requested
+            $export = $request->input('export', null);
+            if ($export) {
+                // Call the export method if export is requested
+                return $this->exportService->exportData('xlsx', BaseExport::class);
+            }
 
             // Fetch users via the UserService with filters
             $users = $this->userService->getAllUsers($searchTerm, $perPage, $filters); // Add filters parameter
@@ -77,6 +88,7 @@ class UserController extends Controller
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
+
     /**
      * Create new user
      */

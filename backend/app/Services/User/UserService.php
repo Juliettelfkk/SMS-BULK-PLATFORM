@@ -23,13 +23,13 @@ class UserService
     public function getAllUsers($searchTerm = null, $perPage = 10, $filters = []): LengthAwarePaginator
     {
         $query = $this->user->with('role');
-        
+
         // Convert filters array to expected format if needed
         $formattedFilters = is_array($filters) ? array_values($filters) : [];
-        
+
         // Apply search and filters
         $this->applySearchOrFilters($query, $searchTerm, $formattedFilters);
-        
+
         return $query->paginate($perPage);
     }
     /**
