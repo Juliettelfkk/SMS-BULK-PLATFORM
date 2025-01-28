@@ -38,7 +38,7 @@ class TemplateRequest extends FormRequest
             ],
             'content' => 'required|string',
             'type' => 'required|in:static,dynamic',
-            'language' => ['required', new Enum(TemplateLanguage::class)],
+            'language' => 'required',
             'character_count' => 'required|integer',
             'variables' => 'nullable|array',
         ];
