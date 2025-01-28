@@ -5,6 +5,6 @@ enum TemplateLanguage: string
 {
     case FRENCH = "Français";
     case ENGLISH = "English";
-    case ARABIC = "ar";
-    case AMAZIGH = "am";
+    case ARABIC = "Arabic";
+    case AMAZIGH = "Amazigh";
 }
