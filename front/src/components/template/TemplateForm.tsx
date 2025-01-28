@@ -251,43 +251,40 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     minute: "numeric",
     hour12: true,
   })
-  return   (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-  <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex flex-col md:flex-row gap-6">
-    {/* Form Section */}
-    <div className="flex-1">
-      <h2 className="text-xl font-semibold mb-4">
-        {template ? "Edit Template" : "Create Template"}
-      </h2>
-      {successMessage && (
-        <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
-          {successMessage}
-        </div>
-      )}
-      {error && (
-        <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
-          {error}
-        </div>
-      )}
-      
-      
-
-
-      <form onSubmit={handleSubmit}>
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700">Name</label>
-          <input
-            type="text"
-            id="name"
-            value={formData.name}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, name: e.target.value }))
-            }
-            className="mt-1 p-2 w-full border rounded-md"
-            required
-          />
-        </div>
-        <div className="mb-4">
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
+      <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex flex-col md:flex-row gap-6 max-h-[90vh] overflow-y-auto">
+        {/* Form Section */}
+        <div className="flex-1">
+          <h2 className="text-xl font-semibold mb-4">
+            {template ? "Edit Template" : "Create Template"}
+          </h2>
+          {successMessage && (
+            <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
+              {successMessage}
+            </div>
+          )}
+          {error && (
+            <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+              {error}
+            </div>
+          )}
+  
+          <form onSubmit={handleSubmit}>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700">Name</label>
+              <input
+                type="text"
+                id="name"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, name: e.target.value }))
+                }
+                className="mt-1 p-2 w-full border rounded-md"
+                required
+              />
+            </div>
+            <div className="mb-4">
               <label
                 htmlFor="type"
                 className="block text-sm font-medium text-gray-700"
@@ -347,8 +344,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                       )
                     )}
                   </div>
-                  
-      
+  
                   <input
                     type="text"
                     value={inputValue}
@@ -382,17 +378,16 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               <span>Characters: {formData.content.length}</span>
             </div>
             <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Language
-            </label>
-            <Select
-            value = {formData.language}
-            onValueChange={(value : string ) => setFormData((prev) => ({ ...prev, language: value }))}
-            required
-
-            >
+              <label className="block text-sm font-medium text-gray-700">
+                Language
+              </label>
+              <Select
+                value={formData.language}
+                onValueChange={(value: string) => setFormData((prev) => ({ ...prev, language: value }))}
+                required
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a language" >
+                  <SelectValue placeholder="Select a language">
                     {formData.language}
                   </SelectValue>
                 </SelectTrigger>
@@ -404,8 +399,6 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                   ))}
                 </SelectContent>
               </Select>
-
-
             </div>
             <div className="flex justify-end gap-4">
               <button
@@ -428,54 +421,54 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               </button>
             </div>
           </form>
-    </div>
-
-    {/* Preview Section */}
-    <div className="flex-1 flex justify-center ">
-      <div className="mx-auto border-8  border-black rounded-3xl shadow-lg w-80 h-auto relative">
-        {/* Status Bar */}
-        <div className="bg-slate-700 text-white px-4 py-2 flex justify-between items-center text-xs rounded-t-3xl">
-          <div>{currentDate}</div>
-          <div className="flex items-center gap-3">
-            <Signal className="h-4 w-4" />
-            <Wifi className="h-4 w-4" />
-            <Battery className="h-4 w-4" />
-          </div>
         </div>
-
-        {/* Messages Container */}
-        <div className="p-4 space-y-3 h-96 overflow-y-auto bg-zinc-100">
-          {getPreviewMessages().map((message, index) => (
-            <div key={index} className="flex justify-start">
-              <div className="relative max-w-[80%]  bg-blue-500 text-white px-4 py-2 rounded-2xl">
-                <div
-                  className="text-sm "
-                  dangerouslySetInnerHTML={{
-                    __html: formatMessageText(message),
-                  }}
-                />
-                <div className="text-xs text-gray-400 mt-1">Delivered</div>
+  
+        {/* Preview Section */}
+        <div className="flex-1 flex justify-center">
+          <div className="mx-auto border-8 border-black rounded-3xl shadow-lg w-80 h-auto relative">
+            {/* Status Bar */}
+            <div className="bg-slate-700 text-white px-4 py-2 flex justify-between items-center text-xs rounded-t-3xl">
+              <div>{currentDate}</div>
+              <div className="flex items-center gap-3">
+                <Signal className="h-4 w-4" />
+                <Wifi className="h-4 w-4" />
+                <Battery className="h-4 w-4" />
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* Message Input */}
-        <div className="mb-0  px-2 py-7 flex items-center gap-2 border-t rounded-b-3xl">
-          <input
-            type="text"
-            placeholder="iMessage"
-            className="flex-1 bg-gray-200 rounded-full px-4 py-2 text-sm text-gray-700 outline-none"
-          />
-          <button className="bg-blue-500 text-white px-3 py-2 rounded-full text-sm">
-            Send
-          </button>
+  
+            {/* Messages Container */}
+            <div className="p-4 space-y-3 h-96 overflow-y-auto bg-zinc-100">
+              {getPreviewMessages().map((message, index) => (
+                <div key={index} className="flex justify-start">
+                  <div className="relative max-w-[80%] bg-blue-500 text-white px-4 py-2 rounded-2xl">
+                    <div
+                      className="text-sm"
+                      dangerouslySetInnerHTML={{
+                        __html: formatMessageText(message),
+                      }}
+                    />
+                    <div className="text-xs text-gray-400 mt-1">Delivered</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+  
+            {/* Message Input */}
+            <div className="mb-0 px-2 py-7 flex items-center gap-2 border-t rounded-b-3xl">
+              <input
+                type="text"
+                placeholder="iMessage"
+                className="flex-1 bg-gray-200 rounded-full px-4 py-2 text-sm text-gray-700 outline-none"
+              />
+              <button className="bg-blue-500 text-white px-3 py-2 rounded-full text-sm">
+                Send
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-</div>
-  )
+  );
 
 };
 

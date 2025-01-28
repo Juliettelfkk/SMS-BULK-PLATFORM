@@ -13,8 +13,8 @@ trait Auditable
             self::logActivity('created', $model);
         });
 
+        //is Dirty() method checks if the model has any changes
         static::updated(function ($model) {
-            // Check if any attributes are dirty before logging
             if ($model->isDirty()) {
                 self::logActivity('updated', $model);
             }
@@ -32,7 +32,6 @@ trait Auditable
             return;
         }
 
-        // Prepare the changes array based on the action
         $changes = [];
         if ($action === 'updated') {
             $changes = [

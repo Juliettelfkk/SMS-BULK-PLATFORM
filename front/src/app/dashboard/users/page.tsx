@@ -219,7 +219,7 @@ export default function Users() {
       </div>
 
       {/* User Form Modal */}
-      {isOpen && (
+      {isOpen &&  (
         <UserForm
           error={error}
           setError={setError}

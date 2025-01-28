@@ -3,6 +3,10 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
+use App\Enums\TemplateLanguage;
+
 
 class TemplateRequest extends FormRequest
 {
@@ -23,11 +27,18 @@ class TemplateRequest extends FormRequest
      */
     public function rules()
     {
+        $templateId = $this->route('template');
+
         return [
-            'name' => 'required|string|max:255|unique:templates',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('templates')->ignore($templateId),
+            ],
             'content' => 'required|string',
             'type' => 'required|in:static,dynamic',
-            'language' => 'required|string',
+            'language' => ['required', new Enum(TemplateLanguage::class)],
             'character_count' => 'required|integer',
             'variables' => 'nullable|array',
         ];
