@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaginationResource;
 use App\Services\User\UserService;
-use App\Services\ExportService; // Add this line to import the ExportService
 use App\Models\User;
-use App\Models\Role;
-use App\Exports\BaseExport; // Import the UsersExport class
+use App\Models\Role; // Assuming Role model is used
 use Illuminate\Http\Request;
 use App\Traits\ApiResponse;
+use App\Exports\BaseExport;
 use Illuminate\Http\JsonResponse;
 
 class UserController extends Controller
@@ -18,12 +17,10 @@ class UserController extends Controller
     use ApiResponse;
 
     protected $userService;
-    protected $exportService; // Add this line for ExportService
 
-    public function __construct(UserService $userService, ExportService $exportService)
+    public function __construct(UserService $userService)
     {
         $this->userService = $userService;
-        $this->exportService = $exportService; // Inject ExportService
     }
 
     /**
@@ -34,19 +31,19 @@ class UserController extends Controller
         try {
             $searchTerm = $request->input('search', null);
             $perPage = $request->input('per_page', 10);
-            $filters = $request->input('filters', []); // Add this line to get filters
+            $filters = $request->input('filters', []); // Get filters from the request
+            $format = $request->input('format', null); // Get format (csv or xlsx)
 
-            // Check if export is requested
-            $export = $request->input('export', null);
-            if ($export) {
-                // Call the export method if export is requested
-                return $this->exportService->exportData('xlsx', BaseExport::class);
+            // If a format is requested, export the data
+            if ($format && in_array($format, ['csv', 'xlsx'])) {
+                // Call the export method from BaseExport
+                return (new BaseExport())->export(User::class, $format);
             }
-
             // Fetch users via the UserService with filters
-            $users = $this->userService->getAllUsers($searchTerm, $perPage, $filters); // Add filters parameter
+            $users = $this->userService->getAllUsers($searchTerm, $perPage, $filters);
 
-            // Rest of your code remains the same...
+
+            // Continue with normal indexing if no export format is provided
             $formattedUsers = $users->items();
             $formattedUsers = collect($formattedUsers)->map(function ($user) {
                 return [
@@ -73,6 +70,7 @@ class UserController extends Controller
                 ];
             });
 
+            // Return the formatted users and roles with pagination
             return new PaginationResource([
                 'data' => $formattedUsers,
                 'roles' => $roles,
@@ -88,7 +86,6 @@ class UserController extends Controller
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
-
     /**
      * Create new user
      */

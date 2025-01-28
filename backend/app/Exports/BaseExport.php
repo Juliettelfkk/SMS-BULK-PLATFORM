@@ -1,20 +1,22 @@
 <?php
 namespace App\Exports;
 
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Illuminate\Database\Eloquent\Collection;
+use App\Models\User;
+use Rap2hpoutre\FastExcel\FastExcel;
 
-class BaseExport implements FromCollection
+class BaseExport
 {
-    protected $data;
-
-    public function __construct(Collection $data)
+    public function export($entity, $format = 'xlsx')
     {
-        $this->data = $data;
-    }
+        // Fetch the passed entity (e.g., User or another model)
+        $data = $entity::all();
 
-    public function collection()
-    {
-        return $this->data;
+        // Export based on the provided format
+        if ($format === 'csv') {
+            return (new FastExcel($data))->download('data.csv');
+        }
+
+        // Default to xlsx format
+        return (new FastExcel($data))->download('data.xlsx');
     }
 }

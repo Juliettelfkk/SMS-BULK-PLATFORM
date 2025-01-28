@@ -8,6 +8,6 @@ class ExportService
 {
     public function exportData(string $format, string $exportClass)
     {
-        return Excel::download(new $exportClass, "users.$format");
+        return Excel::download(new $exportClass, "templates.$format");
     }
 }

@@ -9,45 +9,34 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import { Download } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import ExportService from '@/services/api/exportService';
 
 interface ExportButtonProps {
-  value?: string;
-  onExport?: () => void;
+  value?: string; // 'users' or other dynamic values can be passed
+  onExport?: () => void; // Optional callback for when export is complete
 }
 
-export function ExportButton({ value = 'users', onExport }: ExportButtonProps) {
+export function ExportButton({ value = '', onExport }: ExportButtonProps) {
   const handleExport = async (format: 'csv' | 'xlsx') => {
     try {
-      const response = await fetch(`/export?type=${format}&value=${value}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      const blob = await ExportService.exportData({ value, format });  // Call the export service
 
-      if (!response.ok) {
-        throw new Error('Export failed');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${value}-export.${format}`;
+      const url = window.URL.createObjectURL(blob);  // Create a temporary URL for the file
+      const a = document.createElement('a');  // Create an anchor tag
+      a.href = url;  // Set href to the Blob URL
+      a.download = `${value}-export.${format}`;  // Name the file dynamically based on `value`
       document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      a.click();  // Trigger the file download
+      window.URL.revokeObjectURL(url);  // Clean up the URL after download
+      document.body.removeChild(a);  // Remove the anchor tag from the DOM
 
       if (onExport) {
-        onExport();
+        onExport();  // Call the onExport callback, if provided
       }
     } catch (error) {
-      console.error('Export failed:', error);
+      console.error('Export failed:', error);  // Log any errors during the fetch or download
     }
   };
-
   return (
     <div className="relative inline-block text-left">
       <DropdownMenu>

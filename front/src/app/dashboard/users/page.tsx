@@ -9,8 +9,9 @@ import { Role, User } from "@/types/types";
 import DataTable from "@/components/DataTable";
 import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
-import {  PlusIcon} from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { FilterCondition, Filtration } from "@/components/Filtration";
+import ExportButton from "@/components/ExportButton";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -35,19 +36,23 @@ export default function Users() {
   };
 
   const handleFilterChange = (newFilters: FilterCondition[]) => {
-    console.log('Applying filters:', newFilters);
+    console.log("Applying filters:", newFilters);
     setFilters(newFilters);
     // Optionally reset to first page when filters change
     setCurrentPage(1);
   };
 
   const fetchUsers = async () => {
-    setLoading(true); 
- 
-    try {
-      const response = await userService.getUsers(currentPage, searchTerm, filters);
+    setLoading(true);
 
-      setUsers(response.data );
+    try {
+      const response = await userService.getUsers(
+        currentPage,
+        searchTerm,
+        filters
+      );
+
+      setUsers(response.data);
       setRoles(response.roles);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);
@@ -67,7 +72,6 @@ export default function Users() {
   useEffect(() => {
     fetchUsers();
   }, [currentPage, searchTerm, filters]);
-
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
@@ -134,8 +138,8 @@ export default function Users() {
         });
         // toast.success('Operation successful!'); // Show toast after a short delay
       } else {
-      // Create user
-      await userService.createUser(userData);
+        // Create user
+        await userService.createUser(userData);
 
         toast({
           open: true,
@@ -148,10 +152,11 @@ export default function Users() {
       fetchUsers(); //this will update the table and total elements
     } catch (error: any) {
       console.log("Error :", error.message);
-      setError(error.message || 'Something went wrong. Please try again later.');
+      setError(
+        error.message || "Something went wrong. Please try again later."
+      );
     }
   };
- 
 
   return (
     <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
@@ -174,14 +179,19 @@ export default function Users() {
               onSearch={handleSearch}
             />
           </div>
-
           <div className="relative inline-block text-left">
-            <div
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-            >
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
               <Filtration
                 columns={columnsUser}
                 onFilterChange={handleFilterChange}
+              />
+            </div>
+          </div>
+
+          <div className="relative inline-block text-left">
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <ExportButton
+                value='users'
               />
             </div>
           </div>
@@ -219,7 +229,7 @@ export default function Users() {
       </div>
 
       {/* User Form Modal */}
-      {isOpen &&  (
+      {isOpen && (
         <UserForm
           error={error}
           setError={setError}

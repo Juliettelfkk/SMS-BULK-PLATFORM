@@ -1,36 +1,26 @@
 import api from "./axiosConfig";
-import Cookies from "js-cookie";
-import { User } from "@/types/types";
 
-type LoginResponse = {
-  filename: string,
-  
+interface ExportServiceParams {
+  value: string;
+  format: "csv" | "xlsx";
 }
 
-type ProfileResponse = {
-  user: User;
-}
-
-class ExportService {
-
-  
-
-  async export(extension: string, entity: string): Promise<> {
+const ExportService = {
+  async exportData({ value, format }: ExportServiceParams): Promise<Blob> {
     try {
-      const response = await api.post<LoginResponse>("/api/login", { email, password });
-      console.log("Login response:", response.data.original.token);
-      if (response.data.original.token) {
-        const userJson = JSON.stringify(response.data.original.user);
-        this.setCookie("token", response.data.original.token, { expires: 7 });
-        this.setCookie("user", userJson, { expires: 7 });
-      }
+      const response = await api.get(`/api/${value}`, {
+        params: {
+          type: format,
+        },
+        responseType: "blob", // We expect a blob response for file downloads
+      });
 
-      return response.data;
-    } catch (error: any) {
-      throw error.response?.data || error.message || error;
+      return response.data; // Returning the Blob data directly
+    } catch (error) {
+      console.error("Export failed:", error);
+      throw new Error("Export failed");
     }
-  }
+  },
+};
 
-}
-
-export default new ExportService();
+export default ExportService;
