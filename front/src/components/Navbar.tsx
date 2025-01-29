@@ -1,84 +1,162 @@
 "use client";
-
 import { useState } from "react";
-import Image from "next/image";
-import { Bell, Search, Menu as MenuIcon, Hand } from "lucide-react";
+
+import { cn } from "@/lib/utils"; // You can use class-variance-authority or similar for cn
 import { useAuth } from "@/hooks/useAuth";
-import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, Button, Avatar } from "@nextui-org/react";
+import Image from "next/image";
+import LanguageSelector from "./ui/LanguageSelector";
+import {
+  Dropdown,
+  DropdownTrigger,
+  DropdownMenu,
+  DropdownItem,
+  Button,
+  Avatar,
+} from "@nextui-org/react";
 import { useLogout } from "@/hooks/useLogout";
 
-
-
-export default function Navbar({ onToggleSidebar, fullWidth }: { onToggleSidebar: () => void, fullWidth: boolean }) {
-  const [showNotifications, setShowNotifications] = useState(false);
+export default function Navbar({
+  onToggleSidebar,
+  isSidebarCollapsed,
+  isRTL,
+  onLanguageChange,
+}: {
+  onToggleSidebar: () => void;
+  isSidebarCollapsed: boolean;
+  isRTL: boolean;
+  onLanguageChange: (isRTL: boolean) => void;
+}) {
   const { user } = useAuth();
   const handleLogout = useLogout();
 
   return (
-    <nav className={`sticky top-0 z-30 w-full  ${fullWidth ? 'w-full' : 'w-auto'} bg-white border-b border-gray-200 shadow-sm`}>
-      <div className="px-4 h-16 flex items-center justify-between">
-        {/* Left side */}
-        <div className="flex items-center gap-4 ">
+    <nav className="bg-white shadow-sm">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between">
           <button
             onClick={onToggleSidebar}
-            className="p-2 rounded-lg hover:bg-gray-100"
+            className="md:hidden inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-red-500"
+            style={{ order: isRTL ? 1 : 0 }}
           >
-            <MenuIcon className="h-5 w-5 text-gray-500" />
+            <span className="sr-only">Open main menu</span>
+            {isSidebarCollapsed ? (
+              <svg
+                className="block h-6 w-6"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            ) : (
+              <svg
+                className="h-6 w-6"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            )}
           </button>
 
-          <div className="relative max-w-md hidden md:block">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="search"
-              placeholder="Search..."
-              className="pl-10 pr-4 py-2 w-full border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
-            />
-          </div>
-        </div>
-
-        {/* Right side */}
-        <div className="flex items-center gap-4">
-          {/* Notifications */}
+          {/* Desktop collapse button */}
           <button
-            className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg"
-            onClick={() => setShowNotifications(!showNotifications)}
+            onClick={onToggleSidebar}
+            className="hidden md:inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-red-500"
+            style={{ marginRight: isRTL ? "auto" : undefined }}
           >
-            <Bell className="h-5 w-5" />
-            <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+            {isSidebarCollapsed ? (
+              <svg
+                className="h-5 w-5"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM9 15a1 1 0 011-1h6a1 1 0 110 2h-6a1 1 0 01-1-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            ) : (
+              <svg
+                className="h-5 w-5"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            )}
           </button>
 
-          <div className="relative group">
+          <div className="flex-1 flex items-center justify-end">
             <div
-              className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100"
-              style={{ userSelect: "none" }}
+              className="flex items-center space-x-4"
+              style={{ direction: "ltr" }}
             >
-              <div className="hidden md:block text-right">
-                <div className="text-sm font-medium text-gray-700">
-                  {user?.name || "Loading..."}
-                </div>
-                <div className="text-xs text-gray-500">
-                  {user?.role?.name || ""}
-                </div>
-              </div>
-            
+              {" "}
+              {/* <button className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full">
+                <span className="sr-only">View notifications</span>
+                <svg
+                  className="h-6 w-6"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                  />
+                </svg>
+              </button> */}
+              <LanguageSelector
+                variant="navbar"
+                onLanguageChange={onLanguageChange}
+              />
               <Dropdown>
                 <DropdownTrigger>
                   <Image
                     alt="Profile"
-                    width={40}
-                    height={40}
+                    width={25}
+                    height={25}
                     className="transition-transform"
                     src="/images/user.png"
                   />
-
                 </DropdownTrigger>
                 <DropdownMenu>
-                  <DropdownItem key="profile" >Profile</DropdownItem>
-                  <DropdownItem key="settings" >Settings</DropdownItem>
-                  <DropdownItem   onPress={handleLogout}   className="text-red-500" color="danger" key="logout">Logout</DropdownItem>
+                  <DropdownItem key="profile">Profile</DropdownItem>
+                  <DropdownItem key="settings">Settings</DropdownItem>
+                  <DropdownItem
+                    onPress={handleLogout}
+                    className="text-red-500"
+                    color="danger"
+                    key="logout"
+                  >
+                    Logout
+                  </DropdownItem>
                 </DropdownMenu>
               </Dropdown>
-
             </div>
           </div>
         </div>

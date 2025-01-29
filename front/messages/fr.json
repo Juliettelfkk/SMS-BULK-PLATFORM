@@ -34,5 +34,21 @@
     "username": "Nom d'utilisateur",
     "email": "Email",
     "password": "Mot de passe"
-  }
+  },
+"Menu": {
+  "main": "Principal",
+  "Dashboard": "Tableau de bord",
+  "Campagne": "Campagne",
+  "Contact": "Contact",
+  "Template": "Modèle",
+  "Keywords": "Mots-clés",
+  "Analytics": "Analytiques",
+  "Management": "Gestion",
+  "Users": "Utilisateurs",
+  "Roles": "Rôles",
+  "history": "Historique",
+  "Settings": "Paramètres",
+  "logout": "Déconnexion"
+}
+
 }

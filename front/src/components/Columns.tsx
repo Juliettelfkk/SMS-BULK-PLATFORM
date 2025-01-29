@@ -442,7 +442,7 @@ export const columnsTemplate: Column<Template>[] = [
     sortable: true,
   },
   {
-    header: "CREATED",
+    header: "DATE",
     key: "created_at",
     render: (template: Template) => (
       <span className="text-gray-600">

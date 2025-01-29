@@ -2,13 +2,6 @@
 import React from 'react';
 import { useDashboard } from '@/hooks/useDashboard';
 
-import { 
-  Card as UiCard, 
-  CardHeader as UiCardHeader, 
-  CardTitle as UiCardTitle, 
-  CardContent as UiCardContent 
-} from "@/components/ui/card";
-
 import { Users, ShieldCheck } from 'lucide-react';
 import { Stats } from '@/types/types';
 import { useTranslations } from 'next-intl';
@@ -58,7 +51,9 @@ export default function DashboardPage() {
     return (
       <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
         <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600">
+            <span className="sr-only">Loading...</span>
+          </div>
         </div>
       </div>
     );
@@ -76,7 +71,7 @@ export default function DashboardPage() {
   
 
   return (
-    <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
+    <div className=" p-4 flex-1 rounded-md m-3 mt-0">
       {/* Top */}
       <div className="flex items-center justify-between pb-2">
         <h1 className="hidden md:block text-lg font-semibold">{t("title")}</h1>

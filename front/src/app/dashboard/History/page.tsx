@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import DataTable from "@/components/DataTable";
-import {  getActivityLogs } from "@/services/api/activity-logs";
+import { getActivityLogs } from "@/services/api/activity-logs";
 import { ActivityLog } from "@/types/activityLogs"; // Adjust based on your types
 import { columnsHistory } from "@/components/Columns";
 import { toast } from "@/hooks/use-toast";
@@ -9,9 +9,11 @@ import TableSearch from "@/components/TableSearch";
 import Pagination from "@/components/Pagination";
 import DeleteModal from "@/components/forms/DeleteModal";
 import { useRouter } from "next/navigation";
+import ExportButton from "@/components/ExportButton";
+import Filtration, { FilterCondition } from "@/components/Filtration";
 
 export default function History() {
-  const router = useRouter(); 
+  const router = useRouter();
 
   const [logs, setLogs] = useState<ActivityLog[]>([]); // State to store the logs
   const [loading, setLoading] = useState<boolean>(true);
@@ -19,6 +21,7 @@ export default function History() {
   const [totalPages, setTotalPages] = useState(1); // Add state for total pages
   const [currentPage, setCurrentPage] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
+  const [filters, setFilters] = useState<FilterCondition[]>([]);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -51,7 +54,6 @@ export default function History() {
     fetchLogs();
   }, [currentPage, searchTerm]);
 
- 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
     setCurrentPage(1); // Reset current page when searching
@@ -61,6 +63,11 @@ export default function History() {
     console.log("Viewing log:", log);
     router.push(`/dashboard/History/${log.id}`);
   }, []);
+
+  const handleFilterChange = (newFilters: FilterCondition[]) => {
+      setFilters(newFilters);
+      setCurrentPage(1); // Reset to first page when filters change
+    };
 
   // const handleDelete = useCallback((id: number) => {
   //   console.log("Deleting log with ID:", id);
@@ -78,7 +85,7 @@ export default function History() {
   //         description: "Log deleted successfully",
   //         className: "bg-green-600 text-white",
   //       });
-        
+
   //     } catch (error: any) {
   //       toast({
   //         open: true,
@@ -94,30 +101,41 @@ export default function History() {
   //   }
   // };
 
-
   return (
-    <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
+    <div className=" p-4 flex-1 rounded-md m-3 mt-0">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
-
         <div className="flex flex-col">
           {/* Title and Total Elements */}
-          <h1 className="hidden md:block text-lg font-semibold">History</h1>
+          <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
           <span className="hidden md:block text-default-400 text-small">
             Total {totalElements} records
           </span>
         </div>
 
-  {/* Search Bar */}
-        <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-          <div className="w-full sm:w-80">
+        {/* Search Bar */}
+        <div className="flex  justify-end align-bottom md:flex-row items-center  gap-4 w-full md:w-auto">
+          <div className="w-full sm:w-80 ">
             <TableSearch
               placeholder="Search by Action or Entity..."
               onSearch={handleSearch}
             />
           </div>
+          <div className="relative inline-block text-left">
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <Filtration
+                columns={columnsHistory}
+                onFilterChange={handleFilterChange}
+              />
+            </div>
+          </div>
+
+          <div className="relative inline-block text-left">
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <ExportButton value="activity-logs" />
+            </div>
+          </div>
         </div>
       </div>
-
 
       <div className="mt-4 overflow-x-auto">
         <DataTable
@@ -126,8 +144,7 @@ export default function History() {
           loading={loading}
           // onEdit={onEdit}
           // onDelete={handleDelete}
-          handleView={handleView }
-
+          handleView={handleView}
           searchTerm={searchTerm}
         />
       </div>
@@ -147,7 +164,6 @@ export default function History() {
         onConfirm={confirmDelete}
         description="Are you sure you want to delete this log?"
       /> */}
-
     </div>
   );
 }

@@ -6,15 +6,14 @@ import TableSearch from "@/components/TableSearch";
 import Image from "next/image";
 import rolesService from "@/services/api/rolesService";
 import { useToast } from "@/hooks/use-toast";
-import type { Role, Permission, RoleData, } from "@/types/types";
+import type { Role, Permission, RoleData } from "@/types/types";
 import { columns } from "@/components/Columns";
 import DataTable from "@/components/DataTable";
 import DeleteModal from "@/components/forms/DeleteModal";
 import DropDownMenu from "@/components/ui/DropDownMenu";
 import { CirclePlus, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import Filtration, { FilterCondition } from "@/components/Filtration";
-
-
+import ExportButton from "@/components/ExportButton";
 
 export default function Role() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -24,11 +23,11 @@ export default function Role() {
   const { toast } = useToast();
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<number | null>(null);
-  const [error, setError] = useState<string>('');
-  const [successMessage, setSuccessMessage] = useState<string>('');
+  const [error, setError] = useState<string>("");
+  const [successMessage, setSuccessMessage] = useState<string>("");
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [filters, setFilters] = useState<FilterCondition[]>([]);
@@ -38,11 +37,14 @@ export default function Role() {
     setCurrentPage(1); // Reset to first page when filters change
   };
 
-
   const fetchRoles = async () => {
     setLoading(true);
     try {
-      const response = await rolesService.getRoles(currentPage, searchTerm, filters);
+      const response = await rolesService.getRoles(
+        currentPage,
+        searchTerm,
+        filters
+      );
       setRoles(response.data);
       setPermissions(response.permissions);
       setTotalPages(response.pagination.last_page);
@@ -68,7 +70,6 @@ export default function Role() {
     setSearchTerm(term);
     setCurrentPage(1); // Reset to first page when searching
   };
-
 
   const openModal = useCallback(() => {
     setEditingRole(null);
@@ -115,9 +116,7 @@ export default function Role() {
         setRoleToDelete(null);
       }
     }
-
   };
-
 
   const handleFormSubmit = async (roleData: RoleData) => {
     try {
@@ -137,20 +136,21 @@ export default function Role() {
         });
       }
 
-      setSuccessMessage('Role created successfully');
+      setSuccessMessage("Role created successfully");
       closeModal();
       fetchRoles(); //this will update the table and total elements
     } catch (error: any) {
       console.log("error message:", error.message);
-      setError(error.message || 'Something went wrong. Please try again later.');
-
+      setError(
+        error.message || "Something went wrong. Please try again later."
+      );
     }
   };
 
   return (
     <div className=" p-4 flex-1 rounded-md m-3 mt-0">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
-      <div className="flex flex-col">
+        <div className="flex flex-col">
           <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
           <span className="hidden md:block text-default-400 text-small">
             Total {totalElements} records
@@ -167,23 +167,25 @@ export default function Role() {
           </div>
 
           <div className="relative inline-block text-left">
-            <div
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-            >
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
               <Filtration
                 columns={columns}
                 onFilterChange={handleFilterChange}
               />
             </div>
           </div>
+          <div className="relative inline-block text-left">
+            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <ExportButton value="roles" />
+            </div>
+          </div>
           {/* Add Button */}
-        <button
-                   onClick={openModal}
-                   className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-                 >
-                   <PlusIcon className="w-6 h-6 text-black-600" />
-                 </button>
-
+          <button
+            onClick={openModal}
+            className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+          >
+            <PlusIcon className="w-6 h-6 text-black-600" />
+          </button>
         </div>
       </div>
 
@@ -196,7 +198,7 @@ export default function Role() {
           onEdit={handleEdit}
           onDelete={handleDelete}
           searchTerm={searchTerm}
-          filters={filters} 
+          filters={filters}
         />
       </div>
 
@@ -232,6 +234,5 @@ export default function Role() {
         description="Are you sure you want to delete this Role"
       />
     </div>
-
   );
 }

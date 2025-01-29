@@ -1,53 +1,94 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ChevronRight, Globe } from "lucide-react";
 import setLanguageValue from "@/hooks/language";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { DropdownItem } from "@nextui-org/dropdown";
 
-const LanguageSelector = () => {
-  const [selectedLanguage, setSelectedLanguage] = useState<string>("");
+interface LanguageSelectorProps {
+  variant?: "standalone" | "navbar";
+  onLanguageChange?: (isRTL: boolean) => void;
+}
 
-  const handleLanguageChange = (selectedLanguage: string) => {
-    setLanguageValue(selectedLanguage);
-    setSelectedLanguage(selectedLanguage); // Save the selected language
+const LanguageSelector = ({ variant = "standalone", onLanguageChange }: LanguageSelectorProps) => {
+  const [selectedLanguage, setSelectedLanguage] = useState("en");
 
-    // Set the text direction based on the selected language
-    document.documentElement.dir = selectedLanguage === "ar" ? "rtl" : "ltr";
-    
-    // Store the selected language for future visits
-    localStorage.setItem("selectedLanguage", selectedLanguage);
+  const languages = [
+    { code: "en", label: "English" },
+    { code: "fr", label: "Français" },
+    { code: "ar", label: "العربية" },
+  ];
+
+  const handleLanguageChange = (languageCode: string) => {
+    const isRTL = languageCode === "ar";
+    setLanguageValue(languageCode);
+    setSelectedLanguage(languageCode);
+    document.documentElement.dir = isRTL ? "rtl" : "ltr";
+    localStorage.setItem("selectedLanguage", languageCode);
+    onLanguageChange?.(isRTL);
   };
 
-  // Set the initial language and direction based on the user's preference or browser language
   useEffect(() => {
-    const storedLanguage = localStorage.getItem("selectedLanguage"); // Check if there's a stored language
-    const defaultLanguage = storedLanguage || navigator.language || "en"; // Use stored language or browser default
+    const storedLanguage = localStorage.getItem("selectedLanguage") || "en";
+    const isRTL = storedLanguage === "ar";
+    document.documentElement.dir = isRTL ? "rtl" : "ltr";
+    setSelectedLanguage(storedLanguage);
+    onLanguageChange?.(isRTL);
+  }, [onLanguageChange]);
 
-    // Set the text direction
-    document.documentElement.dir = defaultLanguage.startsWith("ar") ? "rtl" : "ltr";
-    setSelectedLanguage(defaultLanguage); // Set the language in state
+  const getCurrentLanguageLabel = () => {
+    return languages.find(lang => lang.code === selectedLanguage)?.label || "English";
+  };
 
-    console.log("defaultLanguage", defaultLanguage);
-  }, []);
+  if (variant === "navbar") {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-none">
+          <div className="flex items-center space-x-2">
+            <Globe className="h-4 w-4" />
+            <span>{getCurrentLanguageLabel()}</span>
+          </div>
+          <ChevronRight className="h-4 w-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent 
+          align="start" 
+          className="w-48 origin-[var(--radix-dropdown-menu-content-transform-origin)]"
+        >
+          {languages.map((language) => (
+            <DropdownMenuItem
+              key={language.code}
+              onClick={() => handleLanguageChange(language.code)}
+              className={`${
+                selectedLanguage === language.code ? "bg-gray-100" : ""
+              } cursor-pointer`}
+            >
+              {language.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <div className="fixed top-4 right-4 z-50">
       <div className="relative inline-block">
         <select
           onChange={(e) => handleLanguageChange(e.target.value)}
-          value={selectedLanguage} // Controlled component to reflect the selected language
+          value={selectedLanguage}
           className="appearance-none w-25 px-3 py-2 border-2 border-gray-300 rounded-md bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
         >
-          <option value="en" className="flex items-center">
-            English
-          </option>
-          <option value="fr" className="flex items-center">
-            Français
-          </option>
-          <option value="ar" className="flex items-center">
-            العربية
-          </option>
+          {languages.map((language) => (
+            <option key={language.code} value={language.code}>
+              {language.label}
+            </option>
+          ))}
         </select>
-
         <div className="absolute right-1 top-1/2 transform -translate-y-1/2 pointer-events-none">
           <svg
             className="w-2 h-2 text-gray-600"

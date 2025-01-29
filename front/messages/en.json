@@ -17,6 +17,21 @@
     "Role" : "Role" , 
     "userCount" : "User Count" , 
     "percentage" : "Percentage"
-  }
+  } ,
+ "Menu": {
+  "main": "Main",
+  "Dashboard": "Dashboard",
+  "Campagne": "Campaign",
+  "Contact": "Contact",
+  "Template": "Template",
+  "Keywords": "Keywords",
+  "Analytics": "Analytics",
+  "Management": "Management",
+  "Users": "Users",
+  "Roles": "Roles",
+  "history": "History",
+  "Settings": "Settings",
+  "logout": "Logout"
+}
   
 }
