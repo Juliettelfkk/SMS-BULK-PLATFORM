@@ -3,6 +3,9 @@
 @tailwind utilities;
 @import "@fortawesome/fontawesome-free/css/all.css";
 
+html {
+  overflow-y: scroll; /* Always show scrollbar to prevent layout shift */
+}
 
 /* Explicitly target the html element scrollbar */
 html::-webkit-scrollbar {

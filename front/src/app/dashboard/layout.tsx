@@ -17,8 +17,8 @@ export default function DashboardLayout({
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-gray-50" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="flex relative">
+    <div className="h-screen  bg-gray-50" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="flex relative h-full">
         {/* Sidebar */}
         <aside
           className={`sidebar fixed inset-y-0 ${isRTL ? 'right-0' : 'left-0'} z-50 transition-all duration-500
@@ -65,9 +65,9 @@ export default function DashboardLayout({
             isRTL={isRTL}
             onLanguageChange={handleLanguageChange}
           />
-        <div className="p-4 sm:p-6 ">
-            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 ">
-              {children}
+        <div className="p-4 sm:p-6  h-[calc(100vh-80px)] ">
+        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+        {children}
             </div>
           </div>
         </main>
