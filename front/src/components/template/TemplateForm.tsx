@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
+import StandardVariablesButton from "./StandardVariablesButton";
 interface TemplateFormProps {
   template?: Template | null;
   closeModal: () => void;
@@ -217,7 +218,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       const regex = new RegExp(`{${keyword}}`, "g");
       formattedText = formattedText.replace(
         regex,
-        `<span class="text-red-500 font-semibold">{${keyword}}</span>`
+        `<span class="text-green-700 font-semibold">{${keyword}}</span>`
       );
     });
     return formattedText;
@@ -250,7 +251,9 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     hour: "numeric",
     minute: "numeric",
     hour12: true,
-  })
+  });
+
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
       <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex flex-col md:flex-row gap-6 max-h-[90vh] overflow-y-auto">
@@ -357,13 +360,20 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               </div>
             )}
             <div className="mb-4">
+              <div className="flex justify-between ">
               <label
                 htmlFor="content"
-                className="block text-sm font-medium text-gray-700"
+                className="block  text-sm font-medium text-gray-700"
               >
-                Content (drag or click keywords to add)
-              </label>
-              <textarea
+                Content (drag or click keywords to add) 
+
+              </label> 
+
+              <div className=" ">
+  {<StandardVariablesButton handleDragStart={handleDragStart} handleKeywordClick={handleKeywordClick}/>}
+</div>   
+              </div>
+             <textarea
                 ref={textAreaRef}
                 id="content"
                 value={formData.content}
@@ -376,6 +386,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                 required
               />
               <span>Characters: {formData.content.length}</span>
+              
             </div>
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700">
@@ -440,7 +451,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
             <div className="p-4 space-y-3 h-96 overflow-y-auto bg-zinc-100">
               {getPreviewMessages().map((message, index) => (
                 <div key={index} className="flex justify-start">
-                  <div className="relative max-w-[80%] bg-blue-500 text-white px-4 py-2 rounded-2xl">
+                  <div className="relative max-w-[80%] bg-blue-100 text-gray-700 px-4 py-2 rounded-2xl">
                     <div
                       className="text-sm"
                       dangerouslySetInnerHTML={{

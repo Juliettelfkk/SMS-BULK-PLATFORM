@@ -47,7 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Templates management routes
     Route::middleware('permission:manage_users')->group(function () {
-        Route::apiResource('templates', TemplateController::class);
+        // Route::apiResource('templates', TemplateController::class);
 
 
     });
@@ -62,6 +62,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('permissions', PermissionController::class);
     });
 });
+
+Route::get('templates/variables/standard', [TemplateController::class, 'getStandardVariables']);
+Route::apiResource('templates', TemplateController::class);
+
+
+
 
 
 

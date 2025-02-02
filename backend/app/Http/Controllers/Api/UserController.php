@@ -23,9 +23,6 @@ class UserController extends Controller
         $this->userService = $userService;
     }
 
-    /**
-     * Get all users with roles
-     */
     public function index(Request $request)
     {
         try {

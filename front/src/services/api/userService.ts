@@ -65,6 +65,7 @@ class UserService {
           per_page: 10,
         },
       });
+     
       return response.data;
     } catch (error) {
       throw this.handleAxiosError(error);

@@ -69,6 +69,12 @@ class TemplateService
         return Template::findOrFail($id);
     }
 
+    public function getStandardVariables(){
+        $standardVariables = config('templates.standard_variables');
+
+        return $standardVariables;
+    }
+
 
 }
 

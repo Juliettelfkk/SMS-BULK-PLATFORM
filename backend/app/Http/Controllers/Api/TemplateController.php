@@ -20,7 +20,6 @@ class TemplateController extends Controller
         $this->templateService = $templateService;
     }
 
-    // Get all templates
     public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
@@ -90,5 +89,17 @@ class TemplateController extends Controller
         $this->templateService->deleteTemplate($id);
 
         return response()->json(['message' => 'Template deleted successfully.']);
+    }
+
+    public function getStandardVariables(): JsonResponse
+    {
+
+
+        $standardVariables = $this->templateService->getStandardVariables();
+        return response()->json([
+            'data' => $standardVariables,
+            'message' => 'Standard variables retrieved successfully'
+        ]);
+
     }
 }

@@ -1,6 +1,6 @@
 import { Template } from '@/types/templateType';
 import api from './axiosConfig';
-import { error } from 'console';
+import { FilterCondition } from '@/components/Filtration';
 
 interface PaginatedResponse{
   data : Template[];
@@ -10,15 +10,29 @@ interface PaginatedResponse{
     total : number;
   }
 }
+export interface TemplateVariable {
+  name: string;
+  description: string;
+  example: string;
+  type: string;
+}
+
+export interface StandardVariablesResponse {
+  data: TemplateVariable[];
+  message: string;
+}
+
+
 
 export const templateApi = {
-  getAll : async ({currentPage,searchTerm}: {currentPage : number , searchTerm : string}) : Promise<PaginatedResponse> => {
+  getAll : async ({currentPage,searchTerm , filters}: {currentPage : number , searchTerm : string  , filters : FilterCondition[]}) : Promise<PaginatedResponse> => {
     
     try {
       const response = await api.get('/api/templates',{
         params: {
           page: currentPage,
           search: searchTerm,
+          filters,
           per_page: 10,
         },
       });
@@ -35,11 +49,24 @@ export const templateApi = {
   getById : async (id : number) : Promise<Template> => {
     try {
       const response = await api.get(`/api/templates/${id}`);
-      return response.data.data;
+      return response.data;
     }catch (error : any) {
       throw error.response.data.message || 'Failed to fetch template';
     }
   } ,
+
+  getStandardVariables: async (): Promise<StandardVariablesResponse> => {
+    try {
+      const response = await api.get('/api/templates/variables/standard');
+      console.log(response.data);
+      console.log(response);
+
+      return response.data;
+    } catch (error: any) {
+      // console.error('Error fetching standard variables:', error);
+      throw new Error(error.response?.data?.message || 'Failed to fetch standard variables');
+    }
+  },
 
 
   create : async ( template : Template ) : Promise<Template> => {

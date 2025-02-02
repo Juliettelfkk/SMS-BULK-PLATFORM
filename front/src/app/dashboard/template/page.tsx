@@ -47,7 +47,7 @@ export default function Template() {
   const fetchTemplates =  async () => {
     setLoading(true);
       try {
-      const response = await templateApi.getAll({ currentPage, searchTerm });
+      const response = await templateApi.getAll({ currentPage, searchTerm  , filters });
       setTemplates(response.data);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);
@@ -55,7 +55,7 @@ export default function Template() {
       toast({
         open: true,
         title: "Error",
-        description: "Failed to fetch templates",
+        description: error.message || "Failed to fetch templates",
         variant: "destructive",
       });
       setTemplates([]);
@@ -181,7 +181,7 @@ export default function Template() {
               className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
             >
               <Filtration
-                columns={columnsUser}
+                columns={columnsTemplate}
                 onFilterChange={handleFilterChange}
               />
             </div>
