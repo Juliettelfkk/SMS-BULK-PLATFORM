@@ -29,7 +29,7 @@ class AuthenticationService
                 if ($user) {
                     AuthActivityLogger::logLoginAttempt($user, false, __('auth.failed'));
                 }
-                
+
                 throw ValidationException::withMessages([
                     'email' => [__('auth.failed')]
                 ]);
@@ -37,10 +37,10 @@ class AuthenticationService
 
             // Log successful login
             AuthActivityLogger::logLoginAttempt($user, true);
-            
+
             // Extract abilities once
             $abilities = $user->role->permissions->pluck('name')->toArray();
-            
+
             return response()->json([
                 'message' => __('auth.login_success'),
                 'user' => [
@@ -55,7 +55,7 @@ class AuthenticationService
                 ],
                 'token' => $user->createToken('auth-token', $abilities)->plainTextToken,
             ], 200, [], JSON_UNESCAPED_UNICODE);
-            
+
         } catch (ValidationException $e) {
             throw new ValidationException(
                 $e->validator,
@@ -92,7 +92,7 @@ class AuthenticationService
     {
         $user = auth()->user()->load('role.permissions');
         AuthActivityLogger::logAuthEvent($user, 'profile_accessed');
-        
+
         return [
             'id' => $user->id,
             'name' => $user->name,

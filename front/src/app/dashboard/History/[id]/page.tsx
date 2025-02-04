@@ -1,8 +1,13 @@
 "use client";
-import { getActivityLog } from "@/services/api/activity-logs";
 import { ActivityLog } from "@/types/activityLogs";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { format, parseISO } from "date-fns";
+import { CopyIcon, ArrowLeftIcon, ShieldAlertIcon, UserIcon, KeyIcon, PencilIcon, TrashIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getActivityLog } from "@/services/api/activity-logs";
 
 export default function HistoryLog() {
   const { id } = useParams<{ id: string }>();
@@ -10,6 +15,7 @@ export default function HistoryLog() {
   const [activityLog, setActivityLog] = useState<ActivityLog | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showRawData, setShowRawData] = useState(false);
 
   useEffect(() => {
     const fetchActivityLog = async () => {
@@ -17,7 +23,7 @@ export default function HistoryLog() {
         const response = await getActivityLog(Number(id));
         setActivityLog(response);
       } catch (error: any) {
-        setError(error.message || "Something went wrong. Please try again later.");
+        setError(error.message || "Failed to load activity log");
       } finally {
         setLoading(false);
       }
@@ -26,19 +32,201 @@ export default function HistoryLog() {
     fetchActivityLog();
   }, [id]);
 
+  const formatDateTime = (dateString: string) => {
+    try {
+      return format(parseISO(dateString), "PPpp");
+    } catch {
+      return dateString;
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+  };
+
+  const renderActionIcon = () => {
+    switch (activityLog?.action) {
+      case "Deleted":
+        return <TrashIcon className="w-6 h-6 text-red-600" />;
+      case "Updated":
+        return <PencilIcon className="w-6 h-6 text-yellow-600" />;
+      case "Created":
+        return <UserIcon className="w-6 h-6 text-green-600" />;
+      case "Login_successful":
+      case "Logout":
+        return <ShieldAlertIcon className="w-6 h-6 text-blue-600" />;
+      case "Password_reset_requested":
+      case "Login_failed":
+        return <KeyIcon className="w-6 h-6 text-purple-600" />;
+      default:
+        return <ShieldAlertIcon className="w-6 h-6 text-gray-600" />;
+    }
+  };
+
+  const renderActionDetails = () => {
+    if (!activityLog) return null;
+
+    switch (activityLog.action) {
+      case "Login_successful":
+      case "Logout":
+        return renderLoginLogoutDetails();
+      case "Password_reset_requested":
+        return renderPasswordResetDetails();
+      case "Updated":
+        return renderUpdateDetails();
+      case "Created":
+        return renderCreationDetails();
+      case "Deleted":
+        return renderDeletionDetails();
+      default:
+        return renderGenericDetails();
+    }
+    
+  };
+
+  const renderLoginLogoutDetails = () => (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <span className="font-medium">IP Address:</span>
+        <span className="font-mono">{activityLog?.changes.ip_address}</span>
+        <Button variant="ghost" size="sm" onClick={() => copyToClipboard(activityLog?.changes.ip_address || "")}>
+          <CopyIcon className="w-4 h-4" />
+        </Button>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="font-medium">User Agent:</span>
+        <span className="text-gray-600">{activityLog?.changes.user_agent}</span>
+      </div>
+      {activityLog?.changes.reason && (
+        <div className="p-3 bg-orange-50 rounded-lg">
+          <span className="font-medium">Security Note:</span>
+          <span className="ml-2 text-orange-700">{activityLog.changes.reason}</span>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderPasswordResetDetails = () => (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <span className="font-medium">Target Email:</span>
+        <span className="text-gray-600">{activityLog?.user_email}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="font-medium">IP Address:</span>
+        <span className="font-mono">{activityLog?.changes.ip_address}</span>
+      </div>
+      <div className="p-3 bg-blue-50 rounded-lg">
+        <span className="font-medium">Security Event:</span>
+        <span className="ml-2 text-blue-700">Password reset initiated via email</span>
+      </div>
+    </div>
+  );
+
+  const renderUpdateDetails = () => {
+    if (!activityLog) return null;
+
+    const { old: oldData, new: newData } = activityLog.changes;
+    const modifiedFields = activityLog.changes.modified_fields || [];
+
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 bg-red-50 rounded-lg">
+            <h3 className="font-medium text-red-700 mb-2">Previous Values</h3>
+            {modifiedFields.map((field) => (
+              <div key={`old-${field}`} className="text-sm">
+                <span className="font-medium">{field}:</span>{" "}
+                <span className="text-red-600">{formatFieldValue(field, oldData?.[field])}</span>
+              </div>
+            ))}
+          </div>
+          <div className="p-4 bg-green-50 rounded-lg">
+            <h3 className="font-medium text-green-700 mb-2">New Values</h3>
+            {modifiedFields.map((field) => (
+              <div key={`new-${field}`} className="text-sm">
+                <span className="font-medium">{field}:</span>{" "}
+                <span className="text-green-600">{formatFieldValue(field, newData?.[field])}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {activityLog.changes.ip_address && (
+          <div className="mt-4 text-sm text-gray-500">
+            <span className="font-medium">Changed from:</span>{" "}
+            {activityLog.changes.ip_address} ({activityLog.changes.user_agent})
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const formatFieldValue = (field: string, value: any) => {
+    if (field === "password") return "••••••••";
+    if (field === "role_id") return getRoleName(value);
+    if (value === null || value === undefined) return "N/A";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  };
+
+  const getRoleName = (roleId: number) => {
+    // You would need to fetch roles or receive them via props
+    const roles: { [key: number]: string } = {}; // Add your role data here
+    return roles[roleId] || `Role #${roleId}`;
+  };
+
+  const renderCreationDetails = () => (
+    <div className="p-4 bg-green-50 rounded-lg">
+      <h3 className="font-medium text-green-700 mb-2">New Entry Created</h3>
+      <div className="grid grid-cols-2 gap-4">
+        {Object.entries(activityLog?.changes.new || {}).map(([key, value]) => (
+          <div key={key} className="text-sm">
+            <span className="font-medium">{key}:</span>{" "}
+            <span className="text-green-600">{formatFieldValue(key, value)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderDeletionDetails = () => (
+    <div className="p-4 bg-red-50 rounded-lg">
+      <h3 className="font-medium text-red-700 mb-2">Deleted Entry Details</h3>
+      <div className="grid grid-cols-2 gap-4">
+        {Object.entries(activityLog?.changes.old || {}).map(([key, value]) => (
+          <div key={key} className="text-sm">
+            <span className="font-medium">{key}:</span>{" "}
+            <span className="text-red-600">{formatFieldValue(key, value)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      <div className="max-w-4xl mx-auto p-6">
+        <Skeleton className="h-8 w-1/3 mb-6" />
+        <div className="space-y-4">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-4 w-1/4" />
+              <Skeleton className="h-6 w-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          {error}
+      <div className="max-w-4xl mx-auto p-6">
+        <div className="p-4 bg-red-50 rounded-lg text-red-700">
+          <div className="flex items-center gap-2">
+            <ShieldAlertIcon className="w-5 h-5" />
+            <span className="font-medium">{error}</span>
+          </div>
         </div>
       </div>
     );
@@ -46,179 +234,92 @@ export default function HistoryLog() {
 
   if (!activityLog) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
-          Activity log not found.
+      <div className="max-w-4xl mx-auto p-6">
+        <div className="p-4 bg-yellow-50 rounded-lg text-yellow-700">
+          <div className="flex items-center gap-2">
+            <ShieldAlertIcon className="w-5 h-5" />
+            <span className="font-medium">Activity log not found</span>
+          </div>
         </div>
       </div>
     );
   }
 
-  // Helper function to format values
-  const formatValue = (value: any) => {
-    if (value === null || value === undefined) return "N/A";
-    if (typeof value === "object") return JSON.stringify(value);
-    return String(value);
-  };
-
-  // Render changes in a table format
-  const renderChangesTable = (log: ActivityLog) => {
-    const { old: oldData, new: newData } = log.changes;
-
-    // Handle cases where old or new data is null
-    if (!oldData && !newData) {
-      return (
-        <span className="text-gray-600">
-          {log.action} {log.entity_type} by {log.user_email}
-        </span>
-      );
-    }
-
-    // Handle creation (no old data)
-    if (!oldData) {
-      return (
-        <div className="text-gray-600 space-y-2">
-          <p className="text-sm font-medium">
-            <strong>{log.user_email}</strong> has{" "}
-            <span className="text-green-500">created</span> the {log.entity_type}.
-         
-          </p>
-        </div>
-      );
-    }
-
-    // Handle deletion (no new data)
-    if (!newData) {
-      return (
-        <div className="text-gray-600 space-y-2">
-          <p className="text-sm font-medium">
-            <strong>{log.user_email}</strong> has{" "}
-            <span className="text-red-500">deleted</span> the {log.entity_type}.
-          </p>
-        </div>
-      );
-    }
-
-    // Compare old and new data, highlighting changes
-    const changedFields = Object.keys(newData).filter((key) => {
-      // Exclude timestamp fields
-      const excludedFields = ["updated_at", "created_at"];
-      if (excludedFields.includes(key)) return false;
-
-      // Compare values
-      const oldValue = oldData[key as keyof typeof oldData];
-      const newValue = newData[key as keyof typeof newData];
-      return JSON.stringify(oldValue) !== JSON.stringify(newValue);
-    });
-
-    // If no significant changes found
-    if (changedFields.length === 0) {
-      return (
-        <span className="text-gray-600">
-          No significant changes in {log.entity_type}.
-        </span>
-      );
-    }
-
-    // Render the changes in a table
-    return (
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Field
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Old Value
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              New Value
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {changedFields.map((field) => {
-            const oldValue = oldData[field as keyof typeof oldData];
-            const newValue = newData[field as keyof typeof newData];
-
-            return (
-              <tr key={field}>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  {field}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {field === "password" ? "Password changed" : formatValue(oldValue)}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {field === "password" ? "Password changed" : formatValue(newValue)}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    );
-  };
-
   return (
+    <div className="">
+      <Button
+        variant="ghost"
+        onClick={() => router.back()}
+        className="text-blue-500 font-bold hover:text-blue-700 flex items-center"
 
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
-            <button
-              onClick={() => router.back()}
-              className="text-blue-500 hover:text-blue-700 flex items-center"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5 mr-2"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Back
-            </button>
+      >
+        <ArrowLeftIcon className="w-5 h-5 mr-2" />
+        Back to History
+      </Button>
+
+      <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
+        <div className="flex items-center gap-4 mb-6">
+          {renderActionIcon()}
+          <h1 className="text-2xl font-bold">{activityLog.action}</h1>
+          <span className="text-sm text-gray-500 ml-auto">
+            {formatDateTime(activityLog.performed_at)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div className="space-y-2">
+            <h3 className="text-sm font-medium text-gray-500">User Information</h3>
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <p className="font-medium">Name : {activityLog.user_name}</p>
+              <p className="text-gray-600">User's Email : {activityLog.user_email}</p>
+              <p className=" text-gray-600">Role : {activityLog.role_name}</p>
+            </div>
           </div>
-          <div className="p-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-6">Activity Log Details</h1>
-            <div className="space-y-6">
-              <div>
-                <label className="text-sm font-medium text-gray-500">User Name</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.user_name}</p>
+
+          <div className="space-y-2">
+            <h3 className="text-sm font-medium text-gray-500">Technical Details</h3>
+            <div className="p-4 bg-gray-50 rounded-lg space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="font-medium">Modified:</span>
+                <span className="text-gray-600">{activityLog.entity_type}</span>
               </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">User Email</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.user_email}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Role</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.role_name}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Action</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.action}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Entity</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.entity_type}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Performed At</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.performed_at}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Changes</label>
-                <div className="mt-2 overflow-x-auto">
-                  {renderChangesTable(activityLog)}
-                </div>
+              <div className="flex items-center gap-2">
+                <span className="font-medium">IP Address:</span>
+                <span className="font-mono text-gray-600">{activityLog.changes.ip_address}</span>
+                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(activityLog.changes.ip_address || '')}>
+                  <CopyIcon className="w-4 h-4" />
+                </Button>
               </div>
             </div>
           </div>
         </div>
-     
+
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold">Action Details</h2> 
+          
+          {renderActionDetails() ?? <div>No action details available</div>}
+        </div>
+
+        <div className="mt-6 border-t pt-6">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowRawData(!showRawData)}
+          >
+            {showRawData ? "Hide Raw Data" : "Show Raw Data"}
+          </Button>
+          {showRawData && (
+            <pre className="mt-4 p-4 bg-gray-50 rounded-lg overflow-x-auto text-sm">
+              {JSON.stringify(activityLog, null, 2)}
+            </pre>
+          )}
+        </div>
+      </div>
+    </div>
   );
+}
+
+
+function renderGenericDetails() {
+  throw new Error("Function not implemented.");
 }

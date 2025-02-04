@@ -4,6 +4,8 @@ import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
 import type { TableColumn as Column, User } from "@/types/types";
 import { Badge } from "./ui/badge";
+import Link from "next/link";
+import { EyeIcon } from "lucide-react";
 
 export const columns: Column<Role>[] = [
   {
@@ -103,286 +105,193 @@ export const columnsUser: Column<User>[] = [
   { header: "ACTIONS", key: "actions", sortable: false },
 ];
 
+
+
+
 export const columnsHistory: Column<ActivityLog>[] = [
   {
     header: "USER NAME",
     key: "user_name",
-    render: (log: ActivityLog) => (
-      <span className="font-medium text-gray-900">{log.user_name}</span>
-    ),
+    render: (log) => <span className="font-medium text-gray-900">{log.user_name}</span>,
+    sortable: true,
+  },
+  {
+    header: "USER EMAIL",
+    key: "user_email",
+    render: (log) => <span className="text-gray-600">{log.user_email}</span>,
     sortable: true,
   },
   {
     header: "ROLE",
     key: "role_name",
-    render: (log: ActivityLog) => (
-      <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
-        {log.role_name}
-      </span>
-    ),
+    render: (log) => <span className="text-gray-600">{log.role_name}</span>,
     sortable: true,
   },
   {
     header: "ACTION",
     key: "action",
-    render: (log: ActivityLog) => (
-      <Badge
-      className={
-        log.action === "Created"
-          ? "bg-green-100 text-green-800"
-          : log.action === "Updated"
-          ? "bg-blue-100 text-blue-800"
-          : "bg-red-100 text-red-800"
-      }
-    >
-      {log.action}
-    </Badge>    ),
+    render: (log) => {
+      let badgeColor = "bg-blue-100 text-blue-800";
+      if (log.action === "Deleted") badgeColor = "bg-red-100 text-red-800";
+      if (log.action === "Updated") badgeColor = "bg-yellow-100 text-yellow-800";
+      
+      return (
+        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${badgeColor}`}>
+          {log.action}
+        </span>
+      );
+    },
     sortable: true,
   },
   {
-    header: "Modified",
+    header: "Modified ",
     key: "entity_type",
-    render: (log: ActivityLog) => (
-      <span className="text-gray-600">{log.entity_type}</span>
-    ),
+    render: (log) => <span className="text-gray-600">{log.entity_type}</span>,
     sortable: true,
   },
-
-  // {
-  //   header: "CHANGES",
-  //   key: "changes",
-  //   render: (log: ActivityLog) => {
-  //     const { old, new: newData } = log.changes;
-
-  //     // Helper function to format and compare values
-  //     const formatValue = (value: any) => {
-  //       // Handle different types of values
-  //       if (value === null || value === undefined) return 'N/A';
-  //       if (typeof value === 'object') return JSON.stringify(value);
-  //       return String(value);
-  //     };
-
-  //     // If no changes or null data, show a generic message
-  //     if (!old && !newData) {
-  //       return (
-  //         <span className="text-gray-600">
-  //           {log.action} {log.entity} by {log.user_email}
-  //         </span>
-  //       );
-  //     }
-
-  //     // Handle special cases like creation or deletion
-  //     if (!old) {
-  //       return (
-  //         <div className="text-gray-600 space-y-2">
-  //           <p className="text-sm font-medium">
-  //             <strong>{log.user_email} has <span className="text-green-500">created</span> new {log.entity} </strong> 
-  //           </p>
-  //           {/* <ul className="space-y-1">
-  //             {Object.entries(newData || {}).map(([key, value]) => (
-  //               <li key={key} className="text-sm">
-  //                 <span className="font-medium">{key}</span>:{" "}
-  //                 <span className="text-green-500">"{formatValue(value)}"</span>
-  //               </li>
-  //             ))}
-  //           </ul> */}
-  //         </div>
-  //       );
-  //     }
-
-  //     // Handle deletion
-  //     if (!newData) {
-  //       return (
-  //         <div className="text-gray-600 space-y-2">
-  //           <p className="text-sm font-medium">
-  //             <strong>{log.user_email} <span className="text-red-500 ">deleted</span>  {log.entity} </strong>
-  //           </p>
-  //           {/* <ul className="space-y-1">
-  //             {Object.entries(old).map(([key, value]) => (
-  //               <li key={key} className="text-sm">
-  //                 <span className="font-medium">{key}</span>:{" "}
-  //                 <span className="text-red-500 line-through">"{formatValue(value)}"</span>
-  //               </li>
-  //             ))}
-  //           </ul> */}
-  //         </div>
-  //       );
-  //     }
-
-  //     // Compare old and new data, highlighting changes
-  //     const changedFields = Object.keys(newData)
-  //       .filter(key => {
-  //         // Exclude timestamp fields that are constantly changing
-  //         const excludedFields = ['updated_at', 'created_at'];
-  //         if (excludedFields.includes(key)) return false;
-    
-
-  //         // Compare values, handling nested objects and arrays
-  //         const oldValue = old[key as keyof typeof old];
-  //         const newValue = newData[key as keyof typeof newData];
-          
-  //         // Deep comparison
-  //         return JSON.stringify(oldValue) !== JSON.stringify(newValue);
-  //       });
-
-  //     // If no significant changes found
-  //     if (changedFields.length === 0) {
-  //       return (
-  //         <span className="text-gray-600">
-  //           No significant changes in {log.entity}
-  //         </span>
-  //       );
-  //     }
-
-  //     return (
-  //       <div className="text-gray-600 space-y-2">
-  //         <p className="text-sm font-medium">
-  //           Changes made by <strong>{log.user_email}</strong>:
-  //         </p>
-  //         <ul className="space-y-1">
-  //           {changedFields.map((field, index) => {
-  //             const oldValue = old[field as keyof typeof old];
-  //             const newValue = newData[field as keyof typeof newData];
-
-  //             return (
-  //               <li key={index} className="text-sm">
-  //                 <span className="font-medium">{field}</span>:{" "}
-  //                 <span>
-  //                   From <span className="text-red-500 line-through">"{formatValue(oldValue)}"</span> → To{" "}
-  //                   <span className="text-green-500">"{formatValue(newValue)}"</span>
-  //                 </span>
-  //               </li>
-  //             );
-  //           })}
-  //         </ul>
-  //       </div>
-  //     );
-  //   },
-  //   sortable: false,
-  // },
   {
     header: "CHANGES",
     key: "changes",
-    render: (log: ActivityLog) => {
-      const { old, new: newData } = log.changes;
-  
-      // Helper function to format and compare values
-      const formatValue = (value: any) => {
-        // Handle different types of values
-        if (value === null || value === undefined) return 'N/A';
-        if (typeof value === 'object') return JSON.stringify(value);
-        return String(value);
-      };
-  
-      // If no changes or null data, show a generic message
-      if (!old && !newData) {
+    render: (log) => {
+      if (["Login_successful", "Logout"].includes(log.action)) {
         return (
-          <span className="text-gray-600">
-            {log.action} {log.entity_type} by {log.user_email}
-          </span>
-        );
-      }
-  
-      // Handle special cases like creation or deletion
-      if (!old) {
-        return (
-          <div className="text-gray-600 space-y-2">
-            <p className="text-sm font-medium">
-              <strong>{log.user_email} has <span className="text-green-500">created</span> new {log.entity_type} </strong> 
-            </p>
+          <div className="space-y-1">
+            <div className="text-sm">
+              <span className="font-medium">IP:</span> {log.changes.ip_address}
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">Agent:</span> {log.changes.user_agent}
+            </div>
+            {log.changes.reason && (
+              <div className="text-sm">
+                <span className="font-medium">Reason:</span> {log.changes.reason}
+              </div>
+            )}
           </div>
         );
       }
-  
-      // Handle deletion
-      if (!newData) {
+      if (log.action === "Login_failed"){
         return (
-          <div className="text-gray-600 space-y-2">
-            <p className="text-sm font-medium">
-              <strong>{log.user_email} </strong>
-                deleted<strong>  {log.entity_type} </strong>
-            </p>
+          <div className="space-y-1">
+            <div className="text-sm">
+              <span className="font-medium">IP:</span> {log.changes.ip_address}
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">Agent:</span> {log.changes.user_agent}
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">Reason:</span> 
+              Invalid credentials
+              {/* {log.changes.reason} */}
+            </div>
+            
           </div>
-        );
+        )
       }
-  
-      const changedFields = Object.keys(newData)
-        .filter(key => {
-          // Exclude timestamp fields that are constantly changing
-          const excludedFields = ['updated_at', 'created_at'];
-          if (excludedFields.includes(key)) return false;
-  
-          const oldValue = old[key as keyof typeof old];
-          const newValue = newData[key as keyof typeof newData];
-  
-          return JSON.stringify(oldValue) !== JSON.stringify(newValue);
-        });
-  
-      
-      if (changedFields.length === 0) {
+      if(log.action === "Password_reset_requested"){
         return (
-          <span className="text-gray-600">
-            No significant changes in {log.entity_type}
-          </span>
-        );
+          <div className="space-y-1">
+            <div className="text-sm">
+            <span className="font-medium">Reset email:</span>{log.user_email}
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">IP:</span> {log.changes.ip_address}
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">Agent:</span> {log.changes.user_agent}
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">Reason:</span> 
+              Invalid credentials
+              {/* {log.changes.reason} */}
+            </div>
+            
+          </div>
+        )
+
       }
-  
-      return (
-        <div className="text-gray-600 space-y-2">
-          <p className="text-sm font-medium">
-          <strong>{log.user_email} </strong> has updated  <strong> {log.entity_type} </strong> 
-          </p>
-          {/* <ul className="space-y-1">
-            {changedFields.map((field, index) => {
-              const oldValue = old[field as keyof typeof old];
-              const newValue = newData[field as keyof typeof newData];
-  
-              // Handle password field specifically
-              if (field === 'password') {
+
+      if (log.action === "Updated") {
+        return (
+          <div className="space-y-1">
+            {log.changes.modified_fields?.map((field) => {
+              if (field === "password") {
                 return (
-                  <li key={index} className="text-sm">
-                    <span className="font-medium">{field}</span>:{" "}
-                    <span className="text-gray-500">Password changed</span>
-                  </li>
+                  <div key={field} className="text-sm">
+                    <span className="font-medium">Password:</span> 
+                    <span className="text-green-600 ml-2">
+                      password changed
+                    </span>
+                  </div>
                 );
               }
+              
   
               return (
-                <li key={index} className="text-sm">
-                  <span className="font-medium">{field}</span>:{" "}
-                  <span>
-                    From <span className="text-red-500 line-through">"{formatValue(oldValue)}"</span> → To{" "}
-                    <span className="text-green-500">"{formatValue(newValue)}"</span>
+                <div key={field} className="text-sm">
+                  <span className="font-medium">{field}:</span>{" "}
+                  <span className="line-through text-red-600">
+                    {log.changes.old?.[field]}
+                  </span> →{" "}
+                  <span className="text-green-600">
+                    {log.changes.new?.[field]}
                   </span>
-                </li>
+                </div>
               );
             })}
-          </ul> */}
-        </div>
-      );
+          </div>
+        );
+      }
+      if (log.action === "Created") {
+        return (
+          <div className="text-sm">
+            Added a new {log.entity_type.toLowerCase()}:{" "}
+            <span className="font-medium">{log.changes.new?.name}</span>
+          </div>
+        );
+      }
+
+      if (log.action === "Deleted") {
+        return (
+          <div className="text-sm">
+            Removed {log.entity_type.toLowerCase()}:{" "}
+            <span className="font-medium">{log.changes.old?.name}</span>
+          </div>
+        );
+      }
+
+      return null;
     },
-    sortable: false,
   },
   {
-    header: "DATE",
+    header: "DATE/TIME",
     key: "performed_at",
-    render: (log: ActivityLog) => (
-      <span className="text-gray-600">
-        {new Date(log.performed_at).toLocaleString()}
-      </span>
+    render: (log) => (
+      <div className="text-sm text-gray-600">
+        {new Date(log.performed_at).toLocaleDateString()}{" "}
+        {new Date(log.performed_at).toLocaleTimeString()}
+      </div>
     ),
     sortable: true,
   },
-  {
+    {
     header: "ACTIONS",
     key: "actions",
-    // render: (log: ActivityLog) => (
-    //   <button className="text-blue-500 hover:text-blue-700">View Details</button>
+    render: (log: ActivityLog) => (
+
+      <button className="flex flex-col items-center text-blue-500 hover:text-blue-700">
+      <Link href={`/dashboard/History/${log.id}`} className="flex flex-col items-center">
+        <EyeIcon className="w-5 h-5 mb-1" />
+        View Details
+      </Link>
+    </button>
+    
       
-    // ),
+    ),
     sortable: false,
   },
 ];
+
 export const columnsTemplate: Column<Template>[] = [
   {
     header: "NAME",

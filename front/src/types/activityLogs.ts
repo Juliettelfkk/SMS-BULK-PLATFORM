@@ -1,13 +1,10 @@
-
-interface Changes {
-  old: {
-    [key: string]: string | number;
-  };
-  new: {
-    [key: string]: string | number;
-  };
-  modified_fields: string[];
-
+interface BaseChanges {
+  ip_address?: string;
+  user_agent?: string;
+  reason?: string | null;
+  old?: Record<string, any>;
+  new?: Record<string, any> | null;
+  modified_fields?: string[];
 }
 
 export interface ActivityLog {
@@ -17,10 +14,8 @@ export interface ActivityLog {
   role_name: string;
   action: string;
   entity_type: string;
-  changes: Changes ;
+  changes: BaseChanges;
   performed_at: string;
-
-  
 }
 export interface ActivityLogResponse {
   data: ActivityLog[]; // Array of activity logs
