@@ -274,8 +274,8 @@ trait QueryFilterTrait
             $query->where(function ($query) use ($searchTerm) {
                 // Search in basic fields
                 $query->whereRaw('LOWER(action) LIKE ?', [$searchTerm])
-                    ->orWhereRaw('LOWER(entity) LIKE ?', [$searchTerm])
-                    
+                    ->orWhereRaw('LOWER(entity_type) LIKE ?', [$searchTerm])
+
 
                     // Search in related user
                     ->orWhereHas('user', function ($query) use ($searchTerm) {

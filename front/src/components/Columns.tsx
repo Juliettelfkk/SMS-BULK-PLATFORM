@@ -3,6 +3,7 @@ import { ActivityLog } from "@/types/activityLogs";
 import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
 import type { TableColumn as Column, User } from "@/types/types";
+import { Badge } from "./ui/badge";
 
 export const columns: Column<Role>[] = [
   {
@@ -125,15 +126,24 @@ export const columnsHistory: Column<ActivityLog>[] = [
     header: "ACTION",
     key: "action",
     render: (log: ActivityLog) => (
-      <span className="text-gray-600 capitalize">{log.action}</span>
-    ),
+      <Badge
+      className={
+        log.action === "Created"
+          ? "bg-green-100 text-green-800"
+          : log.action === "Updated"
+          ? "bg-blue-100 text-blue-800"
+          : "bg-red-100 text-red-800"
+      }
+    >
+      {log.action}
+    </Badge>    ),
     sortable: true,
   },
   {
-    header: "ENTITY",
-    key: "entity",
+    header: "Modified",
+    key: "entity_type",
     render: (log: ActivityLog) => (
-      <span className="text-gray-600">{log.entity}</span>
+      <span className="text-gray-600">{log.entity_type}</span>
     ),
     sortable: true,
   },
@@ -268,7 +278,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
       if (!old && !newData) {
         return (
           <span className="text-gray-600">
-            {log.action} {log.entity} by {log.user_email}
+            {log.action} {log.entity_type} by {log.user_email}
           </span>
         );
       }
@@ -278,7 +288,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
         return (
           <div className="text-gray-600 space-y-2">
             <p className="text-sm font-medium">
-              <strong>{log.user_email} has <span className="text-green-500">created</span> new {log.entity} </strong> 
+              <strong>{log.user_email} has <span className="text-green-500">created</span> new {log.entity_type} </strong> 
             </p>
           </div>
         );
@@ -290,7 +300,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
           <div className="text-gray-600 space-y-2">
             <p className="text-sm font-medium">
               <strong>{log.user_email} </strong>
-                deleted<strong>  {log.entity} </strong>
+                deleted<strong>  {log.entity_type} </strong>
             </p>
           </div>
         );
@@ -312,7 +322,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
       if (changedFields.length === 0) {
         return (
           <span className="text-gray-600">
-            No significant changes in {log.entity}
+            No significant changes in {log.entity_type}
           </span>
         );
       }
@@ -320,7 +330,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
       return (
         <div className="text-gray-600 space-y-2">
           <p className="text-sm font-medium">
-          <strong>{log.user_email} </strong> has updated  <strong> {log.entity} </strong> 
+          <strong>{log.user_email} </strong> has updated  <strong> {log.entity_type} </strong> 
           </p>
           {/* <ul className="space-y-1">
             {changedFields.map((field, index) => {

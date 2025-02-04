@@ -69,7 +69,7 @@ export default function HistoryLog() {
     if (!oldData && !newData) {
       return (
         <span className="text-gray-600">
-          {log.action} {log.entity} by {log.user_email}
+          {log.action} {log.entity_type} by {log.user_email}
         </span>
       );
     }
@@ -80,7 +80,7 @@ export default function HistoryLog() {
         <div className="text-gray-600 space-y-2">
           <p className="text-sm font-medium">
             <strong>{log.user_email}</strong> has{" "}
-            <span className="text-green-500">created</span> the {log.entity}.
+            <span className="text-green-500">created</span> the {log.entity_type}.
          
           </p>
         </div>
@@ -93,7 +93,7 @@ export default function HistoryLog() {
         <div className="text-gray-600 space-y-2">
           <p className="text-sm font-medium">
             <strong>{log.user_email}</strong> has{" "}
-            <span className="text-red-500">deleted</span> the {log.entity}.
+            <span className="text-red-500">deleted</span> the {log.entity_type}.
           </p>
         </div>
       );
@@ -115,7 +115,7 @@ export default function HistoryLog() {
     if (changedFields.length === 0) {
       return (
         <span className="text-gray-600">
-          No significant changes in {log.entity}.
+          No significant changes in {log.entity_type}.
         </span>
       );
     }
@@ -161,8 +161,7 @@ export default function HistoryLog() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
         <div className="bg-white shadow-lg rounded-lg overflow-hidden">
           <div className="p-6 border-b border-gray-200">
             <button
@@ -205,7 +204,7 @@ export default function HistoryLog() {
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-500">Entity</label>
-                <p className="mt-1 text-lg text-gray-900">{activityLog.entity}</p>
+                <p className="mt-1 text-lg text-gray-900">{activityLog.entity_type}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-500">Performed At</label>
@@ -220,7 +219,6 @@ export default function HistoryLog() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
+     
   );
 }

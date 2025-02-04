@@ -1,25 +1,13 @@
-// src/types/activityLogs.ts
 
-// xport const formatChanges = (changes: {
-//   old: Record<string, any>;
-//   new: Record<string, any>;
-// }): string => {
-//   if (!changes.old || !changes.new) {
-//     return 'No changes detected.';
-//   }
-
-//   const formattedChanges = [];
-//   for (const key in changes.old) {
-//     const oldValue = changes.old[key];
-//     const newValue = changes.new[key] ?? 'N/A';
-//     formattedChanges.push(`${key}: from '${oldValue}' to '${newValue}'`);
-//   }
-
-//   return formattedChanges.join(', ');
-// };
 interface Changes {
-  old: Record<string, any> | null;
-  new:  Record<string, any> | null;
+  old: {
+    [key: string]: string | number;
+  };
+  new: {
+    [key: string]: string | number;
+  };
+  modified_fields: string[];
+
 }
 
 export interface ActivityLog {
@@ -28,7 +16,7 @@ export interface ActivityLog {
   user_email: string;
   role_name: string;
   action: string;
-  entity: string;
+  entity_type: string;
   changes: Changes ;
   performed_at: string;
 
@@ -44,7 +32,7 @@ export interface ActivityLogResponse {
   };
 }
 export const getActivityMessage = (log: ActivityLog): string => {
-  const entityName = log.entity.split('\\').pop(); // Extract the entity name (e.g., "Post")
+  const entityName = log.entity_type.split('\\').pop(); // Extract the entity name (e.g., "Post")
   const userName = log.user_name;
   const userEmail = log.user_email;
   switch(log.action) {

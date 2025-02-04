@@ -11,7 +11,7 @@ class AuthActivityLogger
     {
         $data = [
             'action' => $successful ? 'login_successful' : 'login_failed',
-            'entity' => 'App\Models\User',
+            'entity_type' => 'App\Models\User',
             'performed_at' => Carbon::now(),
             'changes' => [
                 'ip_address' => request()->ip(),
@@ -34,7 +34,7 @@ class AuthActivityLogger
     {
         $data = [
             'action' => $action,
-            'entity' => 'App\Models\User',
+            'entity_type' => 'App\Models\User',
             'performed_at' => Carbon::now(),
             'changes' => [
                 'ip_address' => request()->ip(),
@@ -55,7 +55,7 @@ class AuthActivityLogger
     {
         $data = [
             'action' => $action,
-            'entity' => 'App\Models\User',
+            'entity_type' => 'App\Models\User',
             'performed_at' => Carbon::now(),
             'changes' => array_merge([
                 'ip_address' => request()->ip(),

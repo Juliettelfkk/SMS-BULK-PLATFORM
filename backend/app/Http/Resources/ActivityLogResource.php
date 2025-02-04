@@ -17,7 +17,7 @@ class ActivityLogResource extends JsonResource {
             'user_email' => $this->user ? $this->user->email : null,
             'role_name' => $this->role ? $this->role->name : null,
             'action' => $this->action,
-            'entity' => class_basename($this->entity),
+            'entity_type' => class_basename($this->entity_type),
             'changes' => $this->changes,
             'performed_at' => $this->performed_at->toDateTimeString(),
         ];

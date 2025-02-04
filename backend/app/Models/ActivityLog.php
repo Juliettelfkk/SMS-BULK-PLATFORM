@@ -13,7 +13,7 @@ class ActivityLog extends Model
         'action',
         'user_id',
         'role_id',
-        'entity',
+        'entity_type',
         'entity_id',
         'changes',
         'performed_at',

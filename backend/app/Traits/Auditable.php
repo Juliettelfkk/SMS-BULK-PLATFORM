@@ -56,7 +56,7 @@ trait Auditable
             'action' => $action,
             'user_id' => $user->id,
             'role_id' => $user->role_id,
-            'entity' => get_class($model),
+            'entity_type' => get_class($model),
             'entity_id' => $model->id,
             'performed_at' => now(),
             'changes' => $changes,
@@ -65,6 +65,6 @@ trait Auditable
 
     public function activities()
     {
-        return $this->morphMany(ActivityLog::class, 'entity');
+        return $this->morphMany(ActivityLog::class, 'entity_type');
     }
 }

@@ -38,6 +38,7 @@ export async function getActivityLogs ( currentPage : number , searchTerm : stri
 export async function getActivityLog(id: number): Promise<ActivityLog> {
   try {
     const response = await api.get(`/api/activity-logs/${id}`);
+    console.log('Fetched Activity Log:', response.data.data);
     return response.data.data;
   }catch (error: any) {
     console.log('Error fetching activity log:', error);
