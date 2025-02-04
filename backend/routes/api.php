@@ -42,12 +42,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Manage activities routes
     Route::middleware('permission:manage_users')->group(function () {
-        Route::apiResource('activity-logs', ActivityLogController::class);
+        // Route::apiResource('activity-logs', ActivityLogController::class);
     });
 
     // Templates management routes
     Route::middleware('permission:manage_users')->group(function () {
-        // Route::apiResource('templates', TemplateController::class);
+        Route::apiResource('templates', TemplateController::class);
 
 
     });
@@ -64,8 +64,8 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::get('templates/variables/standard', [TemplateController::class, 'getStandardVariables']);
-Route::apiResource('templates', TemplateController::class);
 
+Route::apiResource('activity-logs', ActivityLogController::class);
 
 
 

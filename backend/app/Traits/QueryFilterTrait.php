@@ -1,5 +1,7 @@
 <?php
+
 namespace App\Traits;
+
 use Illuminate\Database\Eloquent\Builder;
 
 trait QueryFilterTrait
@@ -11,6 +13,7 @@ trait QueryFilterTrait
      * @param array $filters
      * @return Builder
      */
+    // general filtering
     protected function applyFilters(Builder $query, array $filters): Builder
     {
         foreach ($filters as $filter) {
@@ -52,31 +55,31 @@ trait QueryFilterTrait
             case '=':
                 $query->has('users', '=', $value);
                 break;
-            
+
             case 'greater_than':
             case '>':
                 $query->has('users', '>', $value);
                 break;
-                
+
             case 'greater_than_or_equal':
             case '>=':
                 $query->has('users', '>=', $value);
                 break;
-                
+
             case 'less_than':
             case '<':
                 $query->has('users', '<', $value);
                 break;
-                
+
             case 'less_than_or_equal':
             case '<=':
                 $query->has('users', '<=', $value);
                 break;
-                
+
             case 'between':
                 if (isset($filter['endValue'])) {
                     $query->has('users', '>=', $value)
-                          ->has('users', '<=', $filter['endValue']);
+                        ->has('users', '<=', $filter['endValue']);
                 }
                 break;
         }
@@ -96,118 +99,215 @@ trait QueryFilterTrait
         $value = $filter['value'];
 
         switch ($operator) {
-            // Range operators
+                // Range operators
             case 'between':
                 if (isset($filter['endValue'])) {
                     $query->whereBetween($column, [$value, $filter['endValue']]);
                 }
                 break;
-                
+
             case 'not_between':
                 if (isset($filter['endValue'])) {
                     $query->whereNotBetween($column, [$value, $filter['endValue']]);
                 }
                 break;
 
-            // Comparison operators    
+                // Comparison operators
             case 'equals':
             case '=':
                 $query->where($column, '=', $value);
                 break;
-                
+
             case 'not_equals':
             case '!=':
                 $query->where($column, '!=', $value);
                 break;
-                
+
             case 'greater_than':
             case '>':
                 $query->where($column, '>', $value);
                 break;
-                
+
             case 'greater_than_or_equal':
             case '>=':
                 $query->where($column, '>=', $value);
                 break;
-                
+
             case 'less_than':
             case '<':
                 $query->where($column, '<', $value);
                 break;
-                
+
             case 'less_than_or_equal':
             case '<=':
                 $query->where($column, '<=', $value);
                 break;
 
-            // Text operators
+                // Text operators
             case 'contains':
                 $query->whereRaw("LOWER({$column}::text) LIKE ?", ['%' . strtolower($value) . '%']);
                 break;
-                
+
             case 'not_contains':
                 $query->whereRaw("LOWER({$column}::text) NOT LIKE ?", ['%' . strtolower($value) . '%']);
                 break;
-                
+
             case 'starts_with':
                 $query->whereRaw("LOWER({$column}::text) LIKE ?", [strtolower($value) . '%']);
                 break;
-                
+
             case 'ends_with':
                 $query->whereRaw("LOWER({$column}::text) LIKE ?", ['%' . strtolower($value)]);
                 break;
 
-            // Null operators
+                // Null operators
             case 'is_null':
                 $query->whereNull($column);
                 break;
-                
+
             case 'is_not_null':
                 $query->whereNotNull($column);
                 break;
 
-            // List operators    
+                // List operators
             case 'in':
                 if (is_array($value)) {
                     $query->whereIn($column, $value);
                 }
                 break;
-                
+
             case 'not_in':
                 if (is_array($value)) {
                     $query->whereNotIn($column, $value);
                 }
                 break;
 
-            // Date operators    
+                // Date operators
             case 'date_equals':
                 $query->whereDate($column, '=', $value);
                 break;
-                
+
             case 'date_before':
                 $query->whereDate($column, '<', $value);
                 break;
-                
+
             case 'date_after':
                 $query->whereDate($column, '>', $value);
                 break;
-                
+
             case 'date_between':
                 if (isset($filter['endValue'])) {
                     $query->whereBetween($column, [$value, $filter['endValue']]);
                 }
                 break;
 
-            // JSON operators
+                // JSON operators
             case 'json_contains':
                 $query->whereJsonContains($column, $value);
                 break;
-                
+
             case 'json_length':
                 $query->whereJsonLength($column, '=', $value);
                 break;
         }
     }
+    /**
+     * Apply search specifically for templates.
+     *
+     * @param Builder $query
+     * @param string|null $search
+     * @return Builder
+     */
+
+    protected function applyTemplateSearch(Builder $query, ?string $search): Builder
+    {
+        if ($search) {
+            $query->where(function ($query) use ($search) {
+                $query->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('content', 'like', '%' . $search . '%')
+                    ->orWhere('type', 'like', '%' . $search . '%')
+                    ->orWhere('language', 'like', '%' . $search . '%')
+                    ->orWhere('character_count', 'like', '%' . $search . '%')
+                    ->orWhere('variables', 'like', '%' . $search . '%')
+                    ->orWhere('created_at', 'like', '%' . $search . '%')
+                    ->orWhereHas('user', function ($query) use ($search) {
+                        $query->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%');
+                    });;
+            });
+        }
+        return $query;
+    }
+
+    // protected function applyActivityLogSearch(Builder $query, ?string $search): Builder
+    // {
+    //     if ($search) {
+    //         $searchTerm = '%' . strtolower($search) . '%';
+
+    //         $query->where(function (Builder $query) use ($searchTerm) {
+    //             // Search through user relationships
+    //             $query->whereHas('user', function ($q) use ($searchTerm) {
+    //                 $q->whereRaw('LOWER(name) LIKE ?', [$searchTerm])
+    //                   ->orWhereRaw('LOWER(email) LIKE ?', [$searchTerm]);
+    //             })
+    //             // Search through role relationship
+    //             ->orWhereHas('role', function ($q) use ($searchTerm) {
+    //                 $q->whereRaw('LOWER(name) LIKE ?', [$searchTerm]);
+    //             })
+    //             // Search direct columns
+    //             ->orWhereRaw('LOWER(action) LIKE ?', [$searchTerm])
+    //             ->orWhereRaw('LOWER(entity) LIKE ?', [$searchTerm])
+    //             // JSON search
+    //             ->orWhere(function ($query) use ($searchTerm) {
+    //                 $query->whereRaw("LOWER(changes->>'old') LIKE ?", [$searchTerm])
+    //                       ->orWhereRaw("LOWER(changes->>'new') LIKE ?", [$searchTerm]);
+    //             });
+    //         });
+    //     }
+    //     return $query;
+    // }
+    protected function applyActivityLogSearch(Builder $query, ?string $search): Builder
+    {
+        if ($search) {
+            $searchTerm = '%' . strtolower($search) . '%';
+
+            $query->where(function ($query) use ($searchTerm) {
+                // Search in basic fields
+                $query->whereRaw('LOWER(action) LIKE ?', [$searchTerm])
+                    ->orWhereRaw('LOWER(entity) LIKE ?', [$searchTerm])
+                    
+
+                    // Search in related user
+                    ->orWhereHas('user', function ($query) use ($searchTerm) {
+                        $query->whereRaw('LOWER(name) LIKE ?', [$searchTerm])
+                            ->orWhereRaw('LOWER(email) LIKE ?', [$searchTerm]);
+                    })
+
+                    // Search in related role
+                    ->orWhereHas('role', function ($query) use ($searchTerm) {
+                        $query->whereRaw('LOWER(name) LIKE ?', [$searchTerm]);
+                    })
+
+                    // Search in changes JSON
+                    ->orWhere(function ($query) use ($searchTerm) {
+                        // Search in old values
+                        $query->whereRaw("LOWER(CAST(changes->'old' AS TEXT)) LIKE ?", [$searchTerm])
+                            // Search in new values
+                            ->orWhereRaw("LOWER(CAST(changes->'new' AS TEXT)) LIKE ?", [$searchTerm])
+                            // Search in modified_fields array
+                            ->orWhereRaw("LOWER(CAST(changes->'modified_fields' AS TEXT)) LIKE ?", [$searchTerm]);
+                    })
+
+                    // Search in formatted datetime
+                    ->orWhereRaw("TO_CHAR(performed_at, 'YYYY-MM-DD HH24:MI:SS') LIKE ?", [$searchTerm]);
+            });
+        }
+
+        return $query;
+    }
+
+
+
 
     /**
      * Apply filter for relationship columns
@@ -316,6 +416,8 @@ trait QueryFilterTrait
     protected function applySearchOrFilters(Builder $query, ?string $searchTerm, array $filters): Builder
     {
         if ($searchTerm) {
+            // Example for a different model (like users or roles)
+
             $searchTerm = strtolower($searchTerm);
             $query->where(function ($query) use ($searchTerm) {
                 $query->whereRaw("LOWER(users.name::text) LIKE ?", ['%' . $searchTerm . '%'])
@@ -340,49 +442,49 @@ trait QueryFilterTrait
      * @return Builder
      */
     protected function applyRoleSearchOrFilters(Builder $query, ?string $searchTerm, array $filters): Builder
-{
-   // Start with a clean query
-   $baseQuery = clone $query;
+    {
+        // Start with a clean query
+        $baseQuery = clone $query;
 
-   // Apply text search if provided
-   if ($searchTerm) {
-       $searchTerm = strtolower($searchTerm);
-       $query->where(function ($query) use ($searchTerm) {
-           $query->whereRaw("LOWER(roles.name::text) LIKE ?", ['%' . $searchTerm . '%'])
-               ->orWhereRaw("LOWER(roles.description::text) LIKE ?", ['%' . $searchTerm . '%'])
-               ->orWhereHas('permissions', function ($query) use ($searchTerm) {
-                   $query->whereRaw("LOWER(permissions.name::text) LIKE ?", ['%' . $searchTerm . '%']);
-               });
-       });
-   }
+        // Apply text search if provided
+        if ($searchTerm) {
+            $searchTerm = strtolower($searchTerm);
+            $query->where(function ($query) use ($searchTerm) {
+                $query->whereRaw("LOWER(roles.name::text) LIKE ?", ['%' . $searchTerm . '%'])
+                    ->orWhereRaw("LOWER(roles.description::text) LIKE ?", ['%' . $searchTerm . '%'])
+                    ->orWhereHas('permissions', function ($query) use ($searchTerm) {
+                        $query->whereRaw("LOWER(permissions.name::text) LIKE ?", ['%' . $searchTerm . '%']);
+                    });
+            });
+        }
 
-   // Apply additional filters
-   if (!empty($filters)) {
-       foreach ($filters as $filter) {
-           if ($filter['column'] === 'users_count') {
-               // Convert 'contains' to 'equals' for users_count
-               if ($filter['operator'] === 'contains') {
-                   $filter['operator'] = 'equals';
-               }
-               $this->applyUsersCountFilter($query, $filter);
-           } else if ($filter['column'] === 'permissions') {
-               // Handle permissions search
-               $value = strtolower($filter['value']);
-               $query->whereHas('permissions', function ($query) use ($value) {
-                   $query->whereRaw("LOWER(permissions.name::text) LIKE ?", ['%' . $value . '%'])
-                         ->orWhereRaw("LOWER(permissions.description::text) LIKE ?", ['%' . $value . '%']);
-               });
-           } else {
-               // Other filters
-               if (str_contains($filter['column'], '.')) {
-                   $this->applyRelationshipFilter($query, $filter);
-               } else {
-                   $this->applyDirectFilter($query, $filter);
-               }
-           }
-       }
-   }
+        // Apply additional filters
+        if (!empty($filters)) {
+            foreach ($filters as $filter) {
+                if ($filter['column'] === 'users_count') {
+                    // Convert 'contains' to 'equals' for users_count
+                    if ($filter['operator'] === 'contains') {
+                        $filter['operator'] = 'equals';
+                    }
+                    $this->applyUsersCountFilter($query, $filter);
+                } else if ($filter['column'] === 'permissions') {
+                    // Handle permissions search
+                    $value = strtolower($filter['value']);
+                    $query->whereHas('permissions', function ($query) use ($value) {
+                        $query->whereRaw("LOWER(permissions.name::text) LIKE ?", ['%' . $value . '%'])
+                            ->orWhereRaw("LOWER(permissions.description::text) LIKE ?", ['%' . $value . '%']);
+                    });
+                } else {
+                    // Other filters
+                    if (str_contains($filter['column'], '.')) {
+                        $this->applyRelationshipFilter($query, $filter);
+                    } else {
+                        $this->applyDirectFilter($query, $filter);
+                    }
+                }
+            }
+        }
 
-   return $query;
-}
+        return $query;
+    }
 }

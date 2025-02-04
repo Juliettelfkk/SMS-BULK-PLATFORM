@@ -20,35 +20,12 @@ import {
 import { useLogout } from "@/hooks/useLogout";
 import { useTranslations } from 'next-intl';
 
-// const menuItems = [
-//   {
-//     title: "main",
-//     items: [
-//       { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-//       { icon: PlusCircle, label: "Campagne", href: "/dashboard/campagne" },
-//       { icon: Contact2, label: "Contact", href: "/dashboard/contact" },
-//       { icon: FileText, label: "Template", href: "/dashboard/template" },
-//       { icon: Key, label: "Keywords", href: "/dashboard/keywords" },
-//       { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
-//     ],
-//   },
-//   {
-//     title: "Management",
-//     items: [
-//       { icon: Users, label: "Users", href: "/dashboard/users" },
-//       { icon: Shield, label: "Roles", href: "/dashboard/roles" },
-//       {icon : HistoryIcon, label : "History ", href : "/dashboard/History"},
-//       { icon: Settings, label: "Settings", href: "/dashboard/settings" }
-//     ],
-//   },
-// ];
-
 const menuItems = [
   {
     title: "main",
     items: [
-      { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" }, // Match "Dashboard" key
-      { icon: PlusCircle, label: "Campagne", href: "/dashboard/campagne" }, // Match "Campagne" key
+      { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+      { icon: PlusCircle, label: "Campagne", href: "/dashboard/campagne" },
       { icon: Contact2, label: "Contact", href: "/dashboard/contact" },
       { icon: FileText, label: "Template", href: "/dashboard/template" },
       { icon: Key, label: "Keywords", href: "/dashboard/keywords" },
@@ -60,13 +37,13 @@ const menuItems = [
     items: [
       { icon: Users, label: "Users", href: "/dashboard/users" },
       { icon: Shield, label: "Roles", href: "/dashboard/roles" },
-      { icon: HistoryIcon, label: "history", href: "/dashboard/History" }, // Fixed: lowercase and no space
+      { icon: HistoryIcon, label: "history", href: "/dashboard/History" },
       { icon: Settings, label: "Settings", href: "/dashboard/settings" }
     ],
   },
 ];
 
-export default function Menu({ collapsed  , isRTL}: { collapsed: boolean  , isRTL : boolean}  ) {
+export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: boolean }) {
   const t = useTranslations("Menu");
   const router = useRouter();
   const pathname = usePathname();
@@ -78,10 +55,11 @@ export default function Menu({ collapsed  , isRTL}: { collapsed: boolean  , isRT
   const handleLogout = useLogout(); 
 
   return (
-    <div className="sidebar flex-col  ">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Logo section */}
       <div className="flex-none p-4">
-        <div className="flex items-center justify-center  lg:justify-start gap-3">
+      <Link href="/">
+        <div className="flex items-center justify-center lg:justify-start gap-3">
           <div className="bg-white rounded-full p-2 shadow-md">
             <Image
               src="/images/Logo.png"
@@ -91,16 +69,21 @@ export default function Menu({ collapsed  , isRTL}: { collapsed: boolean  , isRT
               className="w-8 h-8"
             />
           </div>
+         
           {!collapsed && (
             <span className="hidden lg:block text-white text-xl font-bold">
               BULK SMS Djezzy
             </span>
           )}
+         
         </div>
+        </Link>
+       
       </div>
 
+
       {/* Menu Items */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-grow overflow-y-auto no-scrollbar">
         <div className="px-2 py-6">
           {menuItems.map((section, sectionIndex) => (
             <div key={sectionIndex} className="mb-6">

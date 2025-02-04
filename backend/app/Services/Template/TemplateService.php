@@ -2,31 +2,25 @@
 
 namespace App\Services\Template;
 use App\Models\Template;
+use App\Traits\QueryFilterTrait;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 
-
 class TemplateService
 {
+    use QueryFilterTrait;
 
-
-    // Get all templates with optional search and pagination
-    public function getAllTemplates($perPage, $search = null)
+    public function getAllTemplates($perPage, $search = null, $filters = [])
     {
         $query = Template::query();
-
-        if ($search) {
-            $query->where('name', 'like', '%' . $search . '%')
-                ->orWhere('content', 'like', '%' . $search . '%')
-                ->orWhere('type', 'like', '%' . $search . '%')
-                ->orWhere('language', 'like', '%' . $search . '%')
-                ->orWhere('character_count', 'like', '%' . $search . '%')
-                ->orWhere('variables', 'like', '%' . $search . '%');
-        }
+        $this->applyTemplateSearch($query, $search);
+        // Apply filters using QueryFilterTrait
+        $this->applyFilters($query, $filters);
 
         return $query->paginate($perPage);
     }
+
 
     // Store a new template
     public function storeTemplate($validatedData)

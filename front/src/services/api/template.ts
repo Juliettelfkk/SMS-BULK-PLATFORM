@@ -32,8 +32,9 @@ export const templateApi = {
         params: {
           page: currentPage,
           search: searchTerm,
-          filters,
           per_page: 10,
+          filters : filters
+
         },
       });
       return response.data;

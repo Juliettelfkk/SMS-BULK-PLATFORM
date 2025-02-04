@@ -1,8 +1,8 @@
-// DashboardLayout.tsx
 "use client";
 import Menu from "@/components/Menu";
 import Navbar from "@/components/Navbar";
-import { useState } from "react";
+import Loader from "@/components/ui/Loader";
+import { useEffect, useState } from "react";
 
 export default function DashboardLayout({
   children,
@@ -11,10 +11,18 @@ export default function DashboardLayout({
 }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isRTL, setIsRTL] = useState(false);
+  const [loading, setLoading] = useState<boolean>(true);
+
 
   const handleLanguageChange = (rtl: boolean) => {
     setIsRTL(rtl);
   };
+  useEffect(() => {
+    setTimeout(() => setLoading(false), 1000);
+  }, []);
+  if (loading) {
+    return <Loader />;
+  }
 
   return (
     <div className="h-screen  bg-gray-50" dir={isRTL ? "rtl" : "ltr"}>
@@ -38,12 +46,14 @@ export default function DashboardLayout({
             ${isSidebarCollapsed ? "md:w-[80px] lg:w-[80px] xl:w-[80px]" : ""}
           `}
         >
-          <Menu collapsed={isSidebarCollapsed} isRTL={isRTL} />
+          <Menu collapsed={isSidebarCollapsed} isRTL={isRTL} 
+          
+          />
         </aside>
 
         {/* Main Content */}
         <main
-          className={`flex-1 transition-all duration-300 min-h-screen bg-red-50/30
+          className={`flex-1 transition-all duration-300 min-h-screen
             w-full pl-0
             ${isRTL ? 'sm:pr-[180px]' : 'sm:pl-[180px]'}
             ${isRTL ? 'md:pr-[200px]' : 'md:pl-[200px]'}
@@ -66,9 +76,8 @@ export default function DashboardLayout({
             onLanguageChange={handleLanguageChange}
           />
         <div className="p-4 sm:p-6  h-[calc(100vh-80px)] ">
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
         {children}
-            </div>
+         
           </div>
         </main>
       </div>

@@ -7,6 +7,7 @@ import DeleteModal from "@/components/forms/DeleteModal";
 import Pagination from "@/components/Pagination";
 import TableSearch from "@/components/TableSearch";
 import TemplateForm from "@/components/template/TemplateForm";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 import DropDownMenu from "@/components/ui/DropDownMenu";
 import { useToast } from "@/hooks/use-toast";
 import { templateApi } from "@/services/api/template";
@@ -66,7 +67,7 @@ export default function Template() {
 
   useEffect(() => {
     fetchTemplates();
-  }, [currentPage, searchTerm]);
+  }, [currentPage, searchTerm , filters]);
 
   const openModal = useCallback(() => {
     setEditingTemplate(null);
@@ -155,12 +156,13 @@ export default function Template() {
   };
 
   return (
-    <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
+    <div className="">
+      <Breadcrumb pageName="Templates" />
+        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
       {/* Top  */}
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
         {/* Title and Total Elements left side */}
         <div className="flex flex-col">
-          <h1 className="hidden md:block text-lg font-semibold">Template</h1>
           <span className="hidden md:block text-default-400 text-small">
             Total records : {totalElements}
           </span>
@@ -251,5 +253,8 @@ export default function Template() {
       )}
       </div>
     </div>
+      
+    </div>
+  
   );
 }

@@ -71,7 +71,7 @@ export default function DashboardPage() {
   
 
   return (
-    <div className=" p-4 flex-1 rounded-md m-3 mt-0">
+    <div className=" bg-white rounded-xl shadow-sm p-4 sm:p-6">
       {/* Top */}
       <div className="flex items-center justify-between pb-2">
         <h1 className="hidden md:block text-lg font-semibold">{t("title")}</h1>

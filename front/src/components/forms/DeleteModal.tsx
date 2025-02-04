@@ -15,7 +15,7 @@ interface DeleteModalProps {
 
 export default function DeleteModal({ isOpen, onClose, onConfirm , description }: DeleteModalProps) {
   return (
-    <Dialog  aria-describedby="" open={isOpen} onOpenChange={onClose}>
+    <Dialog   aria-describedby="" open={isOpen} onOpenChange={onClose}>
       <DialogContent id="dialog content">
         <DialogHeader id="dialog header">
           <DialogTitle>Confirm Deletion</DialogTitle>
@@ -24,10 +24,10 @@ export default function DeleteModal({ isOpen, onClose, onConfirm , description }
         {description && <div>{description}</div>}
        
         <DialogFooter id="dialog footer">
-          <Button variant="secondary" onClick={onClose}>
+          <Button className="bg-black text-white" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button className="bg-red-700 text-white  hover:bg-red-500" onClick={onConfirm}>
             Delete
           </Button>
         </DialogFooter>

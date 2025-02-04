@@ -11,6 +11,7 @@ import DeleteModal from "@/components/forms/DeleteModal";
 import { useRouter } from "next/navigation";
 import ExportButton from "@/components/ExportButton";
 import Filtration, { FilterCondition } from "@/components/Filtration";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 export default function History() {
   const router = useRouter();
@@ -102,11 +103,13 @@ export default function History() {
   // };
 
   return (
-    <div className=" p-4 flex-1 rounded-md m-3 mt-0">
+    <div className="">
+    <Breadcrumb pageName="History" />
+      <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
         <div className="flex flex-col">
           {/* Title and Total Elements */}
-          <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
+          <h1 className="hidden md:block text-lg font-semibold">Activity Logs</h1>
           <span className="hidden md:block text-default-400 text-small">
             Total {totalElements} records
           </span>
@@ -165,5 +168,8 @@ export default function History() {
         description="Are you sure you want to delete this log?"
       /> */}
     </div>
+        </div>
+
+
   );
 }

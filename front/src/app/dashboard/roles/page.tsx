@@ -14,6 +14,7 @@ import DropDownMenu from "@/components/ui/DropDownMenu";
 import { CirclePlus, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import Filtration, { FilterCondition } from "@/components/Filtration";
 import ExportButton from "@/components/ExportButton";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 export default function Role() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -147,8 +148,10 @@ export default function Role() {
     }
   };
 
-  return (
-    <div className=" p-4 flex-1 rounded-md m-3 mt-0">
+  return (   
+    <div className="roles">
+    <Breadcrumb pageName="Role" />
+      <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
         <div className="flex flex-col">
           <h1 className="hidden md:block text-lg font-semibold">Roles</h1>
@@ -233,6 +236,7 @@ export default function Role() {
         onConfirm={confirmDelete}
         description="Are you sure you want to delete this Role"
       />
+    </div>
     </div>
   );
 }

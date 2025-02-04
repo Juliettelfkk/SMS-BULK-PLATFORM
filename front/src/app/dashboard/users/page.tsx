@@ -12,6 +12,7 @@ import DeleteModal from "@/components/forms/DeleteModal";
 import { PlusIcon } from "lucide-react";
 import { FilterCondition, Filtration } from "@/components/Filtration";
 import ExportButton from "@/components/ExportButton";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 export default function Users() {
   const [isOpen, setIsOpen] = useState(false);
@@ -56,11 +57,11 @@ export default function Users() {
       setRoles(response.roles);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);
-    } catch (error) {
+    } catch (error : any) {
       toast({
         open: true,
         title: "Error",
-        description: "Failed to fetch users",
+        description: error.message || "Failed to fetch users",
         variant: "destructive",
       });
       setUsers([]);
@@ -159,7 +160,11 @@ export default function Users() {
   };
 
   return (
-    <div className="bg-white p-4 flex-1 rounded-md m-3 mt-0">
+    <div className="">
+    <Breadcrumb pageName="Users" />
+      <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
+             
+
       {/* Top */}
       <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
         {/* Title and Total Elements */}
@@ -250,5 +255,7 @@ export default function Users() {
         description="Are you sure you want to delete this user?"
       />
     </div>
+    </div>
+  
   );
 }

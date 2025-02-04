@@ -14,6 +14,8 @@ import {
   Avatar,
 } from "@nextui-org/react";
 import { useLogout } from "@/hooks/useLogout";
+import DropdownUser from "./header/DropdownUser";
+import DarkModeSwitcher from "./ui/DarkMode";
 
 export default function Navbar({
   onToggleSidebar,
@@ -112,51 +114,14 @@ export default function Navbar({
               className="flex items-center space-x-4"
               style={{ direction: "ltr" }}
             >
-              {" "}
-              {/* <button className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full">
-                <span className="sr-only">View notifications</span>
-                <svg
-                  className="h-6 w-6"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                  />
-                </svg>
-              </button> */}
+             
+            
+     
               <LanguageSelector
                 variant="navbar"
                 onLanguageChange={onLanguageChange}
               />
-              <Dropdown>
-                <DropdownTrigger>
-                  <Image
-                    alt="Profile"
-                    width={25}
-                    height={25}
-                    className="transition-transform"
-                    src="/images/user.png"
-                  />
-                </DropdownTrigger>
-                <DropdownMenu>
-                  <DropdownItem key="profile">Profile</DropdownItem>
-                  <DropdownItem key="settings">Settings</DropdownItem>
-                  <DropdownItem
-                    onPress={handleLogout}
-                    className="text-red-500"
-                    color="danger"
-                    key="logout"
-                  >
-                    Logout
-                  </DropdownItem>
-                </DropdownMenu>
-              </Dropdown>
+           <DropdownUser />
             </div>
           </div>
         </div>

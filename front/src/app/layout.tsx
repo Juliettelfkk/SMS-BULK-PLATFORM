@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import "./globals.css";
+
 import localFont from "next/font/local";
+
+import "@/app/css/style.css";
+import "@/app/css/satoshi.css";
 
 import { Toaster } from "@/components/ui/toaster";
 import { ToastProvider } from "@/components/ui/toast";

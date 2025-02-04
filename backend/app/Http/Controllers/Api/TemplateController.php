@@ -24,8 +24,9 @@ class TemplateController extends Controller
     {
         $perPage = $request->input('per_page', 10);
         $search = $request->input('search');
+        $filters = $request->input('filters', []);
 
-        $templates = $this->templateService->getAllTemplates($perPage, $search);
+        $templates = $this->templateService->getAllTemplates($perPage, $search , $filters);
 
         //return response()->json($templates); we use TemplateResource instead
         return TemplateResource::collection($templates)->additional([
