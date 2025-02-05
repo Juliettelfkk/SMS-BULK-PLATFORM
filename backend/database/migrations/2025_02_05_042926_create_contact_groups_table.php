@@ -13,10 +13,12 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::table('activity_logs', function (Blueprint $table) {
-            Schema::table('activity_logs', function (Blueprint $table) {
-                $table->renameColumn('entity', 'entity_type');
-            });
+        Schema::create('contact_groups', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->text('description')->nullable();
+            $table->foreignId('created_by')->constrained('users');
+            $table->timestamps();
         });
     }
 
@@ -27,8 +29,6 @@ return new class extends Migration
      */
     public function down()
     {
-        Schema::table('activity_logs', function (Blueprint $table) {
-            $table->renameColumn('entity_type', 'entity');
-        });
+        Schema::dropIfExists('contact_groups');
     }
 };

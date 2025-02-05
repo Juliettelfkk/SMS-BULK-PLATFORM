@@ -9,6 +9,7 @@ use App\Models\Template;
 use App\Services\Template\TemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Exports\BaseExport;
 use Illuminate\Validation\ValidationException;
 
 class TemplateController extends Controller
@@ -25,6 +26,13 @@ class TemplateController extends Controller
         $perPage = $request->input('per_page', 10);
         $search = $request->input('search');
         $filters = $request->input('filters', []);
+        $format = $request->input('format', null); // Get format (csv or xlsx)
+
+        // If a format is requested, export the data
+        if ($format && in_array($format, ['csv', 'xlsx'])) {
+            // Call the export method from BaseExport
+            return (new BaseExport())->export(Template::class, $format);
+        }
 
         $templates = $this->templateService->getAllTemplates($perPage, $search , $filters);
 

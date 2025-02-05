@@ -10,7 +10,7 @@ const ExportService = {
     try {
       const response = await api.get(`/api/${value}`, {
         params: {
-          type: format,
+          format: format,
         },
         responseType: "blob", // We expect a blob response for file downloads
       });

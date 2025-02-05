@@ -1,4 +1,5 @@
 import React from 'react';
+import { Template } from './templateType';
 
 // Role Interface
 
@@ -11,6 +12,33 @@ export interface Role {
   users_count: number;
 }
 
+interface Contact {
+  id?: number;
+  full_name?: string;
+  email?: string;
+  phone_number?: string;
+  address?: string;
+  groups?: ContactGroup[];
+  blacklisted?: boolean;
+}
+
+export interface ContactGroup {
+  id: number;
+  name: string;
+  description?: string;
+  contacts_count?: number;
+  contacts?: Contact[];
+}
+
+export interface Blacklist {
+  id: number;
+  contact_id: number;
+  campagne_id?: number;
+  reason: string;
+  block_all_campaigns: boolean;
+  contact?: Contact;
+  created_at?: string;
+}
 // // String array approach (limited)
 // $permissions = ['read_users', 'create_posts'];
 
@@ -36,6 +64,20 @@ export interface Permission {
   roles?: Role[]; // Many-to-many relationship with roles
 }
 
+export interface Campagne {
+  id?: number;
+  name: string;
+  description?: string;
+  template_id?: number;
+  template?: Template;
+  status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
+  scheduled_at?: string;
+  contacts?: number[];
+  contact_groups?: number[];
+  created_by?: number;
+  created_at?: string;
+  updated_at?: string;
+}
 export interface User {
   id?: number; // Optional as it might be generated on creation
   name: string;
@@ -79,3 +121,4 @@ export interface Stats {
     count: number;
   }>;
 }
+

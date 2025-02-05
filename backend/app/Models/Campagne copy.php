@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Models;
+
+use App\Traits\Auditable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Contact extends Model
+{
+    use HasFactory, Auditable;
+
+    protected $fillable = [
+        'full_name',
+        'email',
+        'phone_number',
+        'address'
+    ];
+
+    public function groups()
+    {
+        return $this->belongsToMany(ContactGroup::class, 'contact_group_members', 'contact_id', 'group_id');
+    }
+
+    public function campagnes()
+    {
+        return $this->belongsToMany(Campagne::class, 'campagne_contacts')
+            ->withPivot('status', 'sent_at')
+            ->withTimestamps();
+    }
+
+    public function blacklists()
+    {
+        return $this->hasMany(Blacklist::class);
+    }
+
+    public function isBlacklisted($campagneId = null)
+    {
+        return $this->blacklists()
+            ->where(function ($query) use ($campagneId) {
+                $query->where('block_all_campaigns', true)
+                    ->orWhere('campagne_id', $campagneId);
+            })
+            ->exists();
+    }
+}

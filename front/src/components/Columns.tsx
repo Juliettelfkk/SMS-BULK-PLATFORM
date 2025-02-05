@@ -2,10 +2,10 @@
 import { ActivityLog } from "@/types/activityLogs";
 import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
-import type { TableColumn as Column, User } from "@/types/types";
+import type { Campagne, TableColumn as Column, Contact, TableColumn, User } from "@/types/types";
 import { Badge } from "./ui/badge";
 import Link from "next/link";
-import { EyeIcon } from "lucide-react";
+import { EyeIcon, Shield, ShieldAlert } from "lucide-react";
 
 export const columns: Column<Role>[] = [
   {
@@ -104,9 +104,141 @@ export const columnsUser: Column<User>[] = [
   },
   { header: "ACTIONS", key: "actions", sortable: false },
 ];
+export const columnsContact: TableColumn<Contact>[] = [
+  {
+    header: "NAME",
+    key: "full_name",
+    render: (contact: Contact) => (
+      <span className="font-medium text-gray-900">{contact.full_name || "N/A"}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "EMAIL",
+    key: "email",
+    render: (contact: Contact) => (
+      <span className="text-gray-600">{contact.email || "N/A"}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "PHONE",
+    key: "phone_number",
+    render: (contact: Contact) => (
+      <span className="text-gray-600">{contact.phone_number}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "ADDRESS",
+    key: "address",
+    render: (contact: Contact) => (
+      <span className="text-gray-600">{contact.address || "N/A"}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "GROUPS",
+    key: "groups",
+    render: (contact: Contact) => (
+      <div className="flex flex-wrap gap-1">
+        {contact.groups && contact.groups.length > 0 ? (
+          contact.groups.map((group) => (
+            <Badge
+              key={group.id}
+              variant="secondary"
+              className="text-xs"
+            >
+              {group.name}
+            </Badge>
+          ))
+        ) : (
+          <span className="text-gray-400 text-sm">No groups</span>
+        )}
+      </div>
+    ),
+    sortable: false,
+  },
+  {
+    header: "STATUS",
+    key: "blacklisted",
+    render: (contact: Contact) => (
+      <div className="flex items-center">
+        {contact.blacklisted ? (
+          <div className="flex items-center text-red-600">
+            <ShieldAlert className="w-4 h-4 mr-1" />
+            <span className="text-sm">Blacklisted</span>
+          </div>
+        ) : (
+          <div className="flex items-center text-green-600">
+            <Shield className="w-4 h-4 mr-1" />
+            <span className="text-sm">Active</span>
+          </div>
+        )}
+      </div>
+    ),
+    sortable: true,
+  },
+  { header: "ACTIONS", key: "actions", sortable: false },
+];
 
+export const columnsCampagne: Column<Campagne>[] = [
+  {
+    header: "NAME",
+    key: "name",
+    render: (campagne: Campagne) => (
+      <span className="font-medium text-gray-900">{campagne.name}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "DESCRIPTION",
+    key: "description",
+    render: (campagne: Campagne) => (
+      <span className="text-gray-600">{campagne.description || "No description"}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "TEMPLATE",
+    key: "template.name",
+    render: (campagne: Campagne) => (
+      <span className="text-gray-600">{campagne.template?.name || "No template"}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "STATUS",
+    key: "status",
+    render: (campagne: Campagne) => {
+      const statusColors = {
+        draft: "bg-gray-100 text-gray-800",
+        scheduled: "bg-blue-100 text-blue-800",
+        running: "bg-yellow-100 text-yellow-800",
+        completed: "bg-green-100 text-green-800",
+        failed: "bg-red-100 text-red-800",
+      };
 
-
+      return (
+        <span className={`px-2.5 py-1 rounded-full text-sm font-medium ${statusColors[campagne.status]}`}>
+          {campagne.status.charAt(0).toUpperCase() + campagne.status.slice(1)}
+        </span>
+      );
+    },
+    sortable: true,
+  },
+  {
+    header: "SCHEDULED",
+    key: "scheduled_at",
+    render: (campagne: Campagne) => (
+      <span className="text-gray-600">
+        {campagne.scheduled_at ? new Date(campagne.scheduled_at).toLocaleString() : "Not scheduled"}
+      </span>
+    ),
+    sortable: true,
+  },
+  { header: "ACTIONS", key: "actions", sortable: false },
+];
 
 export const columnsHistory: Column<ActivityLog>[] = [
   {

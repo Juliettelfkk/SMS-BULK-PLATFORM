@@ -335,7 +335,9 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                             {keyword}
                           </span>
                           <button
+                            type="button" // Explicitly prevents the button from submitting the form
                             onClick={(e) => {
+                              e.preventDefault();
                               e.stopPropagation();
                               removeKeyword(index);
                             }}
