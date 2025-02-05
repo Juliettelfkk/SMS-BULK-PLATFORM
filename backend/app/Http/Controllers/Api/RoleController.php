@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\Permission;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use App\Exports\BaseExport;
 use App\Traits\QueryFilterTrait;
 
 class RoleController extends Controller
@@ -34,6 +35,13 @@ class RoleController extends Controller
         // Apply search and filters using the trait
         $searchTerm = $request->filled('search') ? $request->input('search') : null;
         $filters = $request->input('filters', []);
+        $format = $request->input('format', null); // Get format (csv or xlsx)
+
+        // If a format is requested, export the data
+        if ($format && in_array($format, ['csv', 'xlsx'])) {
+            // Call the export method from BaseExport
+            return (new BaseExport())->export(Role::class, $format);
+        }
         
         // Convert filters array to expected format if needed
         $formattedFilters = is_array($filters) ? array_values($filters) : [];

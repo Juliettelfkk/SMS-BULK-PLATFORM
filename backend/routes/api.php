@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\ContactController;
+use App\Http\Controllers\Api\ContactGroupController;
+use App\Http\Controllers\Api\CampagneController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\TemplateController;
@@ -24,6 +27,35 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/users', [UserController::class, 'index']);
 
 
+    // Contact Groups
+    Route::apiResource('contact-groups', ContactGroupController::class);
+    Route::post('contact-groups/{group}/contacts/add', [ContactGroupController::class, 'addContacts']);
+    Route::post('contact-groups/{group}/contacts/remove', [ContactGroupController::class, 'removeContacts']);
+    Route::middleware('permission:manage_contacts')->group(function () {
+    });
+
+    // Blacklist
+    Route::apiResource('blacklists', BlacklistController::class)->only(['index', 'store']);
+    Route::delete('blacklists/{contact}', [BlacklistController::class, 'remove']);
+    Route::middleware('permission:manage_contacts')->group(function () {
+    });
+
+    // Contacts
+    Route::apiResource('contacts', ContactController::class);
+    Route::post('contacts/import', [ContactController::class, 'import']);
+    Route::middleware('permission:manage_contacts')->group(function () {
+    });
+
+
+
+
+
+
+
+    Route::apiResource('campagnes', CampagneController::class);
+    Route::post('campagnes/{campagne}/contacts', [CampagneController::class, 'attachContacts']);
+    Route::delete('campagnes/{campagne}/contacts/{contact}', [CampagneController::class, 'detachContact']);
+    Route::post('campagnes/{campagne}/groups', [CampagneController::class, 'attachContactGroups']);
 
     Route::apiResource('templates', TemplateController::class);
 

@@ -52,7 +52,11 @@ const StandardVariablesButton = ({
   return (
     <div className="relative inline-block">
       <button
-  onClick={() => setIsOpen(!isOpen)}
+  onClick={(e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsOpen(!isOpen);
+  }}
   aria-label={isOpen ? "Close variables menu" : "Open variables menu"}
         className="ml-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-lg text-sm hover:bg-blue-200"
       >

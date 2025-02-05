@@ -1,0 +1,89 @@
+import { FilterCondition } from '@/components/Filtration';
+import api from './axiosConfig';
+
+interface Campagne {
+  id?: number;
+  name: string;
+  description?: string;
+  template_id?: number;
+  status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
+  scheduled_at?: string;
+  contacts?: number[];
+  contact_groups?: number[];
+  created_by?: number;
+}
+
+interface CampagneResponse {
+  data: Campagne[];
+  pagination: {
+    total: number;
+    per_page: number;
+    current_page: number;
+    last_page: number;
+  };
+}
+
+interface ApiError extends Error {
+  message: string;
+  status: number;
+  details?: any;
+}
+
+class CampagneService {
+  async getCampagnes(
+    currentPage: number,
+    searchTerm: string,
+    filters?: FilterCondition[]
+  ): Promise<CampagneResponse> {
+    try {
+      const response = await api.get('/api/campagnes', {
+        params: {
+          page: currentPage,
+          search: searchTerm,
+          per_page: 10,
+          filters: filters,
+        },
+      });
+      return response.data;
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
+
+  async createCampagne(campagneData: Campagne): Promise<Campagne> {
+    try {
+      const response = await api.post('/api/campagnes', campagneData);
+      return response.data;
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
+
+  async updateCampagne(id: number, campagneData: Campagne): Promise<Campagne> {
+    try {
+      const response = await api.put(`/api/campagnes/${id}`, campagneData);
+      return response.data;
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
+
+  async deleteCampagne(id: number): Promise<void> {
+    try {
+      await api.delete(`/api/campagnes/${id}`);
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
+
+  private handleError(error: any): ApiError {
+    return {
+      name: 'ApiError',
+      message: error.response?.data?.message || error.message,
+      status: error.response?.status || 500,
+      details: error.response?.data?.details || null,
+    };
+  }
+}
+
+export default new CampagneService();
