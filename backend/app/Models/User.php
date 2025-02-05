@@ -33,6 +33,10 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Role::class);
     }
+//     public function getRoleNameAttribute()
+// {
+//     return $this->role ? $this->role->name : 'No role assigned';
+// }
 
     public function setPasswordAttribute($value)
     {

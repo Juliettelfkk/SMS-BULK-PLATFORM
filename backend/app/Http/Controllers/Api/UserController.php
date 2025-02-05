@@ -49,6 +49,7 @@ class UserController extends Controller
                     'email' => $user->email,
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
+                    // 'role_name' => $user->role_name,
                     'role' => $user->role ? [
                         'id' => $user->role->id,
                         'name' => $user->role->name,
