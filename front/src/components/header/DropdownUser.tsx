@@ -12,14 +12,14 @@ const DropdownUser = () => {
     const handleLogout = useLogout();
 
   return (
-    <ClickOutside onClick={() => setDropdownOpen(false)} className="relative">
+    <ClickOutside onClick={() => setDropdownOpen(false)} className="relative ">
       <Link
         onClick={() => setDropdownOpen(!dropdownOpen)}
         className="flex items-center gap-4"
         href="#"
       >
         <span className="hidden text-right lg:block">
-          <span className="block text-sm font-medium text-black dark:text-white">
+          <span className="block text-sm font-medium  text-black dark:text-white">
           {user?.role?.name}
           </span>
           <span className="block text-xs">{user?.name}</span>
@@ -56,7 +56,7 @@ const DropdownUser = () => {
       {/* <!-- Dropdown Start --> */}
       {dropdownOpen && (
         <div
-          className={`absolute right-0 mt-4 flex w-48 flex-col rounded-sm border  border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark`}
+          className={`absolute z-10 right-0 mt-0 flex w-48  flex-col rounded-sm border  bg-white   dark:border-strokedark dark:bg-boxdark`}
         >
           <ul className="flex flex-col gap-5 border-b border-stroke px-6 py-7.5 dark:border-strokedark">
             <li>

@@ -4,10 +4,19 @@ import { ActivityLog } from "@/types/activityLogs";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { CopyIcon, ArrowLeftIcon, ShieldAlertIcon, UserIcon, KeyIcon, PencilIcon, TrashIcon } from "lucide-react";
+import {
+  CopyIcon,
+  ArrowLeftIcon,
+  ShieldAlertIcon,
+  UserIcon,
+  KeyIcon,
+  PencilIcon,
+  TrashIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getActivityLog } from "@/services/api/activity-logs";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
 
 export default function HistoryLog() {
   const { id } = useParams<{ id: string }>();
@@ -53,11 +62,36 @@ export default function HistoryLog() {
       case "Created":
         return <UserIcon className="w-6 h-6 text-green-600" />;
       case "Login_successful":
+      case "login_successful":
       case "Logout":
-        return <ShieldAlertIcon className="w-6 h-6 text-blue-600" />;
+      case "logout":
+        return <LockClosedIcon className="w-6 h-6 text-blue-600" />;
       case "Password_reset_requested":
+      case "password_reset_requested":
+      case "Password_reset_attempted":
+      case "password_reset_attempted":
+      case "Password_reset_successful":
+      case "password_reset_successful":
       case "Login_failed":
+      case "login_failed":
+        return <KeyIcon className="w-6 h-6 text-red-600" />;
+      case "Password_reset_completed":
+      case "password_reset_completed":
         return <KeyIcon className="w-6 h-6 text-purple-600" />;
+      case "Password_reset_completed":
+      case "password_reset_completed":
+        return <KeyIcon className="w-6 h-6 text-purple-600" />;
+      case "2FA_enabled":
+      case "2fa_enabled":
+        return <LockClosedIcon className="w-6 h-6 text-indigo-600" />;
+
+      // New user registration
+      case "Registered":
+      case "registered":
+        return <UserIcon className="w-6 h-6 text-green-600" />;
+
+      // Account verification event
+      case "Account_verified":
       default:
         return <ShieldAlertIcon className="w-6 h-6 text-gray-600" />;
     }
@@ -69,8 +103,19 @@ export default function HistoryLog() {
     switch (activityLog.action) {
       case "Login_successful":
       case "Logout":
+      case "login_successful":
+      case "logout":
         return renderLoginLogoutDetails();
       case "Password_reset_requested":
+      case "password_reset_requested":
+      case "Password_reset_attempted":
+      case "password_reset_attempted":
+      case "Password_reset_successful":
+      case "password_reset_successful":
+      case "Login_failed":
+      case "login_failed":
+      case "Password_reset_completed":
+      case "password_reset_completed":
         return renderPasswordResetDetails();
       case "Updated":
         return renderUpdateDetails();
@@ -80,8 +125,8 @@ export default function HistoryLog() {
         return renderDeletionDetails();
       default:
         return renderGenericDetails();
+      
     }
-    
   };
 
   const renderLoginLogoutDetails = () => (
@@ -89,7 +134,11 @@ export default function HistoryLog() {
       <div className="flex items-center gap-2">
         <span className="font-medium">IP Address:</span>
         <span className="font-mono">{activityLog?.changes.ip_address}</span>
-        <Button variant="ghost" size="sm" onClick={() => copyToClipboard(activityLog?.changes.ip_address || "")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => copyToClipboard(activityLog?.changes.ip_address || "")}
+        >
           <CopyIcon className="w-4 h-4" />
         </Button>
       </div>
@@ -100,7 +149,9 @@ export default function HistoryLog() {
       {activityLog?.changes.reason && (
         <div className="p-3 bg-orange-50 rounded-lg">
           <span className="font-medium">Security Note:</span>
-          <span className="ml-2 text-orange-700">{activityLog.changes.reason}</span>
+          <span className="ml-2 text-orange-700">
+            {activityLog.changes.reason}
+          </span>
         </div>
       )}
     </div>
@@ -118,7 +169,9 @@ export default function HistoryLog() {
       </div>
       <div className="p-3 bg-blue-50 rounded-lg">
         <span className="font-medium">Security Event:</span>
-        <span className="ml-2 text-blue-700">Password reset initiated via email</span>
+        <span className="ml-2 text-blue-700">
+          Password reset initiated via email
+        </span>
       </div>
     </div>
   );
@@ -137,7 +190,9 @@ export default function HistoryLog() {
             {modifiedFields.map((field) => (
               <div key={`old-${field}`} className="text-sm">
                 <span className="font-medium">{field}:</span>{" "}
-                <span className="text-red-600">{formatFieldValue(field, oldData?.[field])}</span>
+                <span className="text-red-600">
+                  {formatFieldValue(field, oldData?.[field])}
+                </span>
               </div>
             ))}
           </div>
@@ -146,7 +201,9 @@ export default function HistoryLog() {
             {modifiedFields.map((field) => (
               <div key={`new-${field}`} className="text-sm">
                 <span className="font-medium">{field}:</span>{" "}
-                <span className="text-green-600">{formatFieldValue(field, newData?.[field])}</span>
+                <span className="text-green-600">
+                  {formatFieldValue(field, newData?.[field])}
+                </span>
               </div>
             ))}
           </div>
@@ -182,7 +239,9 @@ export default function HistoryLog() {
         {Object.entries(activityLog?.changes.new || {}).map(([key, value]) => (
           <div key={key} className="text-sm">
             <span className="font-medium">{key}:</span>{" "}
-            <span className="text-green-600">{formatFieldValue(key, value)}</span>
+            <span className="text-green-600">
+              {formatFieldValue(key, value)}
+            </span>
           </div>
         ))}
       </div>
@@ -251,7 +310,6 @@ export default function HistoryLog() {
         variant="ghost"
         onClick={() => router.back()}
         className="text-blue-500 font-bold hover:text-blue-700 flex items-center"
-
       >
         <ArrowLeftIcon className="w-5 h-5 mr-2" />
         Back to History
@@ -268,16 +326,22 @@ export default function HistoryLog() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-gray-500">User Information</h3>
+            <h3 className="text-sm font-medium text-gray-500">
+              User Information
+            </h3>
             <div className="p-4 bg-gray-50 rounded-lg">
               <p className="font-medium">Name : {activityLog.user_name}</p>
-              <p className="text-gray-600">User's Email : {activityLog.user_email}</p>
+              <p className="text-gray-600">
+                User's Email : {activityLog.user_email}
+              </p>
               <p className=" text-gray-600">Role : {activityLog.role_name}</p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-gray-500">Technical Details</h3>
+            <h3 className="text-sm font-medium text-gray-500">
+              Technical Details
+            </h3>
             <div className="p-4 bg-gray-50 rounded-lg space-y-1">
               <div className="flex items-center gap-2">
                 <span className="font-medium">Modified:</span>
@@ -285,8 +349,16 @@ export default function HistoryLog() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-medium">IP Address:</span>
-                <span className="font-mono text-gray-600">{activityLog.changes.ip_address}</span>
-                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(activityLog.changes.ip_address || '')}>
+                <span className="font-mono text-gray-600">
+                  {activityLog.changes.ip_address}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    copyToClipboard(activityLog.changes.ip_address || "")
+                  }
+                >
                   <CopyIcon className="w-4 h-4" />
                 </Button>
               </div>
@@ -295,8 +367,8 @@ export default function HistoryLog() {
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Action Details</h2> 
-          
+          <h2 className="text-lg font-semibold">Action Details</h2>
+
           {renderActionDetails() ?? <div>No action details available</div>}
         </div>
 
@@ -318,7 +390,6 @@ export default function HistoryLog() {
     </div>
   );
 }
-
 
 function renderGenericDetails() {
   throw new Error("Function not implemented.");

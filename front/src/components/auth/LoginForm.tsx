@@ -36,12 +36,12 @@ export default function LoginForm() {
         });
     
         setError(errorMessage);
-        console.error("Network error:", err);        
+        console.log("Login failed:", err);      
       } else {
         const errorMessage = err.message || "An unexpected error occurred. Please try again.";
         setError(err.message);
         setError(errorMessage);
-        console.error("Login failed:", err);
+        console.log("Login failed:", err);
       }
     }
   };

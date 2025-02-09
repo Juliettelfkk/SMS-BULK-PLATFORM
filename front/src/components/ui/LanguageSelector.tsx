@@ -48,7 +48,7 @@ const LanguageSelector = ({ variant = "standalone", onLanguageChange }: Language
   if (variant === "navbar") {
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-none">
+        <DropdownMenuTrigger className="flex  items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-none">
           <div className="flex items-center space-x-2">
             <Globe className="h-4 w-4" />
             <span>{getCurrentLanguageLabel()}</span>
@@ -57,15 +57,17 @@ const LanguageSelector = ({ variant = "standalone", onLanguageChange }: Language
         </DropdownMenuTrigger>
         <DropdownMenuContent 
           align="start" 
-          className="w-48 origin-[var(--radix-dropdown-menu-content-transform-origin)]"
+          className="w-25  py-2 bg-white   origin-[var(--radix-dropdown-menu-content-transform-origin)]"
+          // className="appearance-none w-25 px-3 py-2 border-2 border-gray-300 rounded-md bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+
         >
           {languages.map((language) => (
             <DropdownMenuItem
               key={language.code}
               onClick={() => handleLanguageChange(language.code)}
               className={`${
-                selectedLanguage === language.code ? "bg-gray-100" : ""
-              } cursor-pointer`}
+                selectedLanguage === language.code ? " bg-gray-100" : ""
+              } cursor-pointer  ease-in-out hover:text-primary`}
             >
               {language.label}
             </DropdownMenuItem>
@@ -76,7 +78,7 @@ const LanguageSelector = ({ variant = "standalone", onLanguageChange }: Language
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50">
+    <div className=" fixed top-4 right-4 z-50">
       <div className="relative inline-block">
         <select
           onChange={(e) => handleLanguageChange(e.target.value)}

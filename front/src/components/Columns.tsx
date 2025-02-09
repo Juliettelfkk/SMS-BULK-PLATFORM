@@ -2,7 +2,13 @@
 import { ActivityLog } from "@/types/activityLogs";
 import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
-import type { Campagne, TableColumn as Column, Contact, TableColumn, User } from "@/types/types";
+import type {
+  Campagne,
+  TableColumn as Column,
+  Contact,
+  TableColumn,
+  User,
+} from "@/types/types";
 import { Badge } from "./ui/badge";
 import Link from "next/link";
 import { EyeIcon, Shield, ShieldAlert } from "lucide-react";
@@ -109,7 +115,9 @@ export const columnsContact: TableColumn<Contact>[] = [
     header: "NAME",
     key: "full_name",
     render: (contact: Contact) => (
-      <span className="font-medium text-gray-900">{contact.full_name || "N/A"}</span>
+      <span className="font-medium text-gray-900">
+        {contact.full_name || "N/A"}
+      </span>
     ),
     sortable: true,
   },
@@ -144,11 +152,7 @@ export const columnsContact: TableColumn<Contact>[] = [
       <div className="flex flex-wrap gap-1">
         {contact.groups && contact.groups.length > 0 ? (
           contact.groups.map((group) => (
-            <Badge
-              key={group.id}
-              variant="secondary"
-              className="text-xs"
-            >
+            <Badge key={group.id} variant="secondary" className="text-xs">
               {group.name}
             </Badge>
           ))
@@ -195,7 +199,9 @@ export const columnsCampagne: Column<Campagne>[] = [
     header: "DESCRIPTION",
     key: "description",
     render: (campagne: Campagne) => (
-      <span className="text-gray-600">{campagne.description || "No description"}</span>
+      <span className="text-gray-600">
+        {campagne.description || "No description"}
+      </span>
     ),
     sortable: true,
   },
@@ -203,7 +209,9 @@ export const columnsCampagne: Column<Campagne>[] = [
     header: "TEMPLATE",
     key: "template.name",
     render: (campagne: Campagne) => (
-      <span className="text-gray-600">{campagne.template?.name || "No template"}</span>
+      <span className="text-gray-600">
+        {campagne.template?.name || "No template"}
+      </span>
     ),
     sortable: true,
   },
@@ -220,7 +228,11 @@ export const columnsCampagne: Column<Campagne>[] = [
       };
 
       return (
-        <span className={`px-2.5 py-1 rounded-full text-sm font-medium ${statusColors[campagne.status]}`}>
+        <span
+          className={`px-2.5 py-1 rounded-full text-sm font-medium ${
+            statusColors[campagne.status]
+          }`}
+        >
           {campagne.status.charAt(0).toUpperCase() + campagne.status.slice(1)}
         </span>
       );
@@ -232,7 +244,9 @@ export const columnsCampagne: Column<Campagne>[] = [
     key: "scheduled_at",
     render: (campagne: Campagne) => (
       <span className="text-gray-600">
-        {campagne.scheduled_at ? new Date(campagne.scheduled_at).toLocaleString() : "Not scheduled"}
+        {campagne.scheduled_at
+          ? new Date(campagne.scheduled_at).toLocaleString()
+          : "Not scheduled"}
       </span>
     ),
     sortable: true,
@@ -244,7 +258,9 @@ export const columnsHistory: Column<ActivityLog>[] = [
   {
     header: "USER NAME",
     key: "user_name",
-    render: (log) => <span className="font-medium text-gray-900">{log.user_name}</span>,
+    render: (log) => (
+      <span className="font-medium text-gray-900">{log.user_name}</span>
+    ),
     sortable: true,
   },
   {
@@ -265,10 +281,13 @@ export const columnsHistory: Column<ActivityLog>[] = [
     render: (log) => {
       let badgeColor = "bg-blue-100 text-blue-800";
       if (log.action === "Deleted") badgeColor = "bg-red-100 text-red-800";
-      if (log.action === "Updated") badgeColor = "bg-yellow-100 text-yellow-800";
-      
+      if (log.action === "Updated")
+        badgeColor = "bg-yellow-100 text-yellow-800";
+
       return (
-        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${badgeColor}`}>
+        <span
+          className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${badgeColor}`}
+        >
           {log.action}
         </span>
       );
@@ -289,58 +308,99 @@ export const columnsHistory: Column<ActivityLog>[] = [
         return (
           <div className="space-y-1">
             <div className="text-sm">
+              {log.action === "Login_successful" ? (
+                <p className="font-medium text-green-600">
+                  {log.user_name} logged in successfully
+                </p>
+              ) : (
+                <p className="font-medium text-green-600">
+                  {log.user_name} logged out successfully
+                </p>
+              )}
+            </div>
+            {/* <div className="text-sm">
               <span className="font-medium">IP:</span> {log.changes.ip_address}
             </div>
             <div className="text-sm">
               <span className="font-medium">Agent:</span> {log.changes.user_agent}
-            </div>
-            {log.changes.reason && (
-              <div className="text-sm">
-                <span className="font-medium">Reason:</span> {log.changes.reason}
-              </div>
-            )}
+            </div> */}
           </div>
         );
       }
-      if (log.action === "Login_failed"){
+      if (log.action === "Login_failed") {
         return (
           <div className="space-y-1">
             <div className="text-sm">
+              {log.user_name} tried to log in but failed due to the following
+              reason:
+              <span className="font-medium text-red-600">
+                {log.changes.reason}
+              </span>
+            </div>
+            {/* <div className="text-sm">
               <span className="font-medium">IP:</span> {log.changes.ip_address}
             </div>
             <div className="text-sm">
               <span className="font-medium">Agent:</span> {log.changes.user_agent}
-            </div>
-            <div className="text-sm">
-              <span className="font-medium">Reason:</span> 
-              Invalid credentials
-              {/* {log.changes.reason} */}
-            </div>
-            
+            </div> */}
           </div>
-        )
+        );
       }
-      if(log.action === "Password_reset_requested"){
+      if (log.action === "Password_reset_requested") {
         return (
           <div className="space-y-1">
             <div className="text-sm">
-            <span className="font-medium">Reset email:</span>{log.user_email}
+              <p className="font-medium text-blue-600">
+                {log.user_name} requested a password reset
+              </p>
             </div>
             <div className="text-sm">
-              <span className="font-medium">IP:</span> {log.changes.ip_address}
+              <span className="font-medium">Reset email: </span>
+              {log.user_email}
             </div>
-            <div className="text-sm">
+            {/* <div className="text-sm">
               <span className="font-medium">Agent:</span> {log.changes.user_agent}
             </div>
             <div className="text-sm">
-              <span className="font-medium">Reason:</span> 
-              Invalid credentials
-              {/* {log.changes.reason} */}
-            </div>
-            
+              
+            </div> */}
           </div>
-        )
+        );
+      }
+      if (log.action === "Password_reset_successful")
+        return (
+          <p className="font-medium ">
+            password reset link has been sent
+          </p>
+        );
 
+      if (log.action === "Password_reset_attempted") {
+        return (
+          <div className="space-y-1">
+            <div className="text-sm">
+              <span>{log.user_email} 's </span>
+              <span className="font-medium ">
+              password has been successfully reset
+              </span>
+            </div>
+          </div>
+        );
+      }
+      if (log.action === "Password_reset_failed") {
+        return (
+          <div className="space-y-1">
+            <div className="text-sm">
+              <span>{log.user_name}</span>
+              <span className="font-medium text-">
+                {" "}
+                password reset attempt failed{" "}
+              </span>
+            </div>
+            <div className="text-sm">
+              <span className="font-medium">Reason:</span> {log.changes.reason}
+            </div>
+          </div>
+        );
       }
 
       if (log.action === "Updated") {
@@ -350,21 +410,21 @@ export const columnsHistory: Column<ActivityLog>[] = [
               if (field === "password") {
                 return (
                   <div key={field} className="text-sm">
-                    <span className="font-medium">Password:</span> 
+                    <span className="font-medium">Password:</span>
                     <span className="text-green-600 ml-2">
                       password changed
                     </span>
                   </div>
                 );
               }
-              
-  
+
               return (
                 <div key={field} className="text-sm">
                   <span className="font-medium">{field}:</span>{" "}
                   <span className="line-through text-red-600">
                     {log.changes.old?.[field]}
-                  </span> →{" "}
+                  </span>{" "}
+                  →{" "}
                   <span className="text-green-600">
                     {log.changes.new?.[field]}
                   </span>
@@ -406,19 +466,19 @@ export const columnsHistory: Column<ActivityLog>[] = [
     ),
     sortable: true,
   },
-    {
+  {
     header: "ACTIONS",
     key: "actions",
     render: (log: ActivityLog) => (
-
       <button className="flex flex-col items-center text-blue-500 hover:text-blue-700">
-      <Link href={`/dashboard/History/${log.id}`} className="flex flex-col items-center">
-        <EyeIcon className="w-5 h-5 mb-1" />
-        View Details
-      </Link>
-    </button>
-    
-      
+        <Link
+          href={`/dashboard/History/${log.id}`}
+          className="flex flex-col items-center"
+        >
+          <EyeIcon className="w-5 h-5 mb-1" />
+          View Details
+        </Link>
+      </button>
     ),
     sortable: false,
   },
@@ -504,4 +564,3 @@ export const columnsTemplate: Column<Template>[] = [
   },
   { header: "ACTIONS", key: "actions", sortable: false },
 ];
-

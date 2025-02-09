@@ -114,14 +114,11 @@ export default function Navbar({
               className="flex items-center space-x-4"
               style={{ direction: "ltr" }}
             >
-             
-            
-     
               <LanguageSelector
                 variant="navbar"
                 onLanguageChange={onLanguageChange}
               />
-           <DropdownUser />
+              <DropdownUser />
             </div>
           </div>
         </div>
