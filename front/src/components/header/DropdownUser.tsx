@@ -5,6 +5,7 @@ import ClickOutside from "../ui/ClickOutside";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@nextui-org/react";
 import { useLogout } from "@/hooks/useLogout";
+import { User, User2 } from "lucide-react";
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -25,17 +26,10 @@ const DropdownUser = () => {
           <span className="block text-xs">{user?.name}</span>
         </span>
 
-        <span className="h-12 w-12 rounded-full">
-        <Image
-          width={40}
-          height={40}
-
-          className="transition-transform hover:scale-105  object-cover"
-          src="/images/user.png"
-          alt="user"
-        />
-        </span>
-
+        
+        <User2 color="black" size={40} strokeWidth={2} />
+       
+ 
         <svg
           className="hidden fill-current sm:block"
           width="12"

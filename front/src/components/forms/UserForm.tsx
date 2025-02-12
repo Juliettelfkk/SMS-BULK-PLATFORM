@@ -56,6 +56,8 @@ export default function UserForm({
   });
 
   useEffect(() => {
+    console.log("roles" , roles);
+  
     if (user) {
       setFormData(prev => ({
         ...prev,
@@ -131,10 +133,10 @@ export default function UserForm({
 
   return (
     <Dialog open={true} onOpenChange={closeModal}>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
-        <div className="bg-white rounded-lg w-full max-w-md">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold mb-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div className="bg-white rounded-lg w-full max-w-md mx-4 p-6 shadow-xl max-h-[calc(100vh-4rem)] overflow-auto">
+    <div className="mb-6">
+    <h2 className="text-xl font-semibold text-gray-900">
               {user ? "Edit User" : "Create User"}
             </h2>
             
@@ -151,8 +153,8 @@ export default function UserForm({
 )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Name</Label>
+              <div >
+                <Label  htmlFor="name">Name</Label>
                 <Input
                   id="name"
                   name="name"
@@ -179,31 +181,33 @@ export default function UserForm({
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Select
-                  value={formData.role_id}
-                  onValueChange={handleRoleChange}
-                  required
-                  disabled={loading}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a role">
-                      {roles.find(role => role.id.toString() === formData.role_id)?.name}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    {roles.map(role => (
-                      <SelectItem 
-                        key={role.id} 
-                        value={role.id.toString()}
-                      >
-                        {role.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <div className="space-y-2 relative">
+  <Label htmlFor="role">Role</Label>
+  <Select
+    value={formData.role_id}
+    onValueChange={handleRoleChange}
+    required
+    disabled={loading}
+  >
+    <SelectTrigger className="w-full">
+      <SelectValue placeholder="Select a role">
+        {roles.find(role => role.id.toString() === formData.role_id)?.name}
+      </SelectValue>
+    </SelectTrigger>
+    <SelectContent className="bg-white text-black rounded-md border border-gray-700 z-50 max-h-60 overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-600">
+  {roles.map(role => (
+    <SelectItem
+      key={role.id}
+      value={role.id.toString()}
+      className="rounded-sm transition-colors duration-200 data-[highlighted]:bg-blue-600 data-[highlighted]:text-white cursor-pointer"
+    >
+      {role.name}
+    </SelectItem>
+  ))}
+</SelectContent>
+  </Select>
+</div>
+
 
               {user && (
                 <div className="flex items-center space-x-2">
@@ -267,16 +271,17 @@ export default function UserForm({
                 </>
               )}
 
-              <div className="flex justify-end space-x-2 pt-4">
-                <Button
+<div className="flex flex-wrap justify-end gap-3 pt-4 border-t gap-y-2">
+<Button
                   type="button"  // Changed from "submit"
                   variant="outline"
+                  className="hover:bg-red-600 hover:text-white text-black"
                   onClick={closeModal}
                   disabled={loading}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={loading}>
+                <Button type="submit" disabled={loading} className="text-white">
                   {loading ? "Saving..." : "Save"}
                 </Button>
               </div>

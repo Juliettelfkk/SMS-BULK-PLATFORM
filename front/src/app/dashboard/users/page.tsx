@@ -9,7 +9,7 @@ import { Role, User } from "@/types/types";
 import DataTable from "@/components/DataTable";
 import { columnsUser } from "@/components/Columns";
 import DeleteModal from "@/components/forms/DeleteModal";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, UserPlus } from "lucide-react";
 import { FilterCondition, Filtration } from "@/components/Filtration";
 import ExportButton from "@/components/ExportButton";
 import Breadcrumb from "@/components/ui/Breadcrumb";
@@ -203,9 +203,10 @@ export default function Users() {
 
           <button
             onClick={openModal}
-            className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-          >
-            <PlusIcon className="w-6 h-6 text-black-600" />
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+          
+            <UserPlus size={17}  className="text-black "/>
+  
           </button>
         </div>
       </div>

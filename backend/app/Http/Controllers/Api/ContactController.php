@@ -40,7 +40,7 @@ class ContactController extends Controller
         $validated = $request->validate([
             'full_name' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
-            'phone_number' => 'required|string|max:255',
+            'phone_number' => 'required|string|max:255|unique:contacts',
             'address' => 'nullable|string',
             'groups' => 'nullable|array',
             'groups.*' => 'integer|exists:contact_groups,id'

@@ -241,3 +241,27 @@ input[type="search"]::-webkit-search-cancel-button {
 [x-cloak] {
     display: none !important;
 }
+
+.dropdown-scroll {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  
+  /* Make scrollbar thinner */
+  .dropdown-scroll::-webkit-scrollbar {
+    width: 5px; /* Adjust width as needed */
+    height: 100%;
+  }
+  
+  /* Style scrollbar thumb (the draggable part) */
+  .dropdown-scroll::-webkit-scrollbar-thumb {
+    background: #ccc; /* Adjust color */
+    border-radius: 10px;
+  }
+  
+  /* Optional: Style scrollbar track */
+  .dropdown-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  

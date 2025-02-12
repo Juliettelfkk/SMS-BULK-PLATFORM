@@ -44,25 +44,25 @@ export function ExportButton({ value = '', onExport }: ExportButtonProps) {
           <Button
             className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
           >
-            <Download className="h-4 w-4 text-black" />
+            <Download className="h-4 w-4  text-black " />
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-[200px]">
-          <div className="p-2">
+        <DropdownMenuContent align="center" className="bg-white w-[160px]">
+          <div className="p-2 ">
             <DropdownMenuLabel>Export Options</DropdownMenuLabel>
             <DropdownMenuSeparator />
             
             <DropdownMenuItem 
               onClick={() => handleExport('csv')}
-              className="cursor-pointer"
+              className="cursor-pointer hover:bg-gray-100"
             >
               Export as CSV
             </DropdownMenuItem>
             
             <DropdownMenuItem 
               onClick={() => handleExport('xlsx')}
-              className="cursor-pointer"
+              className="cursor-pointer hover:bg-gray-100"
             >
               Export as Excel
             </DropdownMenuItem>
