@@ -6,11 +6,16 @@ interface TableSearchProps {
   onSearch: (term: string) => void;
   placeholder?: string;
   debounceTime?: number;
+  isLoading?: boolean
+  
 }
 
 export default function TableSearch({ 
   onSearch, 
   placeholder = "Search...", 
+  isLoading = false,
+  
+
   
   debounceTime = 500 
 }: TableSearchProps) {

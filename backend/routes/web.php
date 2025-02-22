@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\PasswordResetController;
+use App\Http\Controllers\Api\ContactGroupController;
 use App\Http\Controllers\TestActivityController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,8 +17,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return view('welcome');
+    
 });
 
+Route::get('/contact' , ContactGroupController::class . '@update' );
 
 

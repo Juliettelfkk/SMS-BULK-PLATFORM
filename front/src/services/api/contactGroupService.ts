@@ -26,6 +26,7 @@ export const contactGroupService = {
           filters: filters
         },
       });
+      console.log(response.data);
       return response.data;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch contact groups');
@@ -44,6 +45,9 @@ export const contactGroupService = {
   updateGroup: async (id: number, group: Partial<ContactGroup>): Promise<ContactGroup> => {
     try {
       const response = await api.put(`/api/contact-groups/${id}`, group);
+      console.log("Updated group:", group);
+      console.log("Updated id:", id);
+      console.log("Updated group:", response.data.data);
       return response.data.data;
     } catch (error: any) {
       throw error.response?.data?.message || 'Failed to update contact group';
@@ -52,7 +56,9 @@ export const contactGroupService = {
 
   deleteGroup: async (id: number): Promise<void> => {
     try {
-      await api.delete(`/api/contact-groups/${id}`);
+      const response = await api.delete(`/api/contact-groups/${id}`);
+      console.log("d" + response.data.data);
+      return response.data.data; 
     } catch (error: any) {
       throw error.response?.data?.message || 'Failed to delete contact group';
     }

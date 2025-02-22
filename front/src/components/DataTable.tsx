@@ -240,17 +240,18 @@ export default function DataTable<T extends {  id?: number  }>({
   };
 
   const getNoDataMessage = () => {
-    if (data.length === 0) {
-      return "No data available";
-    }
     if (searchTerm && filteredData.length === 0) {
       return `No results found for "${searchTerm}"`;
     }
     if (filters && filters.length > 0 && filteredData.length === 0) {
       return "No results match the applied filters";
     }
-    return "No data available";
+    if (data.length === 0) {
+      return "No data available";
+    }
+    return "";
   };
+  
 
   if (loading) {
     return (

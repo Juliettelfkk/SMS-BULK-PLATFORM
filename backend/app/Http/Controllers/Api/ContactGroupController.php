@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\BaseExport;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaginationResource;
 use App\Models\ContactGroup;
@@ -26,6 +27,13 @@ class ContactGroupController extends Controller
             $perPage = $request->input('per_page', 10);
             $search = $request->input('search');
             $filters = $request->input('filters', []);
+            $format = $request->input('format', null); // Get format (csv or xlsx)
+
+            // If a format is requested, export the data
+            if ($format && in_array($format, ['csv', 'xlsx'])) {
+                // Call the export method from BaseExport
+                return (new BaseExport())->export(ContactGroup::class, $format);
+            }
 
             $groups = $this->groupService->getAllGroups($perPage, $search, $filters);
             return new PaginationResource($groups);

@@ -12,7 +12,7 @@ export interface Role {
   users_count: number;
 }
 
-interface Contact {
+export interface Contact {
   id?: number;
   full_name?: string;
   email?: string;
@@ -23,11 +23,23 @@ interface Contact {
 }
 
 export interface ContactGroup {
+
   id: number;
   name: string;
   description?: string;
   contacts_count?: number;
   contacts?: Contact[];
+  created_at: string;
+  creator?: {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at?: string | null;
+    created_at: string;
+    updated_at: string;
+    role_id: number;
+  };
+
 }
 
 export interface Blacklist {
@@ -121,4 +133,3 @@ export interface Stats {
     count: number;
   }>;
 }
-

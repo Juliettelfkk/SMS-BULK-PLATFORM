@@ -14,6 +14,7 @@ interface ContactGroupFormProps {
   successMessage: string;
   setError: (error: string) => void;
   setSuccessMessage: (message: string) => void;
+
 }
 
 export default function ContactGroupForm({
@@ -38,7 +39,7 @@ export default function ContactGroupForm({
       name: group?.name || "",
       description: group?.description || "",
     });
-    
+
     // Clear previous error/success messages
     setError("");
     setSuccessMessage("");
@@ -74,11 +75,11 @@ export default function ContactGroupForm({
   if (!isOpen) return null;
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden outline-none focus:outline-none bg-black bg-opacity-50"
       onClick={closeModal}
     >
-      <div 
+      <div
         className="relative w-full max-w-lg mx-auto my-6"
         onClick={(e) => e.stopPropagation()}
       >
@@ -94,7 +95,7 @@ export default function ContactGroupForm({
               ×
             </button>
           </div>
-          
+
           <div className="relative p-6 flex-auto">
             {error && (
               <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
@@ -114,7 +115,9 @@ export default function ContactGroupForm({
                 <Input
                   id="name"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   placeholder="Enter group name"
                   required
                 />
@@ -125,7 +128,9 @@ export default function ContactGroupForm({
                 <Textarea
                   id="description"
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
                   placeholder="Enter group description"
                   rows={3}
                 />
@@ -137,10 +142,15 @@ export default function ContactGroupForm({
                   variant="outline"
                   onClick={closeModal}
                   disabled={loading}
+                  className="text-gray-700" // Optional: explicit text color for cancel
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={loading}>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="bg-blue-600 hover:bg-blue-700 text-white transition-colors duration-200"
+                >
                   {loading ? "Saving..." : group ? "Update" : "Create"}
                 </Button>
               </div>

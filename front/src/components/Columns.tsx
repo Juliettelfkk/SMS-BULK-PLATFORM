@@ -6,12 +6,13 @@ import type {
   Campagne,
   TableColumn as Column,
   Contact,
+  ContactGroup,
   TableColumn,
   User,
 } from "@/types/types";
 import { Badge } from "./ui/badge";
 import Link from "next/link";
-import { EyeIcon, Shield, ShieldAlert } from "lucide-react";
+import { EyeIcon, PencilIcon, Shield, ShieldAlert, TrashIcon } from "lucide-react";
 
 export const columns: Column<Role>[] = [
   {
@@ -417,6 +418,20 @@ export const columnsHistory: Column<ActivityLog>[] = [
                   </div>
                 );
               }
+              if (field === "role_id") {
+                return (
+                  <div key={field} className="text-sm">
+                    <span className="font-medium">Role:</span>{" "}
+                    <span className="line-through text-red-600">
+                      {log.changes.old?.role_name || log.changes.old?.[field]}
+                    </span>{" "}
+                    →{" "}
+                    <span className="text-green-600">
+                      {log.changes.new?.role_name || log.changes.new?.[field]}
+                    </span>
+                  </div>
+                );
+              }
 
               return (
                 <div key={field} className="text-sm">
@@ -563,4 +578,85 @@ export const columnsTemplate: Column<Template>[] = [
     sortable: true,
   },
   { header: "ACTIONS", key: "actions", sortable: false },
+];
+export const columnsGroup: Column<ContactGroup>[] = [
+  {
+    header: "NAME",
+    key: "name",
+    render: (group: ContactGroup) => (
+      <span className="font-medium text-gray-800">{group.name}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "DESCRIPTION",
+    key: "description",
+    render: (group: ContactGroup) => (
+      <span className="text-gray-600 max-w-[200px] truncate">
+        {group.description || '-'}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "CONTACTS",
+    key: "contacts_count",
+    render: (group: ContactGroup) => (
+      <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+        {group.contacts_count}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "CREATED BY",
+    key: "creator.email",
+    render: (group: ContactGroup) => (
+      <div className="flex flex-col">
+        <span className="text-gray-800">{group.creator?.name}</span>
+        <span className="text-sm text-gray-500">{group.creator?.email}</span>
+      </div>
+    ),
+    sortable: true,
+  },
+  {
+    header: "DATE CREATED",
+    key: "created_at",
+    render: (group: ContactGroup) => (
+      <div className="flex flex-col">
+        <span className="text-gray-600">
+          {new Date(group.created_at).toLocaleDateString()}
+        </span>
+        <span className="text-xs text-gray-400">
+          {new Date(group.created_at).toLocaleTimeString()}
+        </span>
+      </div>
+    ),
+    sortable: true,
+  },
+  // {
+  //   header: "ACTIONS",
+  //   key: "actions",
+  //   render: (group: ContactGroup) => (
+  //     <div className="flex items-center gap-2">
+  //       <Link
+  //         href={`/dashboard/groups/${group.id}`}
+  //         className="flex items-center text-blue-600 hover:text-blue-800 transition-colors"
+  //       >
+  //         <EyeIcon className="w-5 h-5 mr-1" />
+  //         <span className="text-sm">View</span>
+  //       </Link>
+  //       <button className="text-gray-400 hover:text-gray-600 transition-colors">
+  //         <PencilIcon className="w-5 h-5" />
+  //       </button>
+  //       <button className="text-red-400 hover:text-red-600 transition-colors">
+  //         <TrashIcon className="w-5 h-5" />
+  //       </button>
+  //     </div>
+  //   ),
+  //   sortable: false,
+  // }
+  { header: "ACTIONS", key: "actions", sortable: false },
+
+
 ];

@@ -7,9 +7,9 @@ import DataTable from "@/components/DataTable";
 import { columnsContact } from "@/components/Columns";
 import TableSearch from "@/components/TableSearch";
 import Pagination from "@/components/Pagination";
-import ContactForm from "@/components/forms/ContactForm";
-import ContactGroupForm from "@/components/forms/ContactGroupForm";
-import BlacklistForm from "@/components/forms/BlacklistForm";
+import ContactForm from "@/components/contacts/ContactForm";
+import ContactGroupForm from "@/components/contacts/ContactGroupForm";
+import BlacklistForm from "@/components/contacts/BlacklistForm";
 import DeleteModal from "@/components/forms/DeleteModal";
 import { FilterCondition } from "@/components/Filtration";
 import Filtration from "@/components/Filtration";
@@ -64,9 +64,10 @@ export default function ContactPage() {
       setTotalElements(response.pagination.total);
     } catch (error: any) {
       toast({
+        open: true,
         title: "Error",
         description: error.message || "Failed to fetch contacts",
-        variant: "destructive",
+        className : "bg-red-500 text-white",
       });
       setContacts([]);
     } finally {
@@ -127,13 +128,17 @@ export default function ContactPage() {
     try {
       await contactService.createContact(contactData);
       toast({
+        open: true,
         description: "Contact created successfully",
         className: "bg-green-500 text-white",
       });
+      setSuccessMessage("Contact created successfully");
       closeModal();
       fetchContacts();
     } catch (error: any) {
-      setError(error.message);
+      console.log("Error in page:", error );
+
+      setError(error || "Failed to save contact");
     }
   };
 
@@ -143,13 +148,14 @@ export default function ContactPage() {
     try {
       await contactService.updateContact(editingContact.id, contactData);
       toast({
+        open: true,
         description: "Contact updated successfully",
         className: "bg-green-500 text-white",
       });
       closeModal();
       fetchContacts();
     } catch (error: any) {
-      setError(error.message);
+      setError(error || "Failed to update contact");
     }
   };
 
@@ -164,7 +170,7 @@ export default function ContactPage() {
       closeModal();
       fetchContacts();
     } catch (error: any) {
-      setError(error.message);
+      setError(error || "Failed to save group");
     }
   };
 
@@ -179,7 +185,7 @@ export default function ContactPage() {
       closeModal();
       fetchContacts();
     } catch (error: any) {
-      setError(error.message);
+      setError(error || "Failed to add contact to blacklist");
     }
   };
 
@@ -198,7 +204,7 @@ export default function ContactPage() {
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to delete contact",
+        description: error|| "Failed to delete contact",
         variant: "destructive",
       });
     }
@@ -240,18 +246,23 @@ export default function ContactPage() {
               onFilterChange={setFilters}
             />
 
-            <ExportButton value="contacts" />
+                    <div
+                          className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+                        >
+                          <ExportButton
+                            value='contacts'
+                          />
+                        </div>
 
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  className="w-8 h-8 p-0 hover:bg-primary/90 transition-colors"
-                  variant="outline"
+              <DropdownMenuTrigger asChild >
+                <button 
+            className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
                 >
-                  <PlusIcon className="h-4 w-4" />
-                </Button>
+            <PlusIcon className="w-6 h-6 text-black" />
+            </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent align="end" className="w-48 bg-white">
                 <DropdownMenuItem 
                   onClick={() => openContactModal()}
                   className="cursor-pointer hover:bg-secondary transition-colors"

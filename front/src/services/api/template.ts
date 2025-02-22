@@ -85,6 +85,7 @@ export const templateApi = {
   update : async ( id : number , template : Template ) : Promise<Template> => {
     try {
       const response = await api.put(`/api/templates/${id}`, template);
+      console.log("updated" + template);
       return response.data.data;
     }catch (error : any) {
       throw error.response.data.message || 'Failed to update template';

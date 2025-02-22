@@ -29,11 +29,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
     // Contact Groups
-    Route::apiResource('contact-groups', ContactGroupController::class);
+    Route::apiResource('contact-groups', ContactGroupController::class, [
+        'parameters' => ['contact-groups' => 'group']
+    ]);
     Route::post('contact-groups/{group}/contacts/add', [ContactGroupController::class, 'addContacts']);
     Route::post('contact-groups/{group}/contacts/remove', [ContactGroupController::class, 'removeContacts']);
     Route::middleware('permission:manage_contacts')->group(function () {
     });
+
+
+
+
+
 
     // Blacklist
     Route::apiResource('blacklists', BlacklistController::class)->only(['index', 'store']);

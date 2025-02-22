@@ -18,11 +18,14 @@
     "userCount" : "User Count" , 
     "percentage" : "Percentage"
   } ,
- "Menu": {
+"Menu": {
   "main": "Main",
   "Dashboard": "Dashboard",
   "Campagne": "Campaign",
   "Contact": "Contact",
+  "contactManagement": "Contact Management",
+  "groupManagement": "Group Management",
+  "blacklistManagement": "Blacklist Management",
   "Template": "Template",
   "Keywords": "Keywords",
   "Analytics": "Analytics",

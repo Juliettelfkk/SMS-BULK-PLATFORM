@@ -189,7 +189,6 @@ export default function Template() {
             </div>
           </div>
 
-          <div className="relative inline-block text-left">
             <div
               className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
             >
@@ -197,7 +196,7 @@ export default function Template() {
                 value='templates'
               />
             </div>
-          </div>
+            
 
           <button
             onClick={openModal}
@@ -217,6 +216,7 @@ export default function Template() {
           onDelete={handleDelete}
           searchTerm={searchTerm}
         />
+        
       </div>
 
       {/* Pagination */}

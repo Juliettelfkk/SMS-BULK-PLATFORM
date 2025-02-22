@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\BaseExport;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Contact\ImportContactsRequest;
+use App\Http\Requests\Contact\StoreContactRequest;
+use App\Http\Requests\Contact\UpdateContactRequest;
+use App\Http\Resources\ContactResource;
 use App\Http\Resources\PaginationResource;
+
 use App\Services\Contact\ContactService;
 use App\Models\Contact;
 use Illuminate\Http\Request;
@@ -26,6 +32,10 @@ class ContactController extends Controller
             $perPage = $request->input('per_page', 10);
             $search = $request->input('search');
             $filters = $request->input('filters', []);
+            $format = $request->input('format', null);
+            if ($format && in_array($format, ['csv', 'xlsx'])) {
+                return (new BaseExport())->export(Contact::class, $format);
+            }
 
             $contacts = $this->contactService->getAllContacts($perPage, $search, $filters);
 
@@ -35,39 +45,32 @@ class ContactController extends Controller
         }
     }
 
-    public function store(Request $request)
+    public function store(StoreContactRequest $request)
     {
-        $validated = $request->validate([
-            'full_name' => 'nullable|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'phone_number' => 'required|string|max:255|unique:contacts',
-            'address' => 'nullable|string',
-            'groups' => 'nullable|array',
-            'groups.*' => 'integer|exists:contact_groups,id'
-        ]);
-
         try {
-            $contact = $this->contactService->createContact($validated);
-            return $this->successResponse($contact, 'Contact created successfully', 201);
+            $contact = $this->contactService->createContact($request->validated());
+            return $this->successResponse(
+                new ContactResource($contact),
+                'Contact created successfully',
+                201
+            );
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
         }
     }
 
-    public function update(Request $request, Contact $contact)
+    public function update(UpdateContactRequest $request, Contact $contact)
     {
-        $validated = $request->validate([
-            'full_name' => 'nullable|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'phone_number' => 'required|string|max:255',
-            'address' => 'nullable|string',
-            'groups' => 'nullable|array',
-            'groups.*' => 'exists:contact_groups,id'
-        ]);
-
         try {
-            $contact = $this->contactService->updateContact($contact, $validated);
-            return $this->successResponse($contact, 'Contact updated successfully');
+            $contact = $this->contactService->updateContact(
+                $contact,
+                $request->validated()
+            );
+
+            return $this->successResponse(
+                new ContactResource($contact),
+                'Contact updated successfully'
+            );
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
         }
@@ -83,24 +86,18 @@ class ContactController extends Controller
         }
     }
 
-    public function import(Request $request)
+    public function import(ImportContactsRequest $request)
     {
-        $request->validate([
-            'contacts' => 'required|array',
-            'contacts.*.phone_number' => 'required|string|max:255',
-            'contacts.*.full_name' => 'nullable|string|max:255',
-            'contacts.*.email' => 'nullable|email|max:255',
-            'contacts.*.address' => 'nullable|string',
-            'groups' => 'nullable|array',
-            'groups.*' => 'exists:contact_groups,id'
-        ]);
-
         try {
             $contacts = $this->contactService->importContacts(
                 $request->input('contacts'),
                 $request->input('groups', [])
             );
-            return $this->successResponse($contacts, 'Contacts imported successfully');
+
+            return $this->successResponse(
+                ContactResource::collection($contacts),
+                'Contacts imported successfully'
+            );
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
         }

@@ -48,6 +48,18 @@ export default function HistoryLog() {
       return dateString;
     }
   };
+  const formatFieldValue = (field: string, value: any, data?: any) => {
+    if (field === "password") return "••••••••";
+    if (value === null || value === undefined) return "N/A";
+    
+    // Special handling for role_id - display role_name instead
+    if (field === "role_id") {
+      return data?.role_name || "N/A";
+    }
+    
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  };
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -178,9 +190,12 @@ export default function HistoryLog() {
 
   const renderUpdateDetails = () => {
     if (!activityLog) return null;
-
-    const { old: oldData, new: newData } = activityLog.changes;
-    const modifiedFields = activityLog.changes.modified_fields || [];
+    const { changes } = activityLog;
+    const modifiedFields = changes?.modified_fields || [];
+    const oldData = changes?.old || {};
+    const newData = changes?.new || {};
+  
+  
 
     return (
       <div className="space-y-4">
@@ -189,9 +204,11 @@ export default function HistoryLog() {
             <h3 className="font-medium text-red-700 mb-2">Previous Values</h3>
             {modifiedFields.map((field) => (
               <div key={`old-${field}`} className="text-sm">
-                <span className="font-medium">{field}:</span>{" "}
+                <span className="font-medium">
+                  {field === 'role_id' ? 'role' : field}:
+                </span>{" "}
                 <span className="text-red-600">
-                  {formatFieldValue(field, oldData?.[field])}
+                  {formatFieldValue(field, oldData[field], oldData)}
                 </span>
               </div>
             ))}
@@ -200,9 +217,11 @@ export default function HistoryLog() {
             <h3 className="font-medium text-green-700 mb-2">New Values</h3>
             {modifiedFields.map((field) => (
               <div key={`new-${field}`} className="text-sm">
-                <span className="font-medium">{field}:</span>{" "}
+                <span className="font-medium">
+                  {field === 'role_id' ? 'role' : field}:
+                </span>{" "}
                 <span className="text-green-600">
-                  {formatFieldValue(field, newData?.[field])}
+                  {formatFieldValue(field, newData[field], newData)}
                 </span>
               </div>
             ))}
@@ -218,49 +237,53 @@ export default function HistoryLog() {
     );
   };
 
-  const formatFieldValue = (field: string, value: any) => {
-    if (field === "password") return "••••••••";
-    if (field === "role_id") return getRoleName(value);
-    if (value === null || value === undefined) return "N/A";
-    if (typeof value === "object") return JSON.stringify(value);
-    return String(value);
+
+  
+ 
+
+  const renderCreationDetails = () => {
+    if (!activityLog) return null;
+    
+    return (
+      <div className="p-4 bg-green-50 rounded-lg">
+        <h3 className="font-medium text-green-700 mb-2">New Entry Created</h3>
+        <div className="grid grid-cols-2 gap-4">
+          {Object.entries(activityLog.changes.new || {}).map(([key, value]) => (
+            <div key={key} className="text-sm">
+              <span className="font-medium">
+                {key === 'role_id' ? 'role' : key}:
+              </span>{" "}
+              <span className="text-green-600">
+                {formatFieldValue(key, value, activityLog.changes.new)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+  const renderDeletionDetails = () => {
+    if (!activityLog) return null;
+    
+    return (
+      <div className="p-4 bg-red-50 rounded-lg">
+        <h3 className="font-medium text-red-700 mb-2">Deleted Entry Details</h3>
+        <div className="grid grid-cols-2 gap-4">
+          {Object.entries(activityLog.changes.old || {}).map(([key, value]) => (
+            <div key={key} className="text-sm">
+              <span className="font-medium">
+                {key === 'role_id' ? 'role' : key}:
+              </span>{" "}
+              <span className="text-red-600">
+                {formatFieldValue(key, value, activityLog.changes.old)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   };
 
-  const getRoleName = (roleId: number) => {
-    // You would need to fetch roles or receive them via props
-    const roles: { [key: number]: string } = {}; // Add your role data here
-    return roles[roleId] || `Role #${roleId}`;
-  };
-
-  const renderCreationDetails = () => (
-    <div className="p-4 bg-green-50 rounded-lg">
-      <h3 className="font-medium text-green-700 mb-2">New Entry Created</h3>
-      <div className="grid grid-cols-2 gap-4">
-        {Object.entries(activityLog?.changes.new || {}).map(([key, value]) => (
-          <div key={key} className="text-sm">
-            <span className="font-medium">{key}:</span>{" "}
-            <span className="text-green-600">
-              {formatFieldValue(key, value)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
-  const renderDeletionDetails = () => (
-    <div className="p-4 bg-red-50 rounded-lg">
-      <h3 className="font-medium text-red-700 mb-2">Deleted Entry Details</h3>
-      <div className="grid grid-cols-2 gap-4">
-        {Object.entries(activityLog?.changes.old || {}).map(([key, value]) => (
-          <div key={key} className="text-sm">
-            <span className="font-medium">{key}:</span>{" "}
-            <span className="text-red-600">{formatFieldValue(key, value)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 
   if (loading) {
     return (
@@ -327,7 +350,7 @@ export default function HistoryLog() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div className="space-y-2">
             <h3 className="text-sm font-medium text-gray-500">
-              User Information
+            Performed By: 
             </h3>
             <div className="p-4 bg-gray-50 rounded-lg">
               <p className="font-medium">Name : {activityLog.user_name}</p>
@@ -340,13 +363,34 @@ export default function HistoryLog() {
 
           <div className="space-y-2">
             <h3 className="text-sm font-medium text-gray-500">
-              Technical Details
+              Performed On  :
+              <span className="text-gray-600"> {activityLog.entity_type}</span>
+              
             </h3>
             <div className="p-4 bg-gray-50 rounded-lg space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Modified:</span>
-                <span className="text-gray-600">{activityLog.entity_type}</span>
-              </div>
+            {activityLog.entity_type === "User" && (
+  <div>
+    <p className="font-medium">
+      Name : {activityLog.entity?.name || activityLog.changes.old?.name}
+    </p>
+    <p className="text-gray-600">
+      User's Email : {activityLog.entity?.email || activityLog.changes.old?.email}
+    </p>
+    <p className="text-gray-600">
+      Role : {activityLog.entity?.role_name || activityLog.changes.old?.role_name}
+    </p>
+  </div>
+)}
+
+                           <p className="text-gray-600">
+                          
+                            Entity :   {activityLog.entity_type}
+                            </p>
+
+
+            
+          
+        
               <div className="flex items-center gap-2">
                 <span className="font-medium">IP Address:</span>
                 <span className="font-mono text-gray-600">
@@ -391,6 +435,13 @@ export default function HistoryLog() {
   );
 }
 
-function renderGenericDetails() {
-  throw new Error("Function not implemented.");
-}
+const renderGenericDetails = () => {
+  return (
+    <div className="p-4 bg-gray-50 rounded-lg">
+      <h3 className="font-medium text-gray-700 mb-2">Event Details</h3>
+      <div className="text-sm text-gray-600">
+        No specific details available for this action type.
+      </div>
+    </div>
+  );
+};

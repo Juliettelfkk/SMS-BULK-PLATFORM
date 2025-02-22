@@ -168,17 +168,18 @@ export default function CampagnePage() {
               </div>
             </div>
 
-            <div className="relative inline-block text-left">
-              <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-                <ExportButton value="campagnes" />
+              <div 
+                          className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+
+                          <ExportButton value="campagnes" />
               </div>
-            </div>
+
 
             <button
               onClick={openModal}
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-            >
-              <PlusIcon className="w-6 h-6 text-black-600" />
+              className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+              >
+              <PlusIcon className="w-6 h-6 text-black" />
             </button>
           </div>
         </div>

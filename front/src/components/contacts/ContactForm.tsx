@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Contact, ContactGroup } from "@/types/types";
 import { contactGroupService } from "@/services/api/contactGroupService";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 interface ContactFormProps {
   contact?: Contact | null;
@@ -32,13 +32,13 @@ export default function ContactForm({
   const [loadingGroups, setLoadingGroups] = useState(false);
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
   const [groupSearchTerm, setGroupSearchTerm] = useState("");
-  
+
   const [formData, setFormData] = useState<Partial<Contact>>({
     full_name: contact?.full_name || "",
     email: contact?.email || "",
     phone_number: contact?.phone_number || "",
     address: contact?.address || "",
-    groups: contact?.groups || []
+    groups: contact?.groups || [],
   });
 
   useEffect(() => {
@@ -48,9 +48,9 @@ export default function ContactForm({
       email: contact?.email || "",
       phone_number: contact?.phone_number || "",
       address: contact?.address || "",
-      groups: contact?.groups || []
+      groups: contact?.groups || [],
     });
-    
+
     // Clear previous error/success messages
     setError("");
     setSuccessMessage("");
@@ -102,7 +102,7 @@ export default function ContactForm({
         email: "",
         phone_number: "",
         address: "",
-        groups: []
+        groups: [],
       });
     } catch (error: any) {
       setError(error.message);
@@ -112,15 +112,15 @@ export default function ContactForm({
   };
 
   const toggleGroupSelection = (group: ContactGroup) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       const currentGroups = prev.groups || [];
-      const isSelected = currentGroups.some(g => g.id === group.id);
-      
+      const isSelected = currentGroups.some((g) => g.id === group.id);
+
       return {
         ...prev,
-        groups: isSelected 
-          ? currentGroups.filter(g => g.id !== group.id)
-          : [...currentGroups, group]
+        groups: isSelected
+          ? currentGroups.filter((g) => g.id !== group.id)
+          : [...currentGroups, group],
       };
     });
   };
@@ -129,20 +129,20 @@ export default function ContactForm({
   if (!isOpen) return null;
 
   // Filter groups based on search term
-  const filteredGroups = groups.filter(group => 
+  const filteredGroups = groups.filter((group) =>
     group.name.toLowerCase().includes(groupSearchTerm.toLowerCase())
   );
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden outline-none focus:outline-none bg-black bg-opacity-50"
       onClick={closeModal}
     >
-      <div 
-        className="relative w-full max-w-lg mx-auto my-6"
+      <div
+        className="relative w-full max-w-lg mx-auto my-6 h-[calc(100vh-3rem)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex flex-col w-full bg-white border-0 rounded-lg shadow-lg outline-none focus:outline-none">
+        <div className="relative flex flex-col w-full bg-white border-0 rounded-lg shadow-lg outline-none focus:outline-none max-h-[90vh]">
           <div className="flex items-start justify-between p-5 border-b border-solid rounded-t border-blueGray-200">
             <h3 className="text-xl font-semibold">
               {contact ? "Edit Contact" : "Create Contact"}
@@ -154,8 +154,8 @@ export default function ContactForm({
               ×
             </button>
           </div>
-          
-          <div className="relative p-6 flex-auto">
+
+          <div className="relative p-6 flex-auto max-h-[70vh] overflow-y-auto scrollable-hidden">
             {error && (
               <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
                 {error}
@@ -174,7 +174,9 @@ export default function ContactForm({
                 <Input
                   id="full_name"
                   value={formData.full_name}
-                  onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, full_name: e.target.value })
+                  }
                   placeholder="Enter full name"
                 />
               </div>
@@ -185,7 +187,9 @@ export default function ContactForm({
                   id="email"
                   type="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
                   placeholder="Enter email address"
                 />
               </div>
@@ -195,7 +199,9 @@ export default function ContactForm({
                 <Input
                   id="phone_number"
                   value={formData.phone_number}
-                  onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, phone_number: e.target.value })
+                  }
                   placeholder="Enter phone number"
                   required
                 />
@@ -206,7 +212,9 @@ export default function ContactForm({
                 <Input
                   id="address"
                   value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, address: e.target.value })
+                  }
                   placeholder="Enter address"
                 />
               </div>
@@ -214,64 +222,71 @@ export default function ContactForm({
               <div>
                 <Label>Groups</Label>
                 <div className="relative">
-                  <div 
+                  <div
                     className="flex items-center justify-between border rounded-md p-2 cursor-pointer"
                     onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}
                   >
-                   <span>
-  {formData.groups?.length 
-    ? groups.filter(g => formData.groups?.includes(g.id)).map(g => g.name).join(', ')
-    : 'Select groups'}
-</span>
+                    <span>
+                      {formData.groups?.length
+                        ? groups
+                            .filter((g) =>
+                              formData.groups?.some(
+                                (group) => group.id === g.id
+                              )
+                            )
+                            .map((g) => g.name)
+                            .join(", ")
+                        : "Select groups"}
+                    </span>
                     <ChevronDown className="w-4 h-4" />
                   </div>
 
                   {isGroupDropdownOpen && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg">
-                      <div className="p-2 border-b">
-                        <Input 
-                          placeholder="Search..."
-                          value={groupSearchTerm}
-                          onChange={(e) => setGroupSearchTerm(e.target.value)}
-                          className="w-full"
-                        />
-                      </div>
-                      <div className="max-h-60 overflow-y-auto">
-                        {filteredGroups.map(group => (
-                          <div 
-                            key={group.id}
-                            className={`p-2 cursor-pointer hover:bg-gray-100 flex items-center ${
-                              formData.groups?.some(g => g.id === group.id) 
-                                ? 'bg-blue-50' 
-                                : ''
-                            }`}
-                            onClick={() => toggleGroupSelection(group)}
+                    <div className="absolute z-10 w-full mt-1 bg-white  border rounded-md shadow-lg top-full">
+                      {" "}
+                      <div className="p-2 border-b ">
+                        <div className="p-2 border-b">
+                          <Input
+                            placeholder="Search..."
+                            value={groupSearchTerm}
+                            onChange={(e) => setGroupSearchTerm(e.target.value)}
+                          />
+                        </div>
+                        <div className="max-h-[200px] overflow-y-auto scrollable-hidden">
+                          {filteredGroups.map((group) => (
+                            <div
+                              key={group.id}
+                              className={`p-2 cursor-pointer hover:bg-gray-100 flex items-center ${
+                                formData.groups?.some((g) => g.id === group.id)
+                                  ? "bg-blue-50"
+                                  : ""
+                              }`}
+                              onClick={() => toggleGroupSelection(group)}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={formData.groups?.some(
+                                  (g) => g.id === group.id
+                                )}
+                                readOnly
+                                className="mr-2"
+                              />
+                              {group.name}
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="flex justify-end p-2 border-t">
+                          <Button
+                            type="button"
+                            className="mr-2 text-white"
+                            
+                            size="sm"
+                            onClick={() => setIsGroupDropdownOpen(false)}
                           >
-                            <input 
-                              type="checkbox"
-                              checked={formData.groups?.some(g => g.id === group.id)}
-                              readOnly
-                              className="mr-2"
-                            />
-                            {group.name}
-                          </div>
-                        ))}
-                      </div>
-                      <div className="flex justify-end p-2 border-t">
-                        <Button 
-                          type="button"
-                          variant="outline"
-                          className="mr-2"
-                          onClick={() => setIsGroupDropdownOpen(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button 
-                          type="button"
-                          onClick={() => setIsGroupDropdownOpen(false)}
-                        >
-                          Create
-                        </Button>
+                            Done
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -287,10 +302,14 @@ export default function ContactForm({
                 >
                   Cancel
                 </Button>
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={loading || !formData.phone_number}
-                  className={`${!formData.phone_number ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`${
+                    !formData.phone_number
+                      ? "opacity-50 cursor-not-allowed"
+                      : "text-white"
+                  }`}
                 >
                   {loading ? "Saving..." : contact ? "Update" : "Create"}
                 </Button>

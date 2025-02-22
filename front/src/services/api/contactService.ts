@@ -2,8 +2,8 @@ import { ContactGroup, Contact } from '@/types/types';
 import { FilterCondition } from '@/components/Filtration';
 import api from './axiosConfig';
 
-interface PaginatedResponse {
-  data: Contact[];
+interface PaginatedResponse<T> {
+  data: T[];
   pagination: {
     current_page: number;
     last_page: number;
@@ -21,8 +21,8 @@ const contactService = {
     currentPage: number,
     searchTerm: string,
     filters: FilterCondition[]
-  ): Promise<PaginatedResponse> => {
-    try {
+  ): Promise<PaginatedResponse<Contact>> => {   
+     try {
       const response = await api.get('/api/contacts', {
         params: {
           page: currentPage,
@@ -33,6 +33,8 @@ const contactService = {
       });
       return response.data;
     } catch (error: any) {
+      console.log(error.response?.data?.message || '  Failed to fetch contacts');
+
       throw new Error(error.response?.data?.message || 'Failed to fetch contacts');
     }
   },
@@ -45,6 +47,7 @@ const contactService = {
       });
       return response.data.data;
     } catch (error: any) {
+      console.log(error.response?.data?.message || 'Failed to create contact');
       throw error.response?.data?.message || 'Failed to create contact';
     }
   },
@@ -52,7 +55,7 @@ const contactService = {
     try {
       const response = await api.put(`/api/contacts/${id}`, {
         ...contact,
-        groups: contact.groups?.map(group => group.id)
+        groups: contact.groups?.map((group: { id: any; }) => group.id)
       });
       return response.data.data;
     } catch (error: any) {
@@ -98,10 +101,18 @@ const contactService = {
     });
   },
 
-  getContactGroups: async (): Promise<ContactGroup[]> => {
+  getContactGroups: async ({currentPage, searchTerm, filters}: {currentPage : number , searchTerm : string  , filters : FilterCondition[]})
+  :Promise<PaginatedResponse<ContactGroup>> => {
+  
     try {
-      const response = await api.get('/api/contact-groups');
-      return response.data.data;
+      const response = await api.get('/api/contact-groups' , {
+        params: {
+          page: currentPage,
+          search: searchTerm, 
+          per_page: 10, 
+          filters: filters}
+      });
+      return response.data;
     } catch (error: any) {
       throw error.response?.data?.message || 'Failed to fetch contact groups';
     }

@@ -193,12 +193,10 @@ export default function Users() {
             </div>
           </div>
 
-          <div className="relative inline-block text-left">
             <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
               <ExportButton
                 value='users'
               />
-            </div>
           </div>
 
           <button

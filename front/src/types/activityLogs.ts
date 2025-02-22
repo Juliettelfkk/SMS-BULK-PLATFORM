@@ -6,6 +6,12 @@ interface BaseChanges {
   new?: Record<string, any> | null;
   modified_fields?: string[];
 }
+export interface ModifiedEntity {
+  id ?: number;
+  name ?: string;
+  email ?: string;
+  role_name ?: string;
+}
 
 export interface ActivityLog {
   id: number;
@@ -14,6 +20,7 @@ export interface ActivityLog {
   role_name: string;
   action: string;
   entity_type: string;
+  entity ?: ModifiedEntity;
   changes: BaseChanges;
   performed_at: string;
 }
