@@ -206,6 +206,15 @@ export const columnsCampagne: Column<Campagne>[] = [
     ),
     sortable: true,
   },
+//  {
+//   header : "CONTACTS",
+//   key : "contacts_count",
+//   render: (campagne: Campagne) => (
+//     <span className="text-gray-600">{campagne.contacts?.length}</span>
+//   ),
+//   sortable: true
+//  }
+
   {
     header: "TEMPLATE",
     key: "template.name",

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PaginationResource;
 use App\Services\Campagne\CampagneService;
 use App\Models\Campagne;
+use App\Models\Contact;
+use App\Models\ContactGroup;
 use Illuminate\Http\Request;
 use App\Traits\ApiResponse;
 

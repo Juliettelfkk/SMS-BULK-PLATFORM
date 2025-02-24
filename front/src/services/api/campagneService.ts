@@ -55,7 +55,10 @@ class CampagneService {
       const response = await api.post('/api/campagnes', campagneData);
       return response.data;
     } catch (error: any) {
-      throw this.handleError(error);
+      console.error('Error creating campagne:', error.response?.data?.message);
+      throw new Error(error.response?.data?.message || "An unexpected error occurred.");
+
+    
     }
   }
 

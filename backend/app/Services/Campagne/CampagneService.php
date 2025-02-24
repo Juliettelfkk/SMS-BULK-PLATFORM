@@ -3,6 +3,7 @@
 namespace App\Services\Campagne;
 
 use App\Models\Campagne;
+use App\Models\ContactGroup;
 use App\Traits\QueryFilterTrait;
 use Illuminate\Support\Facades\DB;
 
@@ -53,7 +54,7 @@ class CampagneService
                     ->pluck('contacts.*.id')
                     ->flatten()
                     ->unique();
-                
+
                 $Campagne->contacts()->attach($contactIds);
             }
 
