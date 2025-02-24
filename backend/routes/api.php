@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\CampagneController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\TemplateController;
+use App\Http\Controllers\Api\TypeController;
 
 // Public routes
 Route::post('/login', [AuthenticationController::class, 'login']);
@@ -111,3 +112,4 @@ Route::get('templates/variables/standard', [TemplateController::class, 'getStand
 
 
 
+Route::apiResource('types', TypeController::class);

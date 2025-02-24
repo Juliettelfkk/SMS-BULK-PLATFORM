@@ -16,7 +16,8 @@ class Campagne extends Model
         'template_id',
         'status',
         'scheduled_at',
-        'created_by'
+        'created_by',
+        'type_id'
     ];
 
     protected $casts = [
@@ -38,5 +39,10 @@ class Campagne extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function type()
+    {
+        return $this->belongsTo(Type::class);
     }
 }

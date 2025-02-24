@@ -13,7 +13,7 @@ class CampagneService
 
     public function getAllCampagnes($perPage, $search = null, $filters = [])
     {
-        $query = Campagne::with(['template', 'contacts', 'creator'])
+        $query = Campagne::with(['template', 'contacts', 'creator' , 'type'])
             ->orderBy('created_at', 'desc');
 
         if ($search) {

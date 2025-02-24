@@ -239,6 +239,29 @@ trait QueryFilterTrait
         return $query;
     }
 
+    protected function applyTypeSearchorFilters(Builder $query, ?string $searchTerm, array $filters): Builder
+    {
+        if ($searchTerm) {
+            $searchTerm = strtolower($searchTerm);
+            $query->where(function ($query) use ($searchTerm) {
+                $query->whereRaw("LOWER(name) LIKE ?", ['%' . $searchTerm . '%'])
+                    ->orWhereRaw("LOWER(description) LIKE ?", ['%' . $searchTerm . '%']);
+            });
+        }
+
+        if (!empty($filters)) {
+            foreach ($filters as $key => $value) {
+                if (in_array($key, ['name', 'description'])) {
+                    $query->where($key, 'LIKE', '%' . strtolower($value) . '%');
+                }
+            }
+        }
+
+        return $query;
+    }
+
+
+
     // protected function applyActivityLogSearch(Builder $query, ?string $search): Builder
     // {
     //     if ($search) {
