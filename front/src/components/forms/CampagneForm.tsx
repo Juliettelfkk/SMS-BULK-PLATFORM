@@ -95,13 +95,7 @@ export default function CampagneForm({
 
     try {
         await onSubmit(formData);
-        toast({
-            description: campagne
-                ? "Campagne updated successfully"
-                : "Campagne created successfully",
-            className: "bg-green-500 text-white",
-        });
-        closeModal();
+  
     } catch (error: any) {
         console.log("Error response:", error.response?.data);
 

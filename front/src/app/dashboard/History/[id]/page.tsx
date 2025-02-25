@@ -51,12 +51,12 @@ export default function HistoryLog() {
   const formatFieldValue = (field: string, value: any, data?: any) => {
     if (field === "password") return "••••••••";
     if (value === null || value === undefined) return "N/A";
-    
+
     // Special handling for role_id - display role_name instead
     if (field === "role_id") {
       return data?.role_name || "N/A";
     }
-    
+
     if (typeof value === "object") return JSON.stringify(value);
     return String(value);
   };
@@ -137,7 +137,6 @@ export default function HistoryLog() {
         return renderDeletionDetails();
       default:
         return renderGenericDetails();
-      
     }
   };
 
@@ -194,8 +193,6 @@ export default function HistoryLog() {
     const modifiedFields = changes?.modified_fields || [];
     const oldData = changes?.old || {};
     const newData = changes?.new || {};
-  
-  
 
     return (
       <div className="space-y-4">
@@ -205,7 +202,7 @@ export default function HistoryLog() {
             {modifiedFields.map((field) => (
               <div key={`old-${field}`} className="text-sm">
                 <span className="font-medium">
-                  {field === 'role_id' ? 'role' : field}:
+                  {field === "role_id" ? "role" : field}:
                 </span>{" "}
                 <span className="text-red-600">
                   {formatFieldValue(field, oldData[field], oldData)}
@@ -218,7 +215,7 @@ export default function HistoryLog() {
             {modifiedFields.map((field) => (
               <div key={`new-${field}`} className="text-sm">
                 <span className="font-medium">
-                  {field === 'role_id' ? 'role' : field}:
+                  {field === "role_id" ? "role" : field}:
                 </span>{" "}
                 <span className="text-green-600">
                   {formatFieldValue(field, newData[field], newData)}
@@ -237,13 +234,9 @@ export default function HistoryLog() {
     );
   };
 
-
-  
- 
-
   const renderCreationDetails = () => {
     if (!activityLog) return null;
-    
+
     return (
       <div className="p-4 bg-green-50 rounded-lg">
         <h3 className="font-medium text-green-700 mb-2">New Entry Created</h3>
@@ -251,7 +244,7 @@ export default function HistoryLog() {
           {Object.entries(activityLog.changes.new || {}).map(([key, value]) => (
             <div key={key} className="text-sm">
               <span className="font-medium">
-                {key === 'role_id' ? 'role' : key}:
+                {key === "role_id" ? "role" : key}:
               </span>{" "}
               <span className="text-green-600">
                 {formatFieldValue(key, value, activityLog.changes.new)}
@@ -264,7 +257,7 @@ export default function HistoryLog() {
   };
   const renderDeletionDetails = () => {
     if (!activityLog) return null;
-    
+
     return (
       <div className="p-4 bg-red-50 rounded-lg">
         <h3 className="font-medium text-red-700 mb-2">Deleted Entry Details</h3>
@@ -272,7 +265,7 @@ export default function HistoryLog() {
           {Object.entries(activityLog.changes.old || {}).map(([key, value]) => (
             <div key={key} className="text-sm">
               <span className="font-medium">
-                {key === 'role_id' ? 'role' : key}:
+                {key === "role_id" ? "role" : key}:
               </span>{" "}
               <span className="text-red-600">
                 {formatFieldValue(key, value, activityLog.changes.old)}
@@ -283,7 +276,6 @@ export default function HistoryLog() {
       </div>
     );
   };
-
 
   if (loading) {
     return (
@@ -349,9 +341,7 @@ export default function HistoryLog() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-gray-500">
-            Performed By: 
-            </h3>
+            <h3 className="text-sm font-medium text-gray-500">Performed By:</h3>
             <div className="p-4 bg-gray-50 rounded-lg">
               <p className="font-medium">Name : {activityLog.user_name}</p>
               <p className="text-gray-600">
@@ -363,34 +353,33 @@ export default function HistoryLog() {
 
           <div className="space-y-2">
             <h3 className="text-sm font-medium text-gray-500">
-              Performed On  :
+              Performed On :
               <span className="text-gray-600"> {activityLog.entity_type}</span>
-              
             </h3>
             <div className="p-4 bg-gray-50 rounded-lg space-y-1">
-            {activityLog.entity_type === "User" && (
-  <div>
-    <p className="font-medium">
-      Name : {activityLog.entity?.name || activityLog.changes.old?.name}
-    </p>
-    <p className="text-gray-600">
-      User's Email : {activityLog.entity?.email || activityLog.changes.old?.email}
-    </p>
-    <p className="text-gray-600">
-      Role : {activityLog.entity?.role_name || activityLog.changes.old?.role_name}
-    </p>
-  </div>
-)}
+              {activityLog.entity_type === "User" && (
+                <div>
+                  <p className="font-medium">
+                    Name :{" "}
+                    {activityLog.entity?.name || activityLog.changes.old?.name}
+                  </p>
+                  <p className="text-gray-600">
+                    User's Email :{" "}
+                    {activityLog.entity?.email ||
+                      activityLog.changes.old?.email}
+                  </p>
+                  <p className="text-gray-600">
+                    Role :{" "}
+                    {activityLog.entity?.role_name ||
+                      activityLog.changes.old?.role_name}
+                  </p>
+                </div>
+              )}
 
-                           <p className="text-gray-600">
-                          
-                            Entity :   {activityLog.entity_type}
-                            </p>
+              <p className="text-gray-600">
+                Entity : {activityLog.entity_type}
+              </p>
 
-
-            
-          
-        
               <div className="flex items-center gap-2">
                 <span className="font-medium">IP Address:</span>
                 <span className="font-mono text-gray-600">

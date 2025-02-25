@@ -1,4 +1,3 @@
-
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Campagne } from "@/types/types";
@@ -14,8 +13,9 @@ import { FilterCondition } from "@/components/Filtration";
 import Filtration from "@/components/Filtration";
 import ExportButton from "@/components/ExportButton";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-import { PlusIcon } from "lucide-react";
+import { ListIcon, PlusIcon, TypeIcon } from "lucide-react";
 import { useTemplates } from "@/hooks/useTemplates";
+import { useRouter } from "next/navigation";
 
 export default function CampagnePage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -34,10 +34,20 @@ export default function CampagnePage() {
   const [filters, setFilters] = useState<FilterCondition[]>([]);
   const { templates, loading: templatesLoading } = useTemplates();
 
+  const router = useRouter();
+
+  const goToTypePage = () => {
+    router.push("/dashboard/campagne/Types");
+  };
+
   const fetchCampagnes = async () => {
     setLoading(true);
     try {
-      const response = await campagneService.getCampagnes(currentPage, searchTerm, filters);
+      const response = await campagneService.getCampagnes(
+        currentPage,
+        searchTerm,
+        filters
+      );
       setCampagnes(response.data);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);
@@ -47,7 +57,6 @@ export default function CampagnePage() {
         description: error.message || "Failed to fetch campagnes",
         variant: "destructive",
         className: "bg-red-500 text-white",
-
       });
       setCampagnes([]);
     } finally {
@@ -145,6 +154,7 @@ export default function CampagnePage() {
   return (
     <div className="">
       <Breadcrumb pageName="Campagne" />
+
       <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
         <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
           <div className="flex flex-col">
@@ -163,7 +173,10 @@ export default function CampagnePage() {
             </div>
 
             <div className="relative inline-block text-left">
-              <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              <div
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+                title="Filter Campagnes"
+              >
                 <Filtration
                   columns={columnsCampagne}
                   onFilterChange={handleFilterChange}
@@ -171,18 +184,28 @@ export default function CampagnePage() {
               </div>
             </div>
 
-              <div 
-                          className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-
-                          <ExportButton value="campagnes" />
-              </div>
-
+            <div
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+              title="Export Campagnes"
+            >
+              <ExportButton value="campagnes" />
+            </div>
 
             <button
               onClick={openModal}
               className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
-              >
+              title="Add a campagne"
+            >
               <PlusIcon className="w-6 h-6 text-black" />
+            </button>
+
+            <button
+              onClick={goToTypePage}
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+              aria-label="Manage types"
+              title="Type Management"
+            >
+              <ListIcon className="w-6 h-6 text-black" />
             </button>
           </div>
         </div>
@@ -217,7 +240,7 @@ export default function CampagnePage() {
             campagne={editingCampagne || undefined}
             closeModal={closeModal}
             onSubmit={handleFormSubmit}
-            templates={templates} 
+            templates={templates}
           />
         )}
 

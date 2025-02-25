@@ -1,155 +1,130 @@
 import { CampagneType } from "@/types/types";
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react";
-import { Label } from "@radix-ui/react-label";
-import { useEffect, useState } from "react";
-import { Input } from "../ui/Input";
-import { Textarea } from "../ui/textarea";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/label";
 import { Button } from "../ui/button";
 
-interface TypeFormModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSubmit: (values: CampagneType) => void;
-  initialValues?: CampagneType | null;
-  isSubmitting?: boolean;
-  errors?: Record<string, string[]>;
+interface TypeFormProps {
+  type?: CampagneType;
+  closeModal: () => void;
+  onSubmit: (type: CampagneType) => void;
+  error: string;
+  successMessage: string;
+  setError: React.Dispatch<React.SetStateAction<string>>;
+  setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
 }
-
-export const TypeFormModal = ({ 
-  isOpen, 
-  onClose, 
-  onSubmit, 
-  initialValues,
-  isSubmitting = false,
-  errors = {}
-}: TypeFormModalProps) => {
-  const [formValues, setFormValues] = useState<CampagneType>({
-    id: 0,
-    name: '',
-    description: '',
-    created_at: '',
-    updated_at: ''
+export default function TypeFormModal({
+  type,
+  closeModal,
+  onSubmit,
+  error,
+  successMessage,
+  setError,
+  setSuccessMessage,
+}: TypeFormProps) {
+  const [formatData, setFormatData] = useState<Partial<CampagneType>>({
+    name: type?.name || "",
+    description: type?.description || "",
+    created_at: type?.created_at || "",
+    updated_at: type?.updated_at || "",
+    campagnes: type?.campagnes || [],
   });
-  
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    if (initialValues) {
-      setFormValues(initialValues);
-    } else {
-      setFormValues({
-        id: 0,
-        name: '',
-        description: '',
-        created_at: '',
-        updated_at: ''
-      });
-    }
-    // Reset touched state when form opens/changes
-    setTouched({});
-  }, [initialValues, isOpen]);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
+    setError("");
+    setSuccessMessage("");
+    try {
+      await onSubmit(formatData as CampagneType);
     
-    // Mark all fields as touched when submitting
-    const allTouched: Record<string, boolean> = {};
-    Object.keys(formValues).forEach(key => {
-      allTouched[key] = true;
-    });
-    setTouched(allTouched);
-    
-    onSubmit(formValues);
-  };
-
-  const handleInputChange = (field: keyof CampagneType, value: string) => {
-    setFormValues(prev => ({ ...prev, [field]: value }));
-    setTouched(prev => ({ ...prev, [field]: true }));
-  };
-
-  const handleBlur = (field: string) => {
-    setTouched(prev => ({ ...prev, [field]: true }));
-  };
-
-  const getFieldError = (field: string): string => {
-    if (touched[field] && errors[field]?.length > 0) {
-      return errors[field][0];
-    }
-    return '';
-  };
+    } catch (error: any) {
+  
+      setError(error.response?.data?.message || "An error occurred");
+      setLoading(false); 
+  }};
+  
+ 
 
   return (
-    <Modal 
-    className="  border  bg-white"
-    isOpen={isOpen} onOpenChange={onClose} size="md">
-      <ModalContent>
-        {(onClose) => (
-          <>
-            <ModalHeader className="flex flex-col gap-1">
-              {initialValues?.id ? `Edit Type: ${initialValues.name}` : 'Create New Type'}
-            </ModalHeader>
-            <ModalBody>
-              <form id="type-form" onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="name" className="block mb-1">Name</Label>
-                  <Input
-                    id="name"
-                    value={formValues.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                    onBlur={() => handleBlur('name')}
-                    required
-                    className={getFieldError('name') ? 'border-red-500' : ''}
-                  />
-                  {getFieldError('name') && (
-                    <p className="text-red-500 text-sm mt-1">{getFieldError('name')}</p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="description" className="block mb-1">Description</Label>
-                  <Textarea
-                    id="description"
-                    value={formValues.description || ''}
-                    onChange={(e) => handleInputChange('description', e.target.value)}
-                    onBlur={() => handleBlur('description')}
-                    className={getFieldError('description') ? 'border-red-500' : ''}
-                  />
-                  {getFieldError('description') && (
-                    <p className="text-red-500 text-sm mt-1">{getFieldError('description')}</p>
-                  )}
-                </div>
-              </form>
-            </ModalBody>
-            <ModalFooter>
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={onClose}
-                disabled={isSubmitting}
-              >
-                Cancel
-              </Button>
-              <Button 
-                type="submit" 
-                form="type-form"
-                disabled={isSubmitting}
-                className="bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center">
-                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    {initialValues?.id ? 'Updating...' : 'Creating...'}
-                  </span>
-                ) : (
-                  initialValues?.id ? 'Update' : 'Create'
-                )}
-              </Button>
-            </ModalFooter>
-          </>
-        )}
-      </ModalContent>
-    </Modal>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden outline-none focus:outline-none bg-black bg-opacity-50"
+      onClick={closeModal}
+    >
+      <div
+        className="relative w-full max-w-lg mx-auto my-6 h-[calc(100vh-3rem)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative flex flex-col w-full bg-white border-0 rounded-lg shadow-lg outline-none focus:outline-none max-h-[90vh]">
+          <div className="flex items-start justify-between p-5 border-b border-solid rounded-t border-blueGray-200">
+            <h3 className="text-xl font-semibold">
+              {type ? "Edit type" : "Create type"}{" "}
+            </h3>
+            <button
+              className="float-right p-1 ml-auto bg-transparent border-0 text-black opacity-50 text-2xl leading-none font-semibold outline-none focus:outline-none"
+              onClick={closeModal}
+            >
+              ×
+            </button>
+          </div>
+          <div className="relative p-6 flex-auto max-h-[70vh] overflow-y-auto scrollable-hidden">
+            {error && (
+              <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
+                {error}
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
+                {successMessage}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  value={formatData.name}
+                  onChange={(e) =>
+                    setFormatData({ ...formatData, name: e.target.value })
+                  }
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <textarea
+                  id="description"
+                  className="w-full p-2 border rounded-md"
+                  value={formatData.description}
+                  onChange={
+                    (e) =>
+                      setFormatData({...formatData , description: e.target.value })
+                  }
+                  rows={3}
+                />
+              </div>
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeModal}
+                  disabled={loading}
+                  className="hover:bg-gray-100"
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="text-white">
+                  {loading ? "Saving..." : type ? "Update" : "Create"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
   );
-};
+}
