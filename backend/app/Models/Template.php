@@ -17,7 +17,7 @@ class Template extends Model
         'variables',
         'language',
         'character_count',
-       
+        'user_id',
     ];
 
     protected $casts = [
@@ -25,7 +25,7 @@ class Template extends Model
         'variables' => 'array',
     ];
 
-    public function creator()
+    public function user()
     {
         return $this->belongsTo(User::class);
     }

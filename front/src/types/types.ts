@@ -90,6 +90,16 @@ export interface Campagne {
   created_at?: string;
   updated_at?: string;
 }
+
+export interface CampagneType {
+  id? : number;
+  name: string;
+  description?: string;
+  created_at?: string;
+  updated_at?: string;
+  campagnes?: Campagne[];
+
+}
 export interface User {
   id?: number; // Optional as it might be generated on creation
   name: string;

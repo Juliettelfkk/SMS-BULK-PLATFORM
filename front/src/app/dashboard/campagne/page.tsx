@@ -46,6 +46,8 @@ export default function CampagnePage() {
         title: "Error",
         description: error.message || "Failed to fetch campagnes",
         variant: "destructive",
+        className: "bg-red-500 text-white",
+
       });
       setCampagnes([]);
     } finally {
@@ -109,6 +111,7 @@ export default function CampagnePage() {
         title: "Error",
         description: error.message || "Failed to delete campagne",
         variant: "destructive",
+        className: "bg-red-500 text-white",
       });
     } finally {
       setIsDeleteModalOpen(false);

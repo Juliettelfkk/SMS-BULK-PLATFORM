@@ -41,10 +41,14 @@ class TypeController extends Controller
         ]);
     }
 
-    public function store(TypeRequest $request): TypeResource
+    public function store(TypeRequest $request): JsonResponse
     {
         $type = $this->typeService->storeType($request->validated());
-        return new TypeResource($type);
+
+        return response()->json([
+            'message' => 'Type created successfully!',
+            'data' => new TypeResource($type)
+        ], 201);
     }
 
     public function show(Type $type): TypeResource
@@ -53,10 +57,14 @@ class TypeController extends Controller
     }
 
 
-    public function update(TypeRequest $request, Type $type): TypeResource
+    public function update(TypeRequest $request, Type $type): JsonResponse
     {
         $updatedType = $this->typeService->updateType($type, $request->validated());
-        return new TypeResource($updatedType);
+
+        return response()->json([
+            'message' => 'Type updated successfully!',
+            'data' => new TypeResource($updatedType)
+        ]);
     }
 
     public function destroy(Type $type): JsonResponse

@@ -4,6 +4,7 @@ import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
 import type {
   Campagne,
+  CampagneType,
   TableColumn as Column,
   Contact,
   ContactGroup,
@@ -668,4 +669,53 @@ export const columnsGroup: Column<ContactGroup>[] = [
   { header: "ACTIONS", key: "actions", sortable: false },
 
 
+];
+
+export const ColumnsType : Column<CampagneType>[] = [
+  {
+    header: "NAME",
+    key: "name",
+    render: (type: CampagneType) => (
+      <span className="font-medium text-gray-800">{type.name}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "DESCRIPTION",
+    key: "description",
+    render: (type: CampagneType) => (
+      <span className="text-gray-600 max-w-[200px] truncate">
+        {type.description || '-'}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "CAMPAGNE",
+    key: "campagnes_count",
+    render: (type: CampagneType) => (
+      <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+        {type.campagnes && type.campagnes.length > 0 ? type.campagnes.length : "No campagne"}
+      </span>
+    ),
+    sortable: true
+  }
+,  
+
+  {
+    header : "DATE" , 
+    key : "created_at",
+    render: (type: CampagneType) => (
+      <div className="flex flex-col">
+        <span className="text-gray-600">
+          {new Date(type.created_at || '').toLocaleDateString()}
+        </span>
+        <span className="text-xs text-gray-400">
+          {new Date(type.created_at || '').toLocaleTimeString()}
+        </span>
+      </div>
+    ),
+    sortable: true
+  },
+  { header: "ACTIONS", key: "actions", sortable: false },
 ];

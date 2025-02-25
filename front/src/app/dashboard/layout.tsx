@@ -53,7 +53,7 @@ export default function DashboardLayout({
 
         {/* Main Content */}
         <main
-          className={`flex-1 transition-all duration-300 min-h-screen
+          className={` flex-1 transition-all duration-300 min-h-screen
             w-full pl-0
             ${isRTL ? 'sm:pr-[180px]' : 'sm:pl-[180px]'}
             ${isRTL ? 'md:pr-[200px]' : 'md:pl-[200px]'}

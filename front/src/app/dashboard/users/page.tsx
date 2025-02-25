@@ -42,6 +42,10 @@ export default function Users() {
     // Optionally reset to first page when filters change
     setCurrentPage(1);
   };
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    setCurrentPage(1); // Reset current page when searching
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -62,6 +66,7 @@ export default function Users() {
         open: true,
         title: "Error",
         description: error.message || "Failed to fetch users",
+        className: "bg-red-500 text-white",
         variant: "destructive",
       });
       setUsers([]);
@@ -74,10 +79,7 @@ export default function Users() {
     fetchUsers();
   }, [currentPage, searchTerm, filters]);
 
-  const handleSearch = (term: string) => {
-    setSearchTerm(term);
-    setCurrentPage(1); // Reset current page when searching
-  };
+  
 
   //useCallBack for memoizing functions to avoid unnecessary re-renders
   const openModal = useCallback(() => {
