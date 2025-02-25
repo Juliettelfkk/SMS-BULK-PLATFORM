@@ -81,6 +81,7 @@ export interface Campagne {
   name: string;
   description?: string;
   template_id?: number;
+  type_id? : number ,
   template?: Template;
   status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
   scheduled_at?: string;

@@ -16,6 +16,8 @@ import Breadcrumb from "@/components/ui/Breadcrumb";
 import { ListIcon, PlusIcon, TypeIcon } from "lucide-react";
 import { useTemplates } from "@/hooks/useTemplates";
 import { useRouter } from "next/navigation";
+import { useTypes } from "@/hooks/useTypes";
+
 
 export default function CampagnePage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,6 +35,8 @@ export default function CampagnePage() {
   const [campagneToDelete, setCampagneToDelete] = useState<number | null>(null);
   const [filters, setFilters] = useState<FilterCondition[]>([]);
   const { templates, loading: templatesLoading } = useTemplates();
+  const { types, loading: typesLoading } = useTypes();
+
 
   const router = useRouter();
 
@@ -241,6 +245,8 @@ export default function CampagnePage() {
             closeModal={closeModal}
             onSubmit={handleFormSubmit}
             templates={templates}
+            types={types}
+
           />
         )}
 

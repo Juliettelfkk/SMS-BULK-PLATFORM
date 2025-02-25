@@ -127,7 +127,7 @@ export default function Types() {
     }
   };
 
-  const handleFormSubmit = async (typeData: CampagneType) => { 
+  const handleFormSubmit = async (typeData: CampagneType) => {
     try {
       if (editType) {
         await TypeApi.update(editType.id!, typeData);
@@ -154,17 +154,17 @@ export default function Types() {
       if (error.response?.data?.errors) {
         const errors = error.response.data.errors;
         const errorMessages = Object.values(errors).flat().join(", ");
-        
+
         setError(errorMessages); // Display errors in form
-        
+
         throw error;
       } else {
         toast({
           open: true,
           title: "Error",
-          description: 
-            error.response?.data?.message || 
-            error.message || 
+          description:
+            error.response?.data?.message ||
+            error.message ||
             "Failed to save type",
           className: "bg-red-500 text-white",
           variant: "destructive",
@@ -182,9 +182,7 @@ export default function Types() {
 
   return (
     <div className="">
-     
-
-     <Button
+      <Button
         variant="ghost"
         onClick={() => router.back()}
         className="text-blue-500 font-bold hover:text-blue-700 flex items-center"
@@ -193,8 +191,6 @@ export default function Types() {
         Back to Campagne
       </Button>
 
-
-       
       <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
         <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
           <div className="flex flex-col">
@@ -264,14 +260,13 @@ export default function Types() {
         )}
 
         <DeleteModal
-        isOpen = {isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={confirmDelete}
-        description={`Are you sure you want to delete ${getTypeNameById(
-          typeToDelete
-        )}?`}
+          isOpen={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={confirmDelete}
+          description={`Are you sure you want to delete ${getTypeNameById(
+            typeToDelete
+          )}?`}
         />
-
       </div>
     </div>
   );

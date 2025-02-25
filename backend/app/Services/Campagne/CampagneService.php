@@ -36,6 +36,7 @@ class CampagneService
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'template_id' => $data['template_id'] ?? null,
+                'type_id' => $data['type_id'] ?? null ,
                 'status' => 'draft',
                 'scheduled_at' => $data['scheduled_at'] ?? null,
                 'created_by' => auth()->id()
@@ -75,6 +76,7 @@ class CampagneService
                 'name' => $data['name'] ?? $Campagne->name,
                 'description' => $data['description'] ?? $Campagne->description,
                 'template_id' => $data['template_id'] ?? $Campagne->template_id,
+                'type_id' => $data['type_id'] ?? $Campagne->type_id ,
                 'scheduled_at' => $data['scheduled_at'] ?? $Campagne->scheduled_at,
             ]);
 

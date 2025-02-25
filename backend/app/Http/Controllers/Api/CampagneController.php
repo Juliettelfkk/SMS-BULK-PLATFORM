@@ -43,6 +43,7 @@ class CampagneController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'template_id' => 'nullable|exists:templates,id',
+            'type_id' => 'nullable|exists:types,id',
             'scheduled_at' => 'nullable|date|after:now',
             'contacts' => 'nullable|array',
             'contacts.*' => 'exists:contacts,id',
@@ -64,6 +65,7 @@ class CampagneController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
             'template_id' => 'nullable|exists:templates,id',
+            'type_id' => 'nullable|exists:types,id',
             'scheduled_at' => 'nullable|date|after:now',
             'contacts' => 'nullable|array',
             'contacts.*' => 'exists:contacts,id'

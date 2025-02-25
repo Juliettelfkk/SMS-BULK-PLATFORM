@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Campagne } from "@/types/types";
+import { Campagne, CampagneType } from "@/types/types";
 import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
 import { ChevronDown } from "lucide-react";
@@ -32,6 +32,7 @@ interface CampagneFormProps {
   setError: React.Dispatch<React.SetStateAction<string>>;
   setSuccessMessage: React.Dispatch<React.SetStateAction<string>>;
   templates: Template[];
+  types: CampagneType[];
 }
 
 export default function CampagneForm({
@@ -43,11 +44,13 @@ export default function CampagneForm({
   setError,
   setSuccessMessage,
   templates,
+  types,
 }: CampagneFormProps) {
   const [formData, setFormData] = useState<Campagne>({
     name: campagne?.name || "",
     description: campagne?.description || "",
     template_id: campagne?.template_id,
+    type_id: campagne?.type_id,
     status: campagne?.status || "draft",
     scheduled_at: campagne?.scheduled_at || "", // Initialize with empty string
   });
@@ -67,6 +70,8 @@ export default function CampagneForm({
 
   const [loading, setLoading] = useState(false);
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
+  const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+
   const [selectedOption, setSelectedOption] = useState<
     "contact" | "group" | ""
   >("");
@@ -81,48 +86,47 @@ export default function CampagneForm({
 
     // Client-side validation for scheduled_at
     if (formData.scheduled_at) {
-        const scheduledDate = new Date(formData.scheduled_at);
-        const now = new Date();
-        
-        if (scheduledDate <= now) {
-            setError("Scheduled date must be in the future");
-            setLoading(false);
-            return;
-        }
+      const scheduledDate = new Date(formData.scheduled_at);
+      const now = new Date();
+
+      if (scheduledDate <= now) {
+        setError("Scheduled date must be in the future");
+        setLoading(false);
+        return;
+      }
     }
 
     console.log("Submitting formData:", formData);
 
     try {
-        await onSubmit(formData);
-  
+      await onSubmit(formData);
     } catch (error: any) {
-        console.log("Error response:", error.response?.data);
+      console.log("Error response:", error.response?.data);
 
-        // Handle different types of error responses
-        if (error.response?.data?.errors) {
-            // API validation errors
-            const errorMessages = Object.entries(error.response.data.errors)
-                .map(([field, messages]: [string, any]) => {
-                    return Array.isArray(messages) ? messages[0] : messages;
-                })
-                .join(", ");
-            setError(errorMessages);
-        } else if (error.response?.data?.message) {
-            // Direct error message from API
-            setError(error.response.data.message);
-        } else if (error.message) {
-            // Regular error object
-            setError(error.message);
-        } else {
-            // Fallback error message
-            setError("An unexpected error occurred");
-        }
+      // Handle different types of error responses
+      if (error.response?.data?.errors) {
+        // API validation errors
+        const errorMessages = Object.entries(error.response.data.errors)
+          .map(([field, messages]: [string, any]) => {
+            return Array.isArray(messages) ? messages[0] : messages;
+          })
+          .join(", ");
+        setError(errorMessages);
+      } else if (error.response?.data?.message) {
+        // Direct error message from API
+        setError(error.response.data.message);
+      } else if (error.message) {
+        // Regular error object
+        setError(error.message);
+      } else {
+        // Fallback error message
+        setError("An unexpected error occurred");
+      }
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-};
-  
+  };
+
   const onContactsSelected = useCallback((selectedIds: number[]) => {
     setFormData((prev) => ({
       ...prev,
@@ -136,9 +140,6 @@ export default function CampagneForm({
       contact_groups: selectedIds,
     }));
   }, []);
-
-
-  
 
   return (
     <div
@@ -197,7 +198,55 @@ export default function CampagneForm({
                   rows={3}
                 />
               </div>
-              <div>
+              <div className="space-y-4" >
+                <Label htmlFor="type">Type</Label>
+                <div className="relative">
+                  <div
+                    className="flex items-center justify-between border rounded-md p-2 cursor-pointer"
+                    onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
+                  >
+                    <span>
+                      {types.find((t) => t.id === formData.type_id)?.name ||
+                        "Select a type"}
+                    </span>
+                    <ChevronDown className="w-4 h-4" />
+                  </div>
+                  {isTypeDropdownOpen && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg top-full">
+                      <div className="max-h-[200px] overflow-y-auto scrollable-hidden">
+                        {types.map((type) => (
+                          <div
+                            key={type.id}
+                            className={`p-2 cursor-pointer hover:bg-gray-100 ${
+                              formData.type_id === type.id ? "bg-blue-50" : ""
+                            }`}
+                            onClick={() => {
+                              setFormData({
+                                ...formData,
+                                type_id:
+                                  formData.type_id === type.id
+                                    ? undefined
+                                    : type.id,
+                              });
+                              setIsTypeDropdownOpen(false);
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={formData.type_id === type.id}
+                              readOnly
+                              className="mr-2 accent-blue-600"
+                            />
+                            {type.name}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                </div>
+
+              <div className="space-y-4" >
                 <Label htmlFor="template">Template</Label>
                 <div className="relative">
                   <div
@@ -264,6 +313,7 @@ export default function CampagneForm({
                   )}
                 </div>
               </div>
+
               <div className="space-y-4">
                 <Label>Assignment Method</Label>
                 <Select
@@ -305,22 +355,20 @@ export default function CampagneForm({
               </div>
 
               <div>
-              
-                  <div>
-                    <Label htmlFor="scheduled_at">Schedule</Label>
-                    <Input
-                      id="scheduled_at"
-                      type="datetime-local"
-                      value={formData.scheduled_at}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          scheduled_at: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-               
+                <div>
+                  <Label htmlFor="scheduled_at">Schedule</Label>
+                  <Input
+                    id="scheduled_at"
+                    type="datetime-local"
+                    value={formData.scheduled_at}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        scheduled_at: e.target.value,
+                      })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end space-x-2 pt-4">
