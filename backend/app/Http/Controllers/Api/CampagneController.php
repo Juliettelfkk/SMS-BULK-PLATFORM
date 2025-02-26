@@ -79,6 +79,16 @@ class CampagneController extends Controller
         }
     }
 
+    public function show(Campagne $campagne)
+    {
+        try {
+            $campagne = $this->campagneService->getCampagne($campagne);
+            return $this->successResponse($campagne, 'Campagne retrieved successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+
     public function destroy(Campagne $campagne)
     {
         try {

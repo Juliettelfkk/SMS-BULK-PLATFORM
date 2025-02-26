@@ -1,5 +1,6 @@
 import { FilterCondition } from '@/components/Filtration';
 import api from './axiosConfig';
+import { Contact } from '@/types/types';
 
 interface Campagne {
   id?: number;
@@ -8,7 +9,7 @@ interface Campagne {
   template_id?: number;
   status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
   scheduled_at?: string;
-  contacts?: number[];
+  contacts?: Contact[];
   contact_groups?: number[];
   created_by?: number;
 }
@@ -44,10 +45,21 @@ class CampagneService {
           filters: filters,
         },
       });
+      
       return response.data;
     } catch (error: any) {
       throw this.handleError(error);
     }
+  }
+
+  async getCampagneById (id : number):Promise<Campagne>{
+    try{
+      const response = await api.get(`/api/campagnes/${id}`);
+      return response.data.data ;
+    }catch (error: any) {
+      throw error.response?.data || error;
+    }
+
   }
 
   async createCampagne(campagneData: Campagne): Promise<Campagne> {

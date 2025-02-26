@@ -27,6 +27,10 @@ class CampagneService
         return $query->paginate($perPage);
     }
 
+    public function getCampagne (Campagne $campagne ){
+        return $campagne->load(['template', 'contacts', 'creator', 'type']);
+    }
+
     public function createCampagne(array $data)
     {
         try {

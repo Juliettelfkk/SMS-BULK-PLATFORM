@@ -18,7 +18,6 @@ import { useTemplates } from "@/hooks/useTemplates";
 import { useRouter } from "next/navigation";
 import { useTypes } from "@/hooks/useTypes";
 
-
 export default function CampagnePage() {
   const [isOpen, setIsOpen] = useState(false);
   const [campagnes, setCampagnes] = useState<Campagne[]>([]);
@@ -36,7 +35,6 @@ export default function CampagnePage() {
   const [filters, setFilters] = useState<FilterCondition[]>([]);
   const { templates, loading: templatesLoading } = useTemplates();
   const { types, loading: typesLoading } = useTypes();
-
 
   const router = useRouter();
 
@@ -132,6 +130,11 @@ export default function CampagnePage() {
     }
   };
 
+  const handleView = useCallback((campagne: Campagne) => {
+    console.log("id" + campagne.id) ;
+    router.push(`/dashboard/campagne/${campagne.id}`);
+  }, []);
+
   const handleFormSubmit = async (campagneData: Campagne) => {
     try {
       if (editingCampagne) {
@@ -155,6 +158,14 @@ export default function CampagnePage() {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="">
       <Breadcrumb pageName="Campagne" />
@@ -167,6 +178,10 @@ export default function CampagnePage() {
               Total {totalElements} records
             </span>
           </div>
+          
+
+
+
 
           <div className="flex justify-end align-bottom md:flex-row items-center gap-4 w-full md:w-auto">
             <div className="w-full sm:w-80">
@@ -223,6 +238,7 @@ export default function CampagnePage() {
             onDelete={handleDelete}
             searchTerm={searchTerm}
             filters={filters}
+            handleView={handleView}
           />
         </div>
 
@@ -246,7 +262,6 @@ export default function CampagnePage() {
             onSubmit={handleFormSubmit}
             templates={templates}
             types={types}
-
           />
         )}
 

@@ -81,11 +81,13 @@ export interface Campagne {
   name: string;
   description?: string;
   template_id?: number;
-  type_id? : number ,
+  type_id? : number ;
+  type?:CampagneType;
   template?: Template;
+  creator?: User;
   status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
   scheduled_at?: string;
-  contacts?: number[];
+  contacts?: Contact[]; 
   contact_groups?: number[];
   created_by?: number;
   created_at?: string;

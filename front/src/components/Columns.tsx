@@ -207,6 +207,22 @@ export const columnsCampagne: Column<Campagne>[] = [
     ),
     sortable: true,
   },
+  {
+    header : "TYPE",
+    key : "type.name" ,
+    render: (campagne: Campagne) => (
+      <span
+      className={`px-3 py-1 rounded-full ${
+        campagne.type?.name
+          ? "bg-green-200 text-green-800" // Green rounded badge if type exists
+          : "bg-gray-200 text-gray-600"   // Gray badge if no type
+      }`}
+    >
+      {campagne.type?.name || "No type"}
+    </span>
+
+    ),
+  },
 //  {
 //   header : "CONTACTS",
 //   key : "contacts_count",
