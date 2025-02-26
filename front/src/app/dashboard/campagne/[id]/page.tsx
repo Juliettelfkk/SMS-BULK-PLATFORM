@@ -237,10 +237,36 @@ export default function CampaignDetail() {
           </div>
         </Card>
         <Card className="p-6 border border-gray-200 dark:border-gray-700">
-
-            
-
-        </Card>
+  <div className="flex flex-col space-y-4">
+    <h3 className="text-lg font-medium">Message Preview</h3>
+    
+    <div className="flex flex-col max-w-xs">
+      {/* SMS Message Bubble */}
+      <div className="relative bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none shadow-sm">
+        {campagne?.description ? (
+          <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+            {campagne.description}
+          </p>
+        ) : campagne?.template?.content ? (
+          <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+            {campagne.template.content}
+          </p>
+        ) : (
+          <p className="text-sm text-gray-400 italic">
+            No message content available
+          </p>
+        )}
+        
+        {/* Time stamp */}
+        <div className="text-xs text-gray-500 mt-1 text-right">
+          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </div>
+      </div>
+    </div>
+    
+   
+  </div>
+</Card>
         <Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
           <Tabs defaultValue="template" className="w-full">
             <TabsList>
