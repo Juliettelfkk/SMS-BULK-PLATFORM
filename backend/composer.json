@@ -11,7 +11,9 @@
         "laravel/framework": "^9.19",
         "laravel/sanctum": "^3.3",
         "laravel/tinker": "^2.7",
+        "league/csv": "^9.22",
         "maatwebsite/excel": "^1.1",
+        "phpoffice/phpspreadsheet": "^4.1",
         "rap2hpoutre/fast-excel": "^5.5"
     },
     "require-dev": {

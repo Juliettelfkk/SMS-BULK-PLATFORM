@@ -14,27 +14,46 @@ import {
 export default function FileUploadHandler({ onUploadSuccess }: { onUploadSuccess: () => void }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
+  const [selectedGroups, setSelectedGroups] = useState<number[]>([]);
   const { toast } = useToast();
 
   const handleFileUpload = async (file: File) => {
     setIsProcessing(true);
     setError('');
-
+  
+    // Log file information for debugging
+    console.log('File details:', {
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      lastModified: new Date(file.lastModified).toISOString()
+    });
+  
     try {
-      if (!file.name.toLowerCase().endsWith('.csv')) {
-        throw new Error('Please upload a CSV file');
+      // Check file extension
+      const fileExtension = file.name.split('.').pop()?.toLowerCase();
+      if (!fileExtension || !['csv', 'xlsx', 'xls'].includes(fileExtension)) {
+        throw new Error('Please upload a CSV or Excel file (csv, xlsx, xls)');
       }
-
-      await contactService.importContactsFromCSV(file);
+  
+      // Use the uploadContactFile method from contactService
+      const result = await contactService.uploadContactFile(file, selectedGroups);
       
       toast({
-        description: "Contacts imported successfully",
+        description: "File uploaded successfully. Processing contacts...",
         className: "bg-green-500 text-white",
       });
       
       onUploadSuccess();
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Error processing CSV file';
+    } catch (err: any) {
+      // Enhanced error logging
+      console.error('File upload error:', err);
+      if (err.response) {
+        console.error('Response data:', err.response.data);
+      }
+      
+      // Handle error from the API or from validation
+      const errorMessage = err.message || 'Error uploading file';
       setError(errorMessage);
       toast({
         title: "Error",
@@ -71,7 +90,7 @@ export default function FileUploadHandler({ onUploadSuccess }: { onUploadSuccess
           onClick={() => document.getElementById('file-upload')?.click()}
           disabled={isProcessing}
         >
-          Upload CSV
+          Upload File
         </Button>
       </div>
 
@@ -87,7 +106,7 @@ export default function FileUploadHandler({ onUploadSuccess }: { onUploadSuccess
       >
         <input
           type="file"
-          accept=".csv"
+          accept=".csv,.xlsx,.xls"
           onChange={handleFileChange}
           className="hidden"
           id="file-upload"
@@ -104,8 +123,11 @@ export default function FileUploadHandler({ onUploadSuccess }: { onUploadSuccess
                   <span className="inline-block animate-spin">⌛</span>
                 </span>
               ) : (
-                'Drag and drop your CSV file here or click the upload button'
+                'Drag and drop your file here or click the upload button'
               )}
+            </p>
+            <p className="text-xs text-gray-500 mt-1">
+              Supported formats: CSV, Excel (XLSX, XLS)
             </p>
           </div>
         </div>
@@ -120,7 +142,7 @@ export default function FileUploadHandler({ onUploadSuccess }: { onUploadSuccess
           <Alert className="mt-4">
             <AlertTitle>File Requirements</AlertTitle>
             <AlertDescription>
-              The CSV file should include the following columns:
+              The file should include the following columns:
               <ul className="list-disc list-inside mt-2 space-y-1">
                 <li><code className="text-sm bg-gray-100 px-1 rounded">phone_number</code> (required)</li>
                 <li><code className="text-sm bg-gray-100 px-1 rounded">full_name</code> (optional)</li>

@@ -13,7 +13,7 @@ import type {
 } from "@/types/types";
 import { Badge } from "./ui/badge";
 import Link from "next/link";
-import { EyeIcon, PencilIcon, Shield, ShieldAlert, TrashIcon } from "lucide-react";
+import { Eye, EyeIcon, PencilIcon, Shield, ShieldAlert, Trash, TrashIcon } from "lucide-react";
 
 export const columns: Column<Role>[] = [
   {
@@ -188,6 +188,37 @@ export const columnsContact: TableColumn<Contact>[] = [
   { header: "ACTIONS", key: "actions", sortable: false },
 ];
 
+export const columnsFiles: TableColumn<File>[] = [
+  {
+    header: "FILE NAME",
+    key: "original_filename", // Changed from file_name to match API response
+    sortable: true,
+  },
+  {
+    header: "TOTAL CONTACTS", // Added field from API response
+    key: "total_contacts",
+    sortable: true,
+  },
+  {
+    header: "IMPORTED AT",
+    key: "created_at",
+    render: (file: any) => (
+      <span>{new Date(file.created_at).toLocaleString()}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "ACTIONS",
+    key: "actions",
+    render: (file: any) => (
+      <div className="flex items-center gap-2">
+        <Eye className="w-5 h-5 text-blue-600 hover:text-blue-800 transition-colors cursor-pointer" />
+        <Trash className="w-5 h-5 text-red-600 hover:text-red-800 transition-colors cursor-pointer" />
+      </div>
+    ),
+    sortable: false,
+  },
+];
 export const columnsCampagne: Column<Campagne>[] = [
   {
     header: "NAME",

@@ -33,6 +33,7 @@ const menuItems = [
         label: "Contact", 
         subItems: [
           { label: "contactManagement", href: "/dashboard/contact" },
+          { label: "contactListsManagement", href: "/dashboard/contact/lists" },
           { label: "groupManagement", href: "/dashboard/contact/groups" },
           { label: "blacklistManagement", href: "/dashboard/contact/blacklist" }
         ]

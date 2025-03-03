@@ -38,7 +38,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:manage_contacts')->group(function () {
     });
 
-
+        // New file-related routes
+        Route::post('contact/upload', [ContactController::class, 'upload']);
+        Route::get('contact/files', [ContactController::class, 'files']);
+        Route::get('contact/files/{id}', [ContactController::class, 'getFile']);
+        Route::get('contact/download/{id}', [ContactController::class, 'download']);
+        Route::get('contact/files/{id}/contacts', [ContactController::class, 'contactsFromFile']);
 
 
 
