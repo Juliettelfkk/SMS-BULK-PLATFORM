@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
@@ -16,6 +14,8 @@ import {
   GripVertical,
   AlertCircle,
   CheckCircle,
+  Upload,
+  FileSpreadsheet,
 } from "lucide-react";
 import { formatDate, set } from "date-fns";
 import {
@@ -27,6 +27,9 @@ import {
 } from "@/components/ui/select";
 import { DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
 import StandardVariablesButton from "./StandardVariablesButton";
+import Papa from "papaparse";
+import * as XLSX from "xlsx";
+
 interface TemplateFormProps {
   template?: Template | null;
   closeModal: () => void;
@@ -48,6 +51,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
 }) => {
   const { toast } = useToast();
   const textAreaRef = useRef(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const keywordTimeoutRef = useRef<number | null>(null);
   const languages = ["English", "French", "Arabic", "Amazigh"];
 
@@ -64,6 +68,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inputValue, setInputValue] = useState("");
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
 
   useEffect(() => {
     if (template) {
@@ -74,12 +79,13 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
         type: template.type,
         language: template.language,
         character_count: template.character_count,
+        variables: template.variables || [],
         created_at: template.created_at,
       });
     }
   }, [template]);
 
-  // Scan content for variables when it changes
+  // Auto-detect variables and update type when content changes
   useEffect(() => {
     const matches = formData.content.match(/\{([^}]+)\}/g) || [];
     const extractedVariables = matches.map((match) => match.slice(1, -1));
@@ -90,8 +96,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     );
 
     if (newVariables.length > 0) {
+      // If we have variables, automatically set type to dynamic
       setFormData((prev) => ({
         ...prev,
+        type: "dynamic",
         variables: Array.isArray(prev.variables)
           ? [...prev.variables, ...newVariables]
           : [...newVariables],
@@ -113,6 +121,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       if (value.trim() && !formData.variables?.includes(value.trim())) {
         setFormData((prev) => ({
           ...prev,
+          type: "dynamic", // Set type to dynamic when adding variables
           variables: Array.isArray(prev.variables)
             ? [...prev.variables, value.trim()]
             : [value.trim()],
@@ -128,6 +137,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       if (!formData.variables?.includes(inputValue.trim())) {
         setFormData((prev) => ({
           ...prev,
+          type: "dynamic", // Set type to dynamic when adding variables
           variables: Array.isArray(prev.variables)
             ? [...prev.variables, inputValue.trim()]
             : [inputValue.trim()],
@@ -238,6 +248,127 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     return formattedText;
   };
 
+  // File upload handling
+  const handleFileUploadClick = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsProcessingFile(true);
+    setError("");
+
+    try {
+      const fileExtension = file.name.split(".").pop()?.toLowerCase();
+      
+      if (fileExtension === "csv") {
+        // Handle CSV file
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const csvText = event.target?.result as string;
+          
+          Papa.parse(csvText, {
+            header: true,
+            skipEmptyLines: true,
+            complete: (results: { data: string | any[]; meta: { fields: any; }; }) => {
+              if (results.data.length > 0 && results.meta.fields) {
+                // Get unique column headers
+                const headers = results.meta.fields;
+                addVariablesFromColumns(headers);
+              } else {
+                setError("No data or headers found in the CSV file.");
+              }
+              setIsProcessingFile(false);
+            },
+            error: (error: { message: any; }) => {
+              setError(`Error parsing CSV: ${error.message}`);
+              setIsProcessingFile(false);
+            }
+          });
+        };
+        reader.readAsText(file);
+      } else if (fileExtension === "xlsx" || fileExtension === "xls") {
+        // Handle Excel file
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = new Uint8Array(event.target?.result as ArrayBuffer);
+            const workbook = XLSX.read(data, { type: "array" });
+            
+            // Get the first worksheet
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            
+            // Convert to JSON to extract headers
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            
+            if (jsonData.length > 0) {
+              // First row should be headers
+              const headers = jsonData[0] as string[];
+              if (headers.length > 0) {
+                addVariablesFromColumns(headers);
+              } else {
+                setError("No headers found in the Excel file.");
+              }
+            } else {
+              setError("No data found in the Excel file.");
+            }
+          } catch (error) {
+            setError(`Error processing Excel file: ${error instanceof Error ? error.message : String(error)}`);
+          }
+          setIsProcessingFile(false);
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        setError("Unsupported file format. Please upload a CSV or Excel file.");
+        setIsProcessingFile(false);
+      }
+      
+      // Reset file input to allow selecting the same file again
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      
+    } catch (error) {
+      setError(`Error processing file: ${error instanceof Error ? error.message : String(error)}`);
+      setIsProcessingFile(false);
+    }
+  };
+
+  const addVariablesFromColumns = (columns: string[]) => {
+    // Filter out empty column names and remove duplicates
+    const validColumns = columns.filter(col => col && col.trim() !== "");
+    
+    // Only add columns that aren't already in variables
+    const newVariables = validColumns.filter(
+      col => !formData.variables?.includes(col)
+    );
+    
+    if (newVariables.length > 0) {
+      toast({
+        title: "Variables Added",
+        description: `Added ${newVariables.length} variables from file.`,
+      });
+      
+      setFormData(prev => ({
+        ...prev,
+        type: "dynamic", // Set to dynamic when we have variables
+        variables: Array.isArray(prev.variables)
+          ? [...prev.variables, ...newVariables]
+          : [...newVariables]
+      }));
+    } else {
+      toast({
+        title: "No New Variables",
+        description: "No new variables found or all variables already exist.",
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -261,6 +392,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       setIsSubmitting(false);
     }
   };
+
   const currentDate = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "numeric",
@@ -268,234 +400,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
   });
 
   return (
-    //     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
-    //       <div className="bg-white rounded-lg p-6 w-full max-w-6xl flex flex-col md:flex-row gap-6 max-h-[90vh] overflow-y-auto">
-    //         {/* Form Section */}
-    //         <div className="flex-1">
-    //           <h2 className="text-xl font-semibold mb-4">
-    //             {template ? "Edit Template" : "Create Template"}
-    //           </h2>
-    //           {successMessage && (
-    //             <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
-    //               {successMessage}
-    //             </div>
-    //           )}
-    //           {error && (
-    //             <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
-    //               {error}
-    //             </div>
-    //           )}
-
-    //           <form onSubmit={handleSubmit}>
-    //             <div className="mb-4">
-    //               <label className="block text-sm font-medium text-gray-700">Name</label>
-    //               <input
-    //                 type="text"
-    //                 id="name"
-    //                 value={formData.name}
-    //                 onChange={(e) =>
-    //                   setFormData((prev) => ({ ...prev, name: e.target.value }))
-    //                 }
-    //                 className="mt-1 p-2 w-full border rounded-md"
-    //                 required
-    //               />
-    //             </div>
-    //             <div className="mb-4">
-    //               <label
-    //                 htmlFor="type"
-    //                 className="block text-sm font-medium text-gray-700"
-    //               >
-    //                 Type
-    //               </label>
-    //               <select
-    //                 id="type"
-    //                 value={formData.type}
-    //                 onChange={(e) => {
-    //                   const type = e.target.value as "static" | "dynamic";
-    //                   if (type === "static" || type === "dynamic") {
-    //                     setFormData((prev) => ({ ...prev, type }));
-    //                   }
-    //                 }}
-    //                 className="mt-1 p-2 w-full border rounded-md"
-    //                 required
-    //               >
-    //                 <option value="static">Static</option>
-    //                 <option value="dynamic">Dynamic</option>
-    //               </select>
-    //             </div>
-    //             {formData.type === "dynamic" && (
-    //               <div className="mb-4">
-    //                 <label className="block text-sm font-medium text-gray-700">
-    //                   Variables
-    //                 </label>
-    //                 <div className="border rounded-lg p-2 min-h-24 bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
-    //                   <div className="flex flex-wrap gap-2 mb-2">
-    //                     {formData.variables?.map(
-    //                       (keyword: string, index: number) => (
-    //                         <div
-    //                           key={index}
-    //                           draggable
-    //                           onDragStart={(e) => handleDragStart(e, keyword)}
-    //                           className="group flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm transition-colors"
-    //                         >
-    //                           <span
-    //                             onClick={() => handleKeywordClick(keyword)}
-    //                             className="cursor-pointer hover:text-blue-600 flex items-center gap-1"
-    //                           >
-    //                             <span className="opacity-50 group-hover:opacity-100">
-    //                               ⋮
-    //                             </span>
-    //                             {keyword}
-    //                           </span>
-    //                           <button
-    //                             type="button" // Explicitly prevents the button from submitting the form
-    //                             onClick={(e) => {
-    //                               e.preventDefault();
-    //                               e.stopPropagation();
-    //                               removeKeyword(index);
-    //                             }}
-    //                             className="hover:text-blue-600 font-bold ml-1"
-    //                           >
-    //                             ×
-    //                           </button>
-    //                         </div>
-    //                       )
-    //                     )}
-    //                   </div>
-
-    //                   <input
-    //                     type="text"
-    //                     value={inputValue}
-    //                     onChange={handleInputChange}
-    //                     onKeyDown={handleKeyDown}
-    //                     placeholder="Type a keyword and wait or press Enter..."
-    //                     className="w-full border-none focus:outline-none p-1"
-    //                   />
-    //                 </div>
-    //               </div>
-    //             )}
-    //             <div className="mb-4">
-    //               <div className="flex justify-between ">
-    //               <label
-    //                 htmlFor="content"
-    //                 className="block  text-sm font-medium text-gray-700"
-    //               >
-    //                 Content (drag or click keywords to add)
-
-    //               </label>
-
-    //               <div className=" ">
-    //   {<StandardVariablesButton handleDragStart={handleDragStart} handleKeywordClick={handleKeywordClick}/>}
-    // </div>
-    //               </div>
-    //              <textarea
-    //                 ref={textAreaRef}
-    //                 id="content"
-    //                 value={formData.content}
-    //                 onChange={(e) =>
-    //                   setFormData((prev) => ({ ...prev, content: e.target.value }))
-    //                 }
-    //                 onDragOver={handleDragOver}
-    //                 onDrop={handleDrop}
-    //                 className="mt-1 p-2 w-full border rounded-md min-h-32"
-    //                 required
-    //               />
-    //               <span>Characters: {formData.content.length}</span>
-
-    //             </div>
-    //             <div className="mb-4">
-    //               <label className="block text-sm font-medium text-gray-700">
-    //                 Language
-    //               </label>
-    //               <Select
-    //                 value={formData.language}
-    //                 onValueChange={(value: string) => setFormData((prev) => ({ ...prev, language: value }))}
-    //                 required
-    //               >
-    //                 <SelectTrigger>
-    //                   <SelectValue placeholder="Select a language">
-    //                     {formData.language}
-    //                   </SelectValue>
-    //                 </SelectTrigger>
-    //                 <SelectContent className="bg-white">
-    //                   {languages.map((language) => (
-    //                     <SelectItem key={language} value={language}>
-    //                       {language}
-    //                     </SelectItem>
-    //                   ))}
-    //                 </SelectContent>
-    //               </Select>
-    //             </div>
-    //             <div className="flex justify-end gap-4 mb-3">
-    //               <button
-    //                 type="button"
-    //                 onClick={closeModal}
-    //                 className="py-2 px-4 bg-gray-400 text-white rounded-md"
-    //               >
-    //                 Cancel
-    //               </button>
-    //               <button
-    //                 type="submit"
-    //                 disabled={isSubmitting}
-    //                 className="py-2 px-4 bg-blue-600 text-white rounded-md"
-    //               >
-    //                 {isSubmitting
-    //                   ? "Saving..."
-    //                   : template
-    //                   ? "Save Changes"
-    //                   : "Create Template"}
-    //               </button>
-    //             </div>
-    //           </form>
-    //         </div>
-
-    //         {/* Preview Section */}
-    //         <div className="flex-1 flex justify-center">
-    //           <div className="mx-auto border-8 border-black rounded-3xl shadow-lg w-80 h-auto relative">
-    //             {/* Status Bar */}
-    //             <div className="bg-slate-700 text-white px-4 py-2 flex justify-between items-center text-xs rounded-t-3xl">
-    //               <div>{currentDate}</div>
-    //               <div className="flex items-center gap-3">
-    //                 <Signal className="h-4 w-4" />
-    //                 <Wifi className="h-4 w-4" />
-    //                 <Battery className="h-4 w-4" />
-    //               </div>
-    //             </div>
-
-    //             {/* Messages Container */}
-    //             <div className="p-4 space-y-3 h-96 overflow-y-auto bg-zinc-100">
-    //               {getPreviewMessages().map((message, index) => (
-    //                 <div key={index} className="flex justify-start">
-    //                   <div className="relative max-w-[80%] bg-blue-100 text-gray-700 px-4 py-2 rounded-2xl">
-    //                     <div
-    //                       className="text-sm"
-    //                       dangerouslySetInnerHTML={{
-    //                         __html: formatMessageText(message),
-    //                       }}
-    //                     />
-    //                     <div className="text-xs text-gray-400 mt-1">Delivered</div>
-    //                   </div>
-    //                 </div>
-    //               ))}
-    //             </div>
-
-    //             {/* Message Input */}
-    //             <div className="mb-0 px-2 py-7 flex items-center gap-2 border-t rounded-b-3xl">
-    //               <input
-    //                 type="text"
-    //                 placeholder="iMessage"
-    //                 className="flex-1 bg-gray-200 rounded-full px-4 py-2 text-sm text-gray-700 outline-none"
-    //               />
-    //               <button className="bg-blue-500 text-white px-3 py-2 rounded-full text-sm">
-    //                 Send
-    //               </button>
-    //             </div>
-    //           </div>
-    //         </div>
-    //       </div>
-    //     </div>
-
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50  p-4">
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl p-8 w-full max-w-6xl flex flex-col md:flex-row gap-8 max-h-[90dvh] overflow-y-auto shadow-2xl border border-gray-100">
         {/* Form Section */}
         <div className="flex-1 space-y-6">
@@ -550,32 +455,6 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Template Type
               </label>
-              {/* <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setFormData(prev => ({ ...prev, type: 'static' }))}
-              className={`p-4 rounded-lg border-2 transition-all ${
-                formData.type === 'static' 
-                  ? 'border-blue-500 bg-blue-50' 
-                  : 'border-gray-200 hover:border-blue-200'
-              }`}
-            >
-              <div className="text-sm font-medium">📄 Static</div>
-              <p className="text-xs text-gray-500 mt-1">Fixed content without variables</p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormData(prev => ({ ...prev, type: 'dynamic' }))}
-              className={`p-4 rounded-lg border-2 transition-all ${
-                formData.type === 'dynamic' 
-                  ? 'border-blue-500 bg-blue-50' 
-                  : 'border-gray-200 hover:border-blue-200'
-              }`}
-            >
-              <div className="text-sm font-medium">🎚 Dynamic</div>
-              <p className="text-xs text-gray-500 mt-1">Personalized with variables</p>
-            </button>
-          </div> */}
               <select
                 id="type"
                 value={formData.type}
@@ -596,9 +475,33 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
             {/* Variables Section */}
             {formData.type === "dynamic" && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Template Variables
-                </label>
+                <div className="flex justify-between items-center mb-3">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Template Variables
+                  </label>
+                  
+                  {/* File Upload Button */}
+                  <button
+                    type="button"
+                    onClick={handleFileUploadClick}
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                    disabled={isProcessingFile}
+                  >
+                    {isProcessingFile ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <FileSpreadsheet className="w-4 h-4" />
+                    )}
+                    {isProcessingFile ? "Processing..." : "Import from CSV/Excel"}
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept=".csv,.xlsx,.xls"
+                    className="hidden"
+                  />
+                </div>
                 <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 focus-within:border-blue-500 transition-all">
                   <div className="flex flex-wrap gap-2 mb-3">
                     {formData.variables?.map(
@@ -700,9 +603,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               <button
                 type="button"
                 onClick={closeModal}
-                className="px-5 py-2.5 bg-red-600   hover:bg-red-700  text-white rounded-lg transition-colors"
-             
-
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -727,11 +628,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
         </div>
 
         {/* Preview Section */}
-    <div className="flex-1 flex items-center justify-center">
-      <div className="  p-4 pt-6 mt-6   w-80 relative">
-        {/* iPhone Notch */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-5  rounded-b-2xl"></div>
-
+        <div className="flex-1 flex items-center justify-center">
+          <div className="p-4 pt-6 mt-6 w-80 relative">
+            {/* iPhone Notch */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-5 rounded-b-2xl"></div>
 
             {/* Screen Content */}
             <div className="bg-white rounded-[32px] overflow-hidden border-8 border-black">

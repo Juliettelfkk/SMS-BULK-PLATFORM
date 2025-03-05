@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaginationResource;
 use App\Models\Blacklist;
-use App\Models\Contact;
+use App\Models\Campagne;
 use App\Services\Contact\BlacklistService;
 use Illuminate\Http\Request;
 use App\Traits\ApiResponse;
@@ -29,34 +29,86 @@ class BlacklistController extends Controller
             $filters = $request->input('filters', []);
 
             $blacklists = $this->blacklistService->getAllBlacklists($perPage, $search, $filters);
+            
+            // Now add all_campaigns to each item in the blacklist
+            foreach ($blacklists as $blacklist) {
+                if (isset($blacklist->all_campaign_ids) && is_array($blacklist->all_campaign_ids) && !empty($blacklist->all_campaign_ids)) {
+                    $allCampaigns = Campagne::whereIn('id', $blacklist->all_campaign_ids)->get();
+                    $blacklist->all_campaigns = $allCampaigns;
+                }
+            }
+            
             return new PaginationResource($blacklists);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
 
+    public function show($id)
+    {
+        try {
+            $blacklist = $this->blacklistService->getBlacklist($id);
+            
+            // For campaign-specific blacklists, get all entries for this phone number
+            if (!$blacklist->block_all_campaigns) {
+                $allForPhone = $this->blacklistService->getBlacklistsForPhone($blacklist->phone_number);
+                $campaignIds = $allForPhone->pluck('campaign_id')->toArray();
+                
+                // Set as virtual properties
+                $blacklist->all_campaign_ids = $campaignIds;
+                
+                // Also load all campaign details
+                $campaigns = Campagne::whereIn('id', $campaignIds)->get();
+                $blacklist->all_campaigns = $campaigns;
+            }
+            
+            return $this->successResponse($blacklist, 'Blacklist entry retrieved successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 404);
+        }
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'contact_id' => 'required|exists:contacts,id',
-            'campagne_id' => 'nullable|exists:campagnes,id',
+            'phone' => 'required|string',
             'reason' => 'required|string',
-            'block_all_campaigns' => 'boolean'
+            'block_all_campaigns' => 'boolean',
+            'campaign_ids' => 'required_if:block_all_campaigns,false|array',
+            'campaign_ids.*' => 'exists:campagnes,id'
         ]);
 
         try {
             $blacklist = $this->blacklistService->addToBlacklist($validated);
-            return $this->successResponse($blacklist, 'Contact added to blacklist successfully', 201);
+            return $this->successResponse($blacklist, 'Phone number added to blacklist successfully', 201);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
         }
     }
 
-    public function remove(Contact $contact)
+    public function update(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'phone' => 'required|string',
+            'reason' => 'required|string',
+            'block_all_campaigns' => 'boolean',
+            'campaign_ids' => 'required_if:block_all_campaigns,false|array',
+            'campaign_ids.*' => 'exists:campagnes,id'
+        ]);
+
+        try {
+            $blacklist = $this->blacklistService->updateBlacklist($id, $validated);
+            return $this->successResponse($blacklist, 'Blacklist entry updated successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
+    }
+
+    public function destroy($id)
     {
         try {
-            $this->blacklistService->removeFromBlacklist($contact);
-            return $this->successResponse(null, 'Contact removed from blacklist successfully');
+            $this->blacklistService->removeFromBlacklist($id);
+            return $this->successResponse(null, 'Phone number removed from blacklist successfully');
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
         }

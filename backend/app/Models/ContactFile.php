@@ -10,28 +10,42 @@ class ContactFile extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name',
-        'original_filename',
-        'type',
-        'total_contacts',
-        'imported_count',
-        'error_message',
-        'user_id'
+        'original_name',
+        'filename',
+        'mime_type',
+        'size',
+        'path',
+        'uploaded_by',
     ];
 
     /**
-     * Get the contacts associated with this file.
+     * Get the download URL for the file
+     *
+     * @return string
      */
-    public function contacts()
+    public function getDownloadUrl()
     {
-        return $this->hasMany(Contact::class);
+        return route('api.contact-files.download', $this->id);
     }
 
     /**
-     * Get the user who uploaded this file.
+     * Get the user that uploaded the file
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
-    public function user()
+    public function uploader()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /**
+     * Get the campaigns associated with this file
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function campagnes()
+    {
+        return $this->belongsToMany(Campagne::class, 'campagne_contact_file')
+            ->withTimestamps();
     }
 }

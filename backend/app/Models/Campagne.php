@@ -2,130 +2,153 @@
 
 namespace App\Models;
 
-use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Campagne extends Model
 {
-    use HasFactory, Auditable;
-
+    use HasFactory;
+    
     protected $fillable = [
         'name',
         'description',
         'template_id',
+        'type_id',
         'status',
         'scheduled_at',
-        'created_by',
-        'type_id'
+        'schedule_type',
+        'cron_expression',
+        'contact_files', // Added this field to fillable
+        'created_by'
     ];
-
+    
     protected $casts = [
-        'scheduled_at' => 'datetime'
+        'scheduled_at' => 'datetime',
+        'contact_files' => 'array', // Added array casting for JSON column
     ];
-
-    // Campaign statuses
-    const STATUS_DRAFT = 'draft';
-    const STATUS_SCHEDULED = 'scheduled';
-    const STATUS_PROCESSING = 'processing';
-    const STATUS_SENDING = 'sending';
-    const STATUS_COMPLETED = 'completed';
-    const STATUS_PAUSED = 'paused';
-    const STATUS_CANCELLED = 'cancelled';
-    const STATUS_FAILED = 'failed';
-
+    
+    /**
+     * Get the template associated with this campaign
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function template()
     {
         return $this->belongsTo(Template::class);
     }
+    
+    /**
+     * Get the type associated with this campaign
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function type()
+    {
+        return $this->belongsTo(Type::class, 'type_id');
+    }
 
     /**
-     * The contacts that belong to the campaign (legacy relationship)
+     * Get the contacts associated with this campaign
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function contacts()
     {
-        return $this->belongsToMany(Contact::class, 'campagne_contacts')
-            ->withPivot('status', 'sent_at')
-            ->withTimestamps();
+        return $this->belongsToMany(Contact::class, 'campaign_contact');
     }
-
+    
     /**
-     * The campaign recipients (new relationship for scalability)
+     * Get the user who created this campaign
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
-    public function campaignRecipients()
-    {
-        return $this->hasMany(CampaignRecipient::class, 'campagne_id');
-    }
-
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
     }
-
-    public function type()
+    
+    /**
+     * Get the campaign recipients for this campaign
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function campaignRecipients()
     {
-        return $this->belongsTo(Type::class);
+        return $this->hasMany(CampaignRecipient::class, 'campaign_id');
     }
     
     /**
-     * Get all delivery logs associated with this campaign
+     * Add a contact file to this campaign
+     *
+     * @param array $fileData
+     * @return void
      */
-    public function deliveryLogs()
+    public function addContactFile(array $fileData)
     {
-        return $this->hasManyThrough(
-            DeliveryLog::class,
-            CampaignRecipient::class,
-            'campagne_id',
-            'campaign_recipient_id'
-        );
+        $contactFiles = $this->contact_files ?? [];
+        
+        // Generate a unique ID for this file
+        $fileData['id'] = count($contactFiles) + 1;
+        $fileData['created_at'] = now()->toISOString();
+        
+        $contactFiles[] = $fileData;
+        
+        $this->contact_files = $contactFiles;
+        $this->save();
     }
     
     /**
-     * Check if campaign is in draft state
+     * Remove a contact file from this campaign
+     *
+     * @param int $fileId
+     * @return bool
      */
-    public function isDraft()
+    public function removeContactFile(int $fileId)
     {
-        return $this->status === self::STATUS_DRAFT;
+        $contactFiles = $this->contact_files ?? [];
+        
+        // Find the file with the matching ID
+        $filtered = array_filter($contactFiles, function($file) use ($fileId) {
+            return $file['id'] !== $fileId;
+        });
+        
+        if (count($filtered) === count($contactFiles)) {
+            return false; // No files were removed
+        }
+        
+        $this->contact_files = array_values($filtered); // Reindex the array
+        $this->save();
+        
+        return true;
     }
     
     /**
-     * Check if campaign can be modified
+     * Get a contact file by ID
+     *
+     * @param int $fileId
+     * @return array|null
      */
-    public function canBeModified()
+    public function getContactFile(int $fileId)
     {
-        return in_array($this->status, [
-            self::STATUS_DRAFT,
-            self::STATUS_SCHEDULED,
-            self::STATUS_PAUSED
-        ]);
+        $contactFiles = $this->contact_files ?? [];
+        
+        foreach ($contactFiles as $file) {
+            if ($file['id'] === $fileId) {
+                return $file;
+            }
+        }
+        
+        return null;
     }
     
     /**
-     * Check if campaign is active (sending or about to send)
+     * Get the contact files associated with this campaign
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
-    public function isActive()
+    public function contactFiles()
     {
-        return in_array($this->status, [
-            self::STATUS_SCHEDULED,
-            self::STATUS_PROCESSING,
-            self::STATUS_SENDING
-        ]);
-    }
-    
-    /**
-     * Check if campaign is completed
-     */
-    public function isCompleted()
-    {
-        return $this->status === self::STATUS_COMPLETED;
-    }
-    
-    /**
-     * Update campaign status
-     */
-    public function updateStatus($status)
-    {
-        $this->status = $status;
-        return $this->save();
+        return $this->belongsToMany(ContactFile::class, 'campagne_contact_file')
+            ->withTimestamps();
     }
 }
