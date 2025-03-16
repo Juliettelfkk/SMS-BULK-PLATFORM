@@ -28,10 +28,10 @@ export default function History() {
     setCurrentPage(page);
   };
 
-  // Fetch logs on mount
+
   useEffect(() => {
     const fetchLogs = async () => {
-      // setLoading(true);
+  
       try {
         const response = await getActivityLogs(currentPage, searchTerm);
         const { data, pagination } = response;
@@ -57,7 +57,7 @@ export default function History() {
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
-    setCurrentPage(1); // Reset current page when searching
+    setCurrentPage(1); 
   };
 
   const handleView = useCallback((log: ActivityLog) => {

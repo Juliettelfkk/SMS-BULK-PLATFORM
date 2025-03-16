@@ -3,9 +3,6 @@ import { useState, useEffect } from "react";
 import authService from "@/services/api/authService";
 import { User } from "@/types/types";
 
-// Define the User type
-
-
 export const useAuth = () => {
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -20,18 +17,19 @@ export const useAuth = () => {
   const login = async (email: string, password: string) => {
     setLoading(true);
     setError("");
-
+  
     try {
       const response = await authService.login(email, password);
-      setUser(response.original.user); // response.user must conform to the User type
+      setUser(response.original.user);
       return response;
     } catch (error: any) {
-      if (error.message === "Network Error") {
-        setError("Something went wrong, please try again later.");
+     
+      if (error.code === "ERR_NETWORK") {
+        setError("Network connection error. Please check your internet connection.");
       } else {
-        setError(error.message || "An unknown error occurred.");
+        setError(error.response?.data?.message || error.message || "An unknown error occurred.");
       }
-      throw error;
+      throw error; 
     } finally {
       setLoading(false);
     }

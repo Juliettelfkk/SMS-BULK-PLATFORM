@@ -115,6 +115,7 @@ export default function CampagnePage() {
       toast({
         description: "Campagne deleted successfully",
         className: "bg-green-500 text-white",
+        duration: 3000,
       });
       fetchCampagnes();
     } catch (error: any) {
@@ -142,6 +143,7 @@ export default function CampagnePage() {
         toast({
           description: "Campagne updated successfully",
           className: "bg-green-500 text-white",
+          duration: 3000,
         });
       } else {
         await campagneService.createCampagne(campagneData);

@@ -55,6 +55,8 @@ export default function Role() {
         open: true,
         title: "Error",
         description: "Failed to fetch roles",
+        className: "bg-red-500 text-white",
+        duration: 3000,
         variant: "destructive",
       });
       setRoles([]);
@@ -110,6 +112,7 @@ export default function Role() {
           open: true,
           title: "Error",
           description: error.message || "You can't delete this role",
+          className: "bg-red-500 text-white",
           variant: "destructive",
         });
       } finally {

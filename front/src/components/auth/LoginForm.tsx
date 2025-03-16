@@ -20,28 +20,46 @@ export default function LoginForm() {
       console.log(response);
       if (response && response.original.token) {
         router.replace("/dashboard");
+        toast({
+          open: true,
+          className: "bg-green-500 text-white",
+          title: "Login Successful",
+          description: "Welcome back!",
+          duration: 3000,
+        });
+
         
       }
-    } catch (err : any) {
-      if (err.message === "Network Error") {
-        console.log("Network error: Something went wrong, please try again later.");
+    } catch (err: any) {
+      console.log("Login failed:", err);
+      
+      
+      if (err.code === "ERR_NETWORK") {
         const errorMessage = "Unable to connect to the server. Please check your internet connection and try again.";
-
+        
         toast({
           open: true,
           variant: "destructive",
           title: "Connection Error",
+          className: "bg-red-500 text-white",
           description: errorMessage,
           duration: 5000,
         });
-    
-        setError(errorMessage);
-        console.log("Login failed:", err);      
+        
+        setError(errorMessage);  
       } else {
-        const errorMessage = err.message || "An unexpected error occurred. Please try again.";
-        setError(err.message);
+        const errorMessage = err.response?.data?.message || err.message || "An unexpected error occurred. Please try again.";
+        
+        toast({
+          open: true,
+          variant: "destructive",
+          title: "Login Error",
+          className: "bg-red-500 text-white",
+          description: errorMessage,
+          duration: 5000,
+        });
+        
         setError(errorMessage);
-        console.log("Login failed:", err);
       }
     }
   };

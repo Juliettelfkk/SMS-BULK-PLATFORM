@@ -96,6 +96,12 @@ class CampagneService
         }
     }
 
+    public function toggleStatus(Campagne $campagne)
+    {
+        $campagne->status = $campagne->status === 'active' ? 'inactive' : 'active';
+        return $campagne->save();
+    }
+
     public function deleteCampagne(Campagne $Campagne)
     {
         return $Campagne->delete();

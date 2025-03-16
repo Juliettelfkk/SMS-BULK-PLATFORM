@@ -146,4 +146,17 @@ class CampagneController extends Controller
             return $this->errorResponse($e->getMessage(), 422);
         }
     }
+
+    public function getStatus(Campagne $campagne)
+    {
+        try {
+            $campagne = $this->campagneService->getCampagne($campagne);
+            return response()->json([
+                'message' => "Campaign is now {$campagne->status}.",
+                'status' => $campagne->status
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
 }

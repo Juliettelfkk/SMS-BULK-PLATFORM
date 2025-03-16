@@ -14,16 +14,14 @@ return new class extends Migration
      */
     public function up()
     {
-        // Modify the 'language' column to use enum
+
         Schema::table('templates', function (Blueprint $table) {
-            // Drop the existing 'language' column
             $table->dropColumn('language');
         });
 
-        // Add the new 'language' column as enum
         Schema::table('templates', function (Blueprint $table) {
             $table->enum('language', array_column(TemplateLanguage::cases(), 'value'))
-                ->after('variables'); // Adjust the position if needed
+                ->after('variables');
         });
     }
 
