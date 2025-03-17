@@ -16,6 +16,13 @@ class Contact extends Model
         'phone_number',
         'address',
         'contact_file_id',
+
+        'additional_data'
+    ];
+
+    protected $casts = [
+        'additional_data' => 'array',
+
     ];
 
     public function groups()
@@ -35,7 +42,10 @@ class Contact extends Model
         return $this->hasMany(Blacklist::class);
     }
 
-    public function ContactFile()
+
+
+
+    public function contactFile()
     {
         return $this->belongsTo(ContactFile::class);
     }

@@ -98,6 +98,12 @@ trait QueryFilterTrait
         $operator = strtolower($filter['operator']);
         $value = $filter['value'];
 
+        // Check if this is a JSON path filter (e.g. additional_data->age)
+        if (str_contains($column, '->')) {
+            $this->applyJsonPathFilter($query, $filter);
+            return;
+        }
+
         switch ($operator) {
                 // Range operators
             case 'between':
@@ -208,6 +214,81 @@ trait QueryFilterTrait
 
             case 'json_length':
                 $query->whereJsonLength($column, '=', $value);
+                break;
+        }
+    }
+    
+    /**
+     * Apply filter for JSON path (e.g. additional_data->age)
+     */
+    protected function applyJsonPathFilter(Builder $query, array $filter): void
+    {
+        list($baseColumn, $jsonPath) = explode('->', $filter['column'], 2);
+        $operator = strtolower($filter['operator']);
+        $value = $filter['value'];
+        
+        // PostgreSQL specific JSON queries
+        switch ($operator) {
+            case 'equals':
+            case '=':
+                $query->whereRaw("({$baseColumn}->'{$jsonPath}')::text = ?", [json_encode($value)]);
+                break;
+                
+            case 'not_equals':
+            case '!=':
+                $query->whereRaw("({$baseColumn}->'{$jsonPath}')::text != ?", [json_encode($value)]);
+                break;
+                
+            case 'contains':
+                $query->whereRaw("({$baseColumn}->'{$jsonPath}')::text ILIKE ?", ['%' . strtolower($value) . '%']);
+                break;
+                
+            case 'not_contains':
+                $query->whereRaw("({$baseColumn}->'{$jsonPath}')::text NOT ILIKE ?", ['%' . strtolower($value) . '%']);
+                break;
+                
+            case 'greater_than':
+            case '>':
+                if (is_numeric($value)) {
+                    $query->whereRaw("({$baseColumn}->'{$jsonPath}')::numeric > ?", [$value]);
+                }
+                break;
+                
+            case 'greater_than_or_equal':
+            case '>=':
+                if (is_numeric($value)) {
+                    $query->whereRaw("({$baseColumn}->'{$jsonPath}')::numeric >= ?", [$value]);
+                }
+                break;
+                
+            case 'less_than':
+            case '<':
+                if (is_numeric($value)) {
+                    $query->whereRaw("({$baseColumn}->'{$jsonPath}')::numeric < ?", [$value]);
+                }
+                break;
+                
+            case 'less_than_or_equal':
+            case '<=':
+                if (is_numeric($value)) {
+                    $query->whereRaw("({$baseColumn}->'{$jsonPath}')::numeric <= ?", [$value]);
+                }
+                break;
+                
+            case 'is_null':
+                $query->whereRaw("({$baseColumn}->'{$jsonPath}') IS NULL");
+                break;
+                
+            case 'is_not_null':
+                $query->whereRaw("({$baseColumn}->'{$jsonPath}') IS NOT NULL");
+                break;
+                
+            case 'exists':
+                $query->whereRaw("jsonb_exists({$baseColumn}, ?)", [$jsonPath]);
+                break;
+                
+            case 'not_exists':
+                $query->whereRaw("NOT jsonb_exists({$baseColumn}, ?)", [$jsonPath]);
                 break;
         }
     }

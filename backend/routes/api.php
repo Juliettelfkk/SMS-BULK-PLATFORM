@@ -38,14 +38,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:manage_contacts')->group(function () {
     });
 
+        // New file-related routes
+        Route::post('contact/upload', [ContactController::class, 'upload']);
+        Route::get('contact/files', [ContactController::class, 'files']);
+        Route::get('contact/files/{id}', [ContactController::class, 'getFile']);
+        Route::get('contact/download/{id}', [ContactController::class, 'download']);
+        Route::get('contact/files/{id}/contacts', [ContactController::class, 'contactsFromFile']);
 
 
 
 
-
-    // Blacklist
-    Route::apiResource('blacklists', BlacklistController::class)->only(['index', 'store']);
-    Route::delete('blacklists/{contact}', [BlacklistController::class, 'remove']);
+    Route::get('/blacklists', [BlacklistController::class, 'index']);
+    Route::get('/blacklists/{id}', [BlacklistController::class, 'show']);
+    Route::post('/blacklists', [BlacklistController::class, 'store']);
+    Route::put('/blacklists/{id}', [BlacklistController::class, 'update']);
+    Route::delete('/blacklists/{id}', [BlacklistController::class, 'destroy']);
     Route::middleware('permission:manage_contacts')->group(function () {
     });
 
@@ -60,11 +67,21 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
+// Campaign routes
+Route::apiResource('campagnes', CampagneController::class);
+Route::get('campagnes/{campagne}/stats', [CampagneController::class, 'stats']);
+Route::get('campagnes/{campagne}/recipients', [CampagneController::class, 'recipients']);
+Route::post('campagnes/{campagne}/contacts', [CampagneController::class, 'addContacts']);
+Route::post('campagnes/{campagne}/contact-groups', [CampagneController::class, 'addContactGroups']);
+Route::post('campagnes/{campagne}/upload-contacts', [CampagneController::class, 'uploadContacts']);
+Route::post('campagnes/{campagne}/add-contact', [CampagneController::class, 'addContact']);
 
-    Route::apiResource('campagnes', CampagneController::class);
-    Route::post('campagnes/{campagne}/contacts', [CampagneController::class, 'attachContacts']);
-    Route::delete('campagnes/{campagne}/contacts/{contact}', [CampagneController::class, 'detachContact']);
-    Route::post('campagnes/{campagne}/groups', [CampagneController::class, 'attachContactGroups']);
+// Campaign files routes
+Route::get('campagnes/{campagne}/files', [CampagneController::class, 'getContactFiles']);
+Route::get('campagnes/{campagne}/files/{fileId}/download', [CampagneController::class, 'downloadContactFile'])
+    ->name('api.campagnes.download-file');
+Route::delete('campagnes/{campagne}/files/{fileId}', [CampagneController::class, 'deleteContactFile']);
+
 
     Route::apiResource('templates', TemplateController::class);
 
