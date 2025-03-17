@@ -212,13 +212,14 @@ class ContactService {
     }
   }
 
-  private handleError(error: any): ApiError {
-    return {
-      name: 'ApiError',
-      message: error.response?.data?.message || error.message,
+  private handleError(error: any): string {
+    const message = error.response?.data?.message || error.message || "An unexpected error occurred";
+    console.log('API Error:', {
       status: error.response?.status || 500,
+      message,
       details: error.response?.data?.details || null,
-    };
+    });
+    return message;
   }
 }
 

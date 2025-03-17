@@ -19,7 +19,8 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->foreignId('template_id')->nullable()->constrained()->onDelete('set null');
             $table->foreignId('type_id')->nullable()->constrained('types')->onDelete('set null');
-            $table->enum('status', ['draft', 'scheduled', 'running', 'completed', 'failed'])->default('draft');
+            $table->enum('status', ['active', 'inactive'])->default('inactive');
+            $table->enum('execution_status', ['draft', 'scheduled', 'running', 'completed', 'failed'])->default('draft');
             $table->timestamp('scheduled_at')->nullable();
             $table->enum('schedule_type', ['date', 'cron'])->default('date');
             $table->string('cron_expression')->nullable();
@@ -34,7 +35,7 @@ return new class extends Migration
             $table->foreignId('campagne_id')->constrained()->onDelete('cascade');
             $table->foreignId('contact_id')->constrained()->onDelete('cascade');
             $table->timestamps();
-            
+
             $table->unique(['campagne_id', 'contact_id']);
         });
     }

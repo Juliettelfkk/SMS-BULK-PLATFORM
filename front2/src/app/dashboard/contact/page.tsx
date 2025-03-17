@@ -196,7 +196,13 @@ export default function ContactPage() {
             closeModal();
             fetchContacts();
         } catch (error: any) {
-            setError(error.message || "Failed to update contact");
+             // Check if error is a string or an ApiError object
+  const errorMessage = typeof error === 'string' 
+  ? error 
+  : (error.message || "An unexpected error occurred");
+
+// Now display errorMessage which is guaranteed to be a string
+setError(errorMessage);
         }
     };
 

@@ -15,6 +15,7 @@ class Campagne extends Model
         'template_id',
         'type_id',
         'status',
+        'execution_status',
         'scheduled_at',
         'schedule_type',
         'cron_expression',
@@ -27,63 +28,52 @@ class Campagne extends Model
         'contact_files' => 'array', // Added array casting for JSON column
     ];
 
-    /**
-     * Get the template associated with this campaign
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    public function sendInstantMessage($message){
+        if(!$this->isActive()){
+            throw new \Exception('Cannot send instant messages for inactive campaigns');
+        }
+
+        // Implementation for sending instant messages
+    }
+
     public function template()
     {
         return $this->belongsTo(Template::class);
     }
 
-    /**
-     * Get the type associated with this campaign
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+
     public function type()
     {
         return $this->belongsTo(Type::class, 'type_id');
     }
 
-    /**
-     * Get the contacts associated with this campaign
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
-     */
+
     public function contacts()
     {
         return $this->belongsToMany(Contact::class, 'campagne_contacts')
             ->withTimestamps();
     }
 
-    /**
-     * Get the user who created this campaign
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /**
-     * Get the campaign recipients for this campaign
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
+
     public function campaignRecipients()
     {
-        return $this->hasMany(CampaignRecipient::class, 'campaign_id');
+        // return $this->hasMany(campaignRecipients::class, 'campaign_id');
+        return $this->hasMany(Blacklist::class);
     }
 
-    /**
-     * Add a contact file to this campaign
-     *
-     * @param array $fileData
-     * @return void
-     */
+
     public function addContactFile(array $fileData)
     {
         $contactFiles = $this->contact_files ?? [];
@@ -98,18 +88,13 @@ class Campagne extends Model
         $this->save();
     }
 
-    /**
-     * Remove a contact file from this campaign
-     *
-     * @param int $fileId
-     * @return bool
-     */
+
     public function removeContactFile(int $fileId)
     {
         $contactFiles = $this->contact_files ?? [];
 
         // Find the file with the matching ID
-        $filtered = array_filter($contactFiles, function($file) use ($fileId) {
+        $filtered = array_filter($contactFiles, function ($file) use ($fileId) {
             return $file['id'] !== $fileId;
         });
 
@@ -123,12 +108,6 @@ class Campagne extends Model
         return true;
     }
 
-    /**
-     * Get a contact file by ID
-     *
-     * @param int $fileId
-     * @return array|null
-     */
     public function getContactFile(int $fileId)
     {
         $contactFiles = $this->contact_files ?? [];
@@ -142,11 +121,7 @@ class Campagne extends Model
         return null;
     }
 
-    /**
-     * Get the contact files associated with this campaign
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
-     */
+
     public function contactFiles()
     {
         return $this->belongsToMany(ContactFile::class, 'campagne_contact_file')

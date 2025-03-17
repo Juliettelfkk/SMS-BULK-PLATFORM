@@ -17,12 +17,12 @@ return new class extends Migration
             $table->id();
             $table->string('full_name')->nullable();
             $table->string('email')->nullable();
-            $table->string('phone_number');
+            $table->string('phone_number', 12)->unique();
             $table->string('address')->nullable();
             $table->timestamps();
         });
     }
-    
+
 
     /**
      * Reverse the migrations.

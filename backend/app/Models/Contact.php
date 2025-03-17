@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\Auditable;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,26 @@ class Contact extends Model
         'additional_data' => 'array',
 
     ];
+
+    public static function boot()
+    {
+        parent::boot();
+        static::saving(function ($contact) {
+            $validator = Validator::make(['phone_number' => $contact->phone_number], [
+                'phone_number' => [
+                    'required',
+                    'string',
+                    'size:12',
+                    'regex:/^2137\d{8}$/',
+                    'unique:contacts,phone_number' . ($contact->exists ? ',' . $contact->id : ''),
+                ],
+            ]);
+            if ($validator->fails()) {
+                throw new \Illuminate\Validation\ValidationException($validator);
+            }
+        });
+    }
+
 
     public function groups()
     {

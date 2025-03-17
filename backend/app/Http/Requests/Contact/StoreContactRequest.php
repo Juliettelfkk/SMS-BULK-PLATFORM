@@ -15,7 +15,13 @@ class StoreContactRequest extends FormRequest{
         return [
             'full_name' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
-            'phone_number' => 'required|string|max:255|unique:contacts',
+            'phone_number' => [
+            'required',
+            'string',
+            'size:12',
+            'regex:/^2137\d{8}$/',
+            'unique:contacts,phone_number'
+        ],
             'address' => 'nullable|string',
             'groups' => 'nullable|array',
             'groups.*' => 'integer|exists:contact_groups,id'

@@ -20,6 +20,8 @@ return new class extends Migration
             $table->enum('status', ['pending', 'sent', 'failed'])->default('pending');
             $table->timestamp('sent_at')->nullable();
             $table->timestamps();
+
+            $table->unique(['campagne_id', 'contact_id']);
         });
     }
 

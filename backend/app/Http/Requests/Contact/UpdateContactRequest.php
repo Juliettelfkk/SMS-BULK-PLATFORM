@@ -20,7 +20,8 @@ class UpdateContactRequest extends FormRequest
             'phone_number' => [
                 'required',
                 'string',
-                'max:255',
+                'size:12',
+                'regex:/^2137\d{8}$/',
                 Rule::unique('contacts')->ignore($this->route('contact')),
             ],
             'address' => 'nullable|string',
