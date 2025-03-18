@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Campagne, CampagneType } from "@/types/types";
+import { Campagne, CampagneType } from "@/types/campagne";
 import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
 import { ChevronDown, Upload, X, Clock, Calendar, FileSpreadsheet, FileText, Users } from "lucide-react";
@@ -44,7 +44,8 @@ export default function CampagneForm({
     description: campagne?.description || "",
     template_id: campagne?.template_id,
     type_id: campagne?.type_id,
-    status: campagne?.status || "draft",
+    status: campagne?.status || "active",
+    execution_status: campagne?.execution_status || "draft",
     scheduled_at: campagne?.scheduled_at || "",
     schedule_type: campagne?.schedule_type || "date",
     cron_expression: campagne?.cron_expression || "",

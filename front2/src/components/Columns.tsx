@@ -3,8 +3,7 @@ import { ActivityLog } from "@/types/activityLogs";
 import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
 import type {
-  Campagne,
-  CampagneType,
+ 
   TableColumn as Column,
   Contact,
   ContactGroup,
@@ -14,6 +13,7 @@ import type {
 import { Badge } from "./ui/badge";
 import Link from "next/link";
 import { Eye, EyeIcon, PencilIcon, Shield, ShieldAlert, Trash, TrashIcon } from "lucide-react";
+import { Campagne, CampagneType } from "@/types/campagne";
 
 export const columns: Column<Role>[] = [
   {
@@ -274,8 +274,20 @@ export const columnsCampagne: Column<Campagne>[] = [
     sortable: true,
   },
   {
+   header : "STATUS",
+   key : "status",
+
+   render : (campagne: Campagne) => (
+    <span>
+      {campagne.status.charAt(0).toUpperCase() + campagne.status.slice(1)}
+    </span>
+     
+   ),
+   sortable : true
+  },
+  {
     header: "STATUS",
-    key: "status",
+    key: "execution_status",
     render: (campagne: Campagne) => {
       const statusColors = {
         draft: "bg-gray-100 text-gray-800",
@@ -288,10 +300,11 @@ export const columnsCampagne: Column<Campagne>[] = [
       return (
         <span
           className={`px-2.5 py-1 rounded-full text-sm font-medium ${
-            statusColors[campagne.status]
+            statusColors[campagne.execution_status as keyof typeof statusColors]
+
           }`}
         >
-          {campagne.status.charAt(0).toUpperCase() + campagne.status.slice(1)}
+          {campagne.execution_status.charAt(0).toUpperCase() + campagne.execution_status.slice(1)}
         </span>
       );
     },

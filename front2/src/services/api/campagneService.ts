@@ -1,53 +1,7 @@
 import { FilterCondition } from '@/components/Filtration';
 import api from './axiosConfig';
-import { Contact } from '@/types/types';
-
-interface ContactFile {
-  id: number;
-  name: string;
-  original_filename: string;
-  type: string;
-  mime_type: string;
-  size: number;
-  total_contacts: number;
-  imported_count: number;
-  error_message: string | null;
-  download_url: string;
-  user_id: number;
-  created_at: string;
-}
-
-interface Campagne {
-  id?: number;
-  name: string;
-  description?: string;
-  template_id?: number;
-  type_id?: number;
-  status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
-  scheduled_at?: string;
-  schedule_type?: 'date' | 'cron';
-  cron_expression?: string;
-  contacts?: number[] | Contact[];
-  contact_groups?: number[];
-  contact_files?: File[];
-  created_by?: number;
-  creator?: {
-    id: number;
-    name: string;
-  };
-  template?: {
-    id: number;
-    name: string;
-    type: string;
-    content: string;
-    language: string;
-  };
-  type?: {
-    id: number;
-    name: string;
-  };
-}
-
+import {  Contact} from '@/types/types';
+import { Campagne, ContactFile } from '@/types/campagne';
 interface CampagneResponse {
   data: Campagne[];
   pagination: {
@@ -79,7 +33,7 @@ class CampagneService {
           filters: filters,
         },
       });
-      
+      console.log(response.data);
       return response.data;
     } catch (error: any) {
       throw this.handleError(error);

@@ -90,33 +90,7 @@ export interface Permission {
   roles?: Role[]; // Many-to-many relationship with roles
 }
 
-export interface Campagne {
-  id?: number;
-  name: string;
-  description?: string;
-  template_id?: number;
-  type_id? : number ;
-  type?:CampagneType;
-  template?: Template;
-  creator?: User;
-  status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
-  scheduled_at?: string;
-  contacts?: Contact[]; 
-  contact_groups?: number[];
-  created_by?: number;
-  created_at?: string;
-  updated_at?: string;
-}
 
-export interface CampagneType {
-  id? : number;
-  name: string;
-  description?: string;
-  created_at?: string;
-  updated_at?: string;
-  campagnes?: Campagne[];
-
-}
 export interface User {
   id: number; 
   name: string;

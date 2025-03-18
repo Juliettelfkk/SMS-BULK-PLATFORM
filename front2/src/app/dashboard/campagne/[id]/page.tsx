@@ -1,8 +1,7 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Campagne, CampagneType } from "@/types/types";
+import { Campagne, CampagneType } from "@/types/campagne";
 import campagneService from "@/services/api/campagneService";
 import { useToast } from "@/hooks/use-toast";
 import Breadcrumb from "@/components/ui/Breadcrumb";
