@@ -11,6 +11,7 @@ use App\Services\Type\TypeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TypeController extends Controller
 {
@@ -21,25 +22,25 @@ class TypeController extends Controller
         $this->typeService = $typeService;
     }
 
-    public function index(Request $request): ResourceCollection|JsonResponse
-    {
-        $perPage = $request->input('per_page', 10);
-        $search = $request->input('search');
-        $filters = $request->input('filters', []);
-        $format = $request->input('format');
+    public function index(Request $request)
+{
+    $perPage = $request->input('per_page', 10);
+    $search = $request->input('search');
+    $filters = $request->input('filters', []);
+    $format = $request->input('format ', null);
 
-        // Export handling
-        if ($format && in_array($format, ['csv', 'xlsx'])) {
-            $query = $this->typeService->buildBaseQuery($search, $filters);
-            return (new BaseExport($query))->export($format);
-        }
 
-        $types = $this->typeService->getAllTypes($perPage, $search, $filters);
-
-        return TypeResource::collection($types)->additional([
-            'meta' => $this->paginationMeta($types)
-        ]);
+    if ($format && in_array($format, ['csv', 'xlsx'])) {
+        return (new BaseExport())->export(Type::class, $format);
     }
+
+
+    $types = $this->typeService->getAllTypes($perPage, $search, $filters);
+
+    return TypeResource::collection($types)->additional([
+        'meta' => $this->paginationMeta($types)
+    ]);
+}
 
     public function store(TypeRequest $request): JsonResponse
     {

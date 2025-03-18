@@ -15,7 +15,7 @@ class TypeService
     {
         $query = Type::with('campagnes')->latest();
 
-        // Apply search and filters
+        
         $this->applyTypeSearchorFilters($query, $search, $filters);
 
         return $query->paginate($perPage);

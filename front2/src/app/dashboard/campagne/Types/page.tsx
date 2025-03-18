@@ -209,7 +209,7 @@ export default function Types() {
             </div>
 
             <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-              <ExportButton value="Types" />
+              <ExportButton value="types" />
             </div>
             <button
               onClick={openModal}

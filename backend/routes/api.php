@@ -119,14 +119,18 @@ Route::delete('campagnes/{campagne}/files/{fileId}', [CampagneController::class,
         Route::post('roles/{role}/permissions/remove', [RoleController::class, 'removePermissions']);
         Route::apiResource('permissions', PermissionController::class);
     });
+
+    Route::get('templates/variables/standard', [TemplateController::class, 'getStandardVariables']);
+
+
+
+
+
+
+    Route::apiResource('types', TypeController::class);
+
 });
 
-Route::get('templates/variables/standard', [TemplateController::class, 'getStandardVariables']);
 
 
 
-
-
-
-
-Route::apiResource('types', TypeController::class);
