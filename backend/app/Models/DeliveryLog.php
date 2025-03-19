@@ -10,7 +10,7 @@ class DeliveryLog extends Model
     use HasFactory;
 
     protected $fillable = [
-        'campaign_recipient_id',
+        'campagne_contacts_id',
         'status',
         'provider',
         'provider_message_id',
@@ -26,7 +26,7 @@ class DeliveryLog extends Model
 
     public function campaignRecipient()
     {
-        return $this->belongsTo(CampaignRecipient::class);
+        return $this->belongsTo(Blacklist::class);
     }
 
     /**

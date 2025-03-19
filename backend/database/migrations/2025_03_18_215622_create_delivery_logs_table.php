@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::create('delivery_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('campaign_recipient_id')->constrained('campaign_recipients')->onDelete('cascade');
+            $table->foreignId('campagne_contacts_id')->constrained('campagne_contacts')->onDelete('cascade');
             $table->string('status');
             $table->string('provider')->nullable();
             $table->string('provider_message_id')->nullable();
@@ -24,9 +24,9 @@ return new class extends Migration
             $table->text('error_message')->nullable();
             $table->json('metadata')->nullable();
             $table->timestamps();
-            
+
             // Indexes for performance
-            $table->index('campaign_recipient_id');
+            $table->index('campagne_contacts_id');
             $table->index('status');
             $table->index('provider');
             $table->index('provider_message_id');

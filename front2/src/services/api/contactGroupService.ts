@@ -1,6 +1,7 @@
 import { ContactGroup } from '@/types/types';
 import { FilterCondition } from '@/components/Filtration';
 import api from './axiosConfig';
+import { get } from 'lodash';
 
 interface PaginatedResponse {
   data: ContactGroup[];
@@ -26,10 +27,18 @@ export const contactGroupService = {
           filters: filters
         },
       });
-      console.log(response.data);
       return response.data;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch contact groups');
+    }
+  },
+
+  getGroupById: async (id: number): Promise<ContactGroup> => {
+    try {
+      const response = await api.get(`/api/contact-groups/${id}`);
+      return response.data.data;
+    } catch (error: any) {
+      throw error.response?.data?.message || 'Failed to fetch contact group';
     }
   },
 

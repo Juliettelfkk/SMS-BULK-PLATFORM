@@ -129,30 +129,26 @@ export default function Users() {
   };
 
   const handleFormSubmit = async (userData: User) => {
-    // Handle form submission (either update or create)
     try {
       if (editingUser && editingUser.id) {
         await userService.updateUser(editingUser.id, userData);
-        // setSuccessMessage("User updated successfully");
         toast({
           open: true,
           description: "User updated successfully",
           className: "bg-green-600 text-white",
         });
-        // toast.success('Operation successful!'); // Show toast after a short delay
       } else {
-        // Create user
+        
         await userService.createUser(userData);
-
         toast({
           open: true,
           description: "User created successfully",
           className: "bg-green-600 text-white",
         });
       }
-      setSuccessMessage("User created successfully");
+  
       closeModal();
-      fetchUsers(); //this will update the table and total elements
+      fetchUsers();
     } catch (error: any) {
       console.log("Error :", error.message);
       setError(

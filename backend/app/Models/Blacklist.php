@@ -9,13 +9,18 @@ class Blacklist extends Model
 {
     protected $fillable = [
         'phone_number',
+        'contact_id',
         'campaign_id',
         'reason',
         'block_all_campaigns'
     ];
 
-    // Add appended attributes for all_campaign_ids and all_campaigns
-    protected $appends = ['all_campaign_ids', 'all_campaigns'];
+    protected $casts = [
+        'block_all_campaigns' => 'boolean',
+    ];
+
+
+    //protected $appends = ['all_campaign_ids', 'all_campaigns'];
 
     // These are virtual properties that are NOT stored in the database
     protected $hidden = ['temporary_campaign_ids', 'temporary_campaigns'];
@@ -28,6 +33,10 @@ class Blacklist extends Model
     public function campaign()
     {
         return $this->belongsTo(Campagne::class);
+    }
+
+    public function contacts(){
+        return $this->belongsTo(Contact::class);
     }
 
     // Accessor for all_campaign_ids

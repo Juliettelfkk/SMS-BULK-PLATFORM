@@ -15,15 +15,12 @@ class CreateBlacklistsTable extends Migration
     {
         Schema::create('blacklists', function (Blueprint $table) {
             $table->id();
-            $table->string('phone_number');
+            $table->string('phone_number')->nullable();
+            $table->foreignId('contact_id')->nullable()->constrained()->onDelete('set null');
             $table->foreignId('campaign_id')->nullable()->constrained('campagnes')->onDelete('cascade');
-            $table->text('reason');
+            $table->string('reason')->nullable();
             $table->boolean('block_all_campaigns')->default(false);
             $table->timestamps();
-
-            // Add indexes for performance
-            $table->index('phone_number');
-            $table->index('campaign_id');
         });
     }
 

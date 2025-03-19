@@ -94,8 +94,19 @@ export default function ContactForm({
       return;
     }
 
+    // Extract group IDs
+    const groupIds = formData.groups
+      ? formData.groups.map((group) => group.id)
+      : [];
+    const formDataToSend = {
+      ...formData,
+      groups: groupIds,
+    };
+
+    console.log("Form Data Before Submit:", formDataToSend);
+
     try {
-      await onSubmit(formData);
+      await onSubmit(formDataToSend);
       // Reset form after successful submission
       setFormData({
         full_name: "",
@@ -104,6 +115,8 @@ export default function ContactForm({
         address: "",
         groups: [],
       });
+
+      console.log("data" + formData);
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -280,7 +293,6 @@ export default function ContactForm({
                           <Button
                             type="button"
                             className="mr-2 text-white"
-                            
                             size="sm"
                             onClick={() => setIsGroupDropdownOpen(false)}
                           >

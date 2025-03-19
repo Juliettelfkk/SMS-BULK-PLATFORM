@@ -28,16 +28,6 @@ return new class extends Migration
             $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
         });
-
-        // Create pivot table for campaign contacts
-        Schema::create('campaign_contact', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('campagne_id')->constrained()->onDelete('cascade');
-            $table->foreignId('contact_id')->constrained()->onDelete('cascade');
-            $table->timestamps();
-
-            $table->unique(['campagne_id', 'contact_id']);
-        });
     }
 
     /**
@@ -47,7 +37,7 @@ return new class extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('campaign_contact');
+
         Schema::dropIfExists('campagnes');
     }
 };

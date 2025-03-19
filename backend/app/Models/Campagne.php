@@ -25,7 +25,7 @@ class Campagne extends Model
 
     protected $casts = [
         'scheduled_at' => 'datetime',
-        'contact_files' => 'array', // Added array casting for JSON column
+        'contact_files' => 'array',
     ];
 
 
@@ -67,9 +67,8 @@ class Campagne extends Model
     }
 
 
-    public function campaignRecipients()
+    public function blacklistedContacts()
     {
-        // return $this->hasMany(campaignRecipients::class, 'campaign_id');
         return $this->hasMany(Blacklist::class);
     }
 

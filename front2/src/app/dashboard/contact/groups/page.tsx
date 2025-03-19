@@ -10,6 +10,7 @@ import TableSearch from "@/components/TableSearch";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { useToast } from "@/hooks/use-toast";
 import { contactGroupService } from "@/services/api/contactGroupService";
+
 import contactService from "@/services/api/contactService";
 import { ContactGroup } from "@/types/types";
 import { set } from "date-fns";
@@ -45,7 +46,6 @@ export default function Groups() {
   const handleFilterChange = (newFilters: FilterCondition[]) => {
     console.log("Applying filters:", newFilters);
     setFilters(newFilters);
-    // Optionally reset to first page when filters change
     setCurrentPage(1);
   };
   const handlePageChange = (page: number) => {
@@ -55,11 +55,11 @@ export default function Groups() {
     setLoading(true);
     try {
 
-      const response = await contactService.getContactGroups({
+      const response = await contactGroupService.getGroups(
         currentPage,
         searchTerm,
-        filters,
-      });
+        filters
+      );
       setGroups(response.data);
       setTotalPages(response.pagination.last_page);
       setTotalElements(response.pagination.total);
@@ -95,14 +95,15 @@ export default function Groups() {
     // }
     try {
       await contactGroupService.createGroup(groupData);
+      fetchGroups();
+      closeModal();
       toast({
         description: "Group created successfully",
         className: " bg-green-500 text-white",
+        duration: 3000,
       });
 
-      setSuccessMessage("Group created successfully");
-      closeModal();
-      fetchGroups();
+
     } catch (error: any) {
     setError(error || "Failed to save group");
   }
