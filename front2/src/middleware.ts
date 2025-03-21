@@ -32,7 +32,7 @@ export const config = {
     '/dashboard/campagne' ,
     '/dashboard/contact' ,
     '/dashboard/template' ,
-    '/dashboard/keywords' ,
+    '/dashboard/InstantSMS' ,
     '/dashboard/roles' ,
     '/dashboard/users' ,
     '/dashboard/settings' ,

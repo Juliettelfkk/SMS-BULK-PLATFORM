@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Campagne } from "@/types/types";
 import { useToast } from "@/hooks/use-toast";
 import campagneService from "@/services/api/campagneService";
 import DataTable from "@/components/DataTable";
@@ -17,6 +16,7 @@ import { ListIcon, PlusIcon, TypeIcon } from "lucide-react";
 import { useTemplates } from "@/hooks/useTemplates";
 import { useRouter } from "next/navigation";
 import { useTypes } from "@/hooks/useTypes";
+import { Campagne } from "@/types/campagne";
 
 export default function CampagnePage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -35,8 +35,22 @@ export default function CampagnePage() {
   const [filters, setFilters] = useState<FilterCondition[]>([]);
   const { templates, loading: templatesLoading } = useTemplates();
   const { types, loading: typesLoading } = useTypes();
-
   const router = useRouter();
+
+  const handleFilterChange = (newFilters: FilterCondition[]) => {
+    setFilters(newFilters);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    setCurrentPage(1);
+  };
+
 
   const fetchCampagnes = async () => {
     setLoading(true);
@@ -74,19 +88,6 @@ export default function CampagnePage() {
     fetchCampagnes();
   }, [currentPage, searchTerm, filters]);
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  const handleSearch = (term: string) => {
-    setSearchTerm(term);
-    setCurrentPage(1);
-  };
-
-  const handleFilterChange = (newFilters: FilterCondition[]) => {
-    setFilters(newFilters);
-    setCurrentPage(1);
-  };
 
   const openModal = useCallback(() => {
     setEditingCampagne(null);
@@ -165,23 +166,22 @@ export default function CampagnePage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
-      </div>
-    );
-  }
+  // if (loading) {
+  //   return (
+  //     <div className="flex items-center justify-center h-screen">
+  //       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="">
       <Breadcrumb pageName="Campagne" />
 
-      <div className="bg-white rounded-xl border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
-        <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
+      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+      <div className="flex flex-col md:flex-row items-center justify-between pb-2 gap-4">
           <div className="flex flex-col">
-            <h1 className="hidden md:block text-lg font-semibold">Campagnes</h1>
-            <span className="hidden md:block text-default-400 text-small">
+          <span className="hidden md:block text-default-400 text-small">
               Total {totalElements} records
             </span>
           </div>
@@ -190,8 +190,8 @@ export default function CampagnePage() {
 
 
 
-          <div className="flex justify-end align-bottom md:flex-row items-center gap-4 w-full md:w-auto">
-            <div className="w-full sm:w-80">
+          <div className="flex  justify-end align-bottom md:flex-row items-center  gap-4 w-full md:w-auto">
+          <div className="w-full sm:w-80">
               <TableSearch
                 placeholder="Search by name or description..."
                 onSearch={handleSearch}
@@ -199,7 +199,7 @@ export default function CampagnePage() {
             </div>
 
             <div className="relative inline-block text-left">
-              <div
+            <div
                 className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
                 title="Filter Campagnes"
               >

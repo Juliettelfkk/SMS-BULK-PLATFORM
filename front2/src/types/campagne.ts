@@ -6,7 +6,7 @@ export interface Campagne {
   description?: string;
   template_id?: number;
   type_id?: number;
-  status: boolean ;
+  status: 'active' | 'inactive';
   execution_status: 'draft' | 'scheduled' | 'running' | 'completed' | 'failed';
   scheduled_at?: string;
   schedule_type?: 'date' | 'cron';

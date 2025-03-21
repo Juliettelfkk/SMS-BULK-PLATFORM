@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CampaigncResource;
 use App\Http\Resources\CampaignRecipientResource;
 use App\Http\Resources\PaginationResource;
 use App\Services\Campagne\CampagneService;
@@ -47,6 +48,7 @@ class CampagneController extends Controller
             'template_id' => 'nullable|exists:templates,id',
             'type_id' => 'nullable|exists:types,id',
             'scheduled_at' => 'nullable|date|after:now',
+            'status' => 'required|in:active,inactive',
 
             // Optional recipient methods - at least one should be provided
             'contacts' => 'nullable|array',
@@ -64,7 +66,7 @@ class CampagneController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors(), 'Validation error', 422);
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
         }
 
         try {
@@ -83,6 +85,7 @@ class CampagneController extends Controller
             'template_id' => 'nullable|exists:templates,id',
             'type_id' => 'nullable|exists:types,id',
             'scheduled_at' => 'nullable|date|after:now',
+            'status' => 'required|in:active,inactive',
 
             // Optional recipient methods
             'contacts' => 'nullable|array',
@@ -100,7 +103,7 @@ class CampagneController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors(), 'Validation error', 422);
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
         }
 
         try {
@@ -182,7 +185,7 @@ class CampagneController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors(), 'Validation error', 422);
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
         }
 
         try {
@@ -206,7 +209,7 @@ class CampagneController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors(), 'Validation error', 422);
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
         }
 
         try {
@@ -231,7 +234,7 @@ class CampagneController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors(), 'Validation error', 422);
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
         }
 
         try {
@@ -261,7 +264,7 @@ class CampagneController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors(), 'Validation error', 422);
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
         }
 
         try {
@@ -275,16 +278,16 @@ class CampagneController extends Controller
         }
     }
 
-    public function getStatus(Campagne $campagne)
-    {
-        try {
-            $campagne = $this->campagneService->getCampagne($campagne);
-            return response()->json([
-                'message' => "Campaign is now {$campagne->status}.",
-                'status' => $campagne->status
-            ]);
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 500);
-        }
-    }
+    // public function getStatus(Campagne $campagne)
+    // {
+    //     try {
+    //         $campagne = $this->campagneService->getCampagne($campagne);
+    //         return response()->json([
+    //             'message' => "Campaign is now {$campagne->status}.",
+    //             'status' => $campagne->status
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         return $this->errorResponse($e->getMessage(), 500);
+    //     }
+    // }
 }

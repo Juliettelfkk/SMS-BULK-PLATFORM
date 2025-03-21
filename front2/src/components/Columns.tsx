@@ -2,8 +2,8 @@
 import { ActivityLog } from "@/types/activityLogs";
 import { Template } from "@/types/templateType";
 import { Permission, Role } from "@/types/types";
+import cronstrue from "cronstrue";
 import type {
- 
   TableColumn as Column,
   Contact,
   ContactGroup,
@@ -12,7 +12,15 @@ import type {
 } from "@/types/types";
 import { Badge } from "./ui/badge";
 import Link from "next/link";
-import { Eye, EyeIcon, PencilIcon, Shield, ShieldAlert, Trash, TrashIcon } from "lucide-react";
+import {
+  Eye,
+  EyeIcon,
+  PencilIcon,
+  Shield,
+  ShieldAlert,
+  Trash,
+  TrashIcon,
+} from "lucide-react";
 import { Campagne, CampagneType } from "@/types/campagne";
 
 export const columns: Column<Role>[] = [
@@ -239,29 +247,28 @@ export const columnsCampagne: Column<Campagne>[] = [
     sortable: true,
   },
   {
-    header : "TYPE",
-    key : "type.name" ,
+    header: "TYPE",
+    key: "type.name",
     render: (campagne: Campagne) => (
       <span
-      className={`px-3 py-1 rounded-full ${
-        campagne.type?.name
-          ? "bg-green-200 text-green-800" // Green rounded badge if type exists
-          : "bg-gray-200 text-gray-600"   // Gray badge if no type
-      }`}
-    >
-      {campagne.type?.name || "No type"}
-    </span>
-
+        className={`px-3 py-1 rounded-full ${
+          campagne.type?.name
+            ? "bg-green-200 text-green-800" // Green rounded badge if type exists
+            : "bg-gray-200 text-gray-600" // Gray badge if no type
+        }`}
+      >
+        {campagne.type?.name || "No type"}
+      </span>
     ),
   },
-//  {
-//   header : "CONTACTS",
-//   key : "contacts_count",
-//   render: (campagne: Campagne) => (
-//     <span className="text-gray-600">{campagne.contacts?.length}</span>
-//   ),
-//   sortable: true
-//  }
+  //  {
+  //   header : "CONTACTS",
+  //   key : "contacts_count",
+  //   render: (campagne: Campagne) => (
+  //     <span className="text-gray-600">{campagne.contacts?.length}</span>
+  //   ),
+  //   sortable: true
+  //  }
 
   {
     header: "TEMPLATE",
@@ -274,16 +281,17 @@ export const columnsCampagne: Column<Campagne>[] = [
     sortable: true,
   },
   {
-   header : "STATUS",
-   key : "status",
-
-   render : (campagne: Campagne) => (
-    <span>
-      {campagne.status.charAt(0).toUpperCase() + campagne.status.slice(1)}
-    </span>
-     
-   ),
-   sortable : true
+    header: "STATUS",
+    key: "status",
+    render: (campagne: Campagne) => (
+      <div className="flex items-center gap-2">
+        <div className={`h-2 w-2 rounded-full 
+          ${campagne.status === 'active' ? 'bg-green-500' : 'bg-gray-400'}`}
+        />
+        <span className="capitalize">{campagne.status}</span>
+      </div>
+    ),
+    sortable: true,
   },
   {
     header: "STATUS",
@@ -301,10 +309,10 @@ export const columnsCampagne: Column<Campagne>[] = [
         <span
           className={`px-2.5 py-1 rounded-full text-sm font-medium ${
             statusColors[campagne.execution_status as keyof typeof statusColors]
-
           }`}
         >
-          {campagne.execution_status.charAt(0).toUpperCase() + campagne.execution_status.slice(1)}
+          {campagne.execution_status.charAt(0).toUpperCase() +
+            campagne.execution_status.slice(1)}
         </span>
       );
     },
@@ -313,13 +321,21 @@ export const columnsCampagne: Column<Campagne>[] = [
   {
     header: "SCHEDULED",
     key: "scheduled_at",
-    render: (campagne: Campagne) => (
-      <span className="text-gray-600">
-        {campagne.scheduled_at
-          ? new Date(campagne.scheduled_at).toLocaleString()
-          : "Not scheduled"}
-      </span>
-    ),
+    render: (campagne: Campagne) => {
+      let displayText = "Not scheduled";
+
+      if (campagne.schedule_type === "cron" && campagne.cron_expression) {
+        try {
+          displayText = cronstrue.toString(campagne.cron_expression);
+        } catch (error) {
+          displayText = `Invalid cron: ${campagne.cron_expression}`;
+        }
+      } else if (campagne.scheduled_at) {
+        displayText = new Date(campagne.scheduled_at).toLocaleString();
+      }
+
+      return <span className="text-gray-600">{displayText}</span>;
+    },
     sortable: true,
   },
   { header: "ACTIONS", key: "actions", sortable: false },
@@ -440,9 +456,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
       }
       if (log.action === "Password_reset_successful")
         return (
-          <p className="font-medium ">
-            password reset link has been sent
-          </p>
+          <p className="font-medium ">password reset link has been sent</p>
         );
 
       if (log.action === "Password_reset_attempted") {
@@ -451,7 +465,7 @@ export const columnsHistory: Column<ActivityLog>[] = [
             <div className="text-sm">
               <span>{log.user_email} 's </span>
               <span className="font-medium ">
-              password has been successfully reset
+                password has been successfully reset
               </span>
             </div>
           </div>
@@ -663,7 +677,7 @@ export const columnsGroup: Column<ContactGroup>[] = [
     key: "description",
     render: (group: ContactGroup) => (
       <span className="text-gray-600 max-w-[200px] truncate">
-        {group.description || '-'}
+        {group.description || "-"}
       </span>
     ),
     sortable: true,
@@ -727,11 +741,9 @@ export const columnsGroup: Column<ContactGroup>[] = [
   //   sortable: false,
   // }
   { header: "ACTIONS", key: "actions", sortable: false },
-
-
 ];
 
-export const ColumnsType : Column<CampagneType>[] = [
+export const ColumnsType: Column<CampagneType>[] = [
   {
     header: "NAME",
     key: "name",
@@ -745,27 +757,25 @@ export const ColumnsType : Column<CampagneType>[] = [
     key: "description",
     render: (type: CampagneType) => (
       <span className="text-gray-600 max-w-[200px] truncate">
-        {type.description || '-'}
+        {type.description || "-"}
       </span>
     ),
     sortable: true,
-  }
-,  
-
+  },
   {
-    header : "DATE" , 
-    key : "created_at",
+    header: "DATE",
+    key: "created_at",
     render: (type: CampagneType) => (
       <div className="flex flex-col">
         <span className="text-gray-600">
-          {new Date(type.created_at || '').toLocaleDateString()}
+          {new Date(type.created_at || "").toLocaleDateString()}
         </span>
         <span className="text-xs text-gray-400">
-          {new Date(type.created_at || '').toLocaleTimeString()}
+          {new Date(type.created_at || "").toLocaleTimeString()}
         </span>
       </div>
     ),
-    sortable: true
+    sortable: true,
   },
   { header: "ACTIONS", key: "actions", sortable: false },
 ];

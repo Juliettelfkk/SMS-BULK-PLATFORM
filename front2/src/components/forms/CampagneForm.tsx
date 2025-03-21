@@ -12,9 +12,21 @@ import {
 import { Campagne, CampagneType } from "@/types/campagne";
 import { useToast } from "@/hooks/use-toast";
 import { Template } from "@/types/templateType";
-import { ChevronDown, Upload, X, Clock, Calendar, FileSpreadsheet, FileText, Users } from "lucide-react";
+import {
+  ChevronDown,
+  Upload,
+  X,
+  Clock,
+  Calendar,
+  FileSpreadsheet,
+  FileText,
+  Users,
+} from "lucide-react";
 import CampaignContactAssignment from "../campaign_components/CampaignContactAssignment";
 import CampaignGroupAssignment from "../campaign_components/CampaignGroupAssignment";
+import { Textarea } from "../ui/textarea";
+import CampaignSummary from "../campaign_components/CampaignSummary";
+import cronstrue from "cronstrue";
 
 interface CampagneFormProps {
   campagne?: Campagne;
@@ -44,7 +56,7 @@ export default function CampagneForm({
     description: campagne?.description || "",
     template_id: campagne?.template_id,
     type_id: campagne?.type_id,
-    status: campagne?.status || "active",
+    status: campagne?.status || "inactive",
     execution_status: campagne?.execution_status || "draft",
     scheduled_at: campagne?.scheduled_at || "",
     schedule_type: campagne?.schedule_type || "date",
@@ -52,13 +64,20 @@ export default function CampagneForm({
     contacts: campagne?.contacts || [],
     contact_groups: campagne?.contact_groups || [],
   });
+  const [cronHuman, setCronHuman] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const [isTemplateDropdownOpen, setIsTemplateDropdownOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState<
     "contact" | "group" | "file" | ""
-  >(campagne?.contacts?.length ? "contact" : campagne?.contact_groups?.length ? "group" : "");
+  >(
+    campagne?.contacts?.length
+      ? "contact"
+      : campagne?.contact_groups?.length
+      ? "group"
+      : ""
+  );
   const [contactFiles, setContactFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -75,6 +94,17 @@ export default function CampagneForm({
       }));
     }
   }, [campagne]);
+
+  // Add this useEffect to initialize cronHuman when editing an existing cron campaign
+  useEffect(() => {
+    if (campagne?.cron_expression) {
+      try {
+        setCronHuman(cronstrue.toString(campagne.cron_expression));
+      } catch {
+        setCronHuman("Invalid cron expression");
+      }
+    }
+  }, [campagne?.cron_expression]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,18 +127,30 @@ export default function CampagneForm({
 
     // Validate contacts selection
     if (
-      selectedOption === "contact" && (!formData.contacts || formData.contacts.length === 0) ||
-      selectedOption === "group" && (!formData.contact_groups || formData.contact_groups.length === 0) ||
-      selectedOption === "file" && contactFiles.length === 0 ||
+      (selectedOption === "contact" &&
+        (!formData.contacts || formData.contacts.length === 0)) ||
+      (selectedOption === "group" &&
+        (!formData.contact_groups || formData.contact_groups.length === 0)) ||
+      (selectedOption === "file" && contactFiles.length === 0) ||
       selectedOption === ""
     ) {
-      setError("Contact list is required. Please select contacts, groups, or upload a file.");
+      setError(
+        "Contact list is required. Please select contacts, groups, or upload a file."
+      );
       setLoading(false);
       return;
     }
 
     // Validate scheduling
-    if (formData.schedule_type === "date" && formData.scheduled_at) {
+    // Update validation in handleSubmit
+    // Replace the scheduling validation with:
+    if (formData.schedule_type === "date") {
+      if (!formData.scheduled_at) {
+        setError("Please select a scheduled date and time");
+        setLoading(false);
+        return;
+      }
+
       const scheduledDate = new Date(formData.scheduled_at);
       const now = new Date();
 
@@ -117,21 +159,31 @@ export default function CampagneForm({
         setLoading(false);
         return;
       }
-    } else if (formData.schedule_type === "cron" && !formData.cron_expression) {
-      setError("Please provide a cron expression for recurring schedule");
-      setLoading(false);
-      return;
+    } else {
+      if (!formData.cron_expression) {
+        setError("Please provide a cron expression");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        cronstrue.toString(formData.cron_expression);
+      } catch (error) {
+        setError("Please enter a valid cron expression");
+        setLoading(false);
+        return;
+      }
     }
 
     // Create FormData for file upload
     const submissionData = { ...formData };
-    
+
     try {
       // If contacts are being assigned via file upload
       if (selectedOption === "file" && contactFiles.length > 0) {
         // THIS IS THE KEY CHANGE - add the files to the submission data
         submissionData.contact_files = contactFiles;
-        
+
         // Now just submit with the files included - the service will handle this correctly
         await onSubmit(submissionData);
       } else {
@@ -165,6 +217,21 @@ export default function CampagneForm({
     }
   };
 
+  const handleCronChange = (expression: string) => {
+    try {
+      const humanReadble = cronstrue.toString(expression);
+      setCronHuman(humanReadble);
+
+      setFormData((prev) => ({
+        ...prev,
+        cron_expression: expression,
+      }));
+      setError(""); // Clear any previous errors
+    } catch (error) {
+      setCronHuman("Invalid cron expression");
+      setError("Please enter a valid cron expression");
+    }
+  };
   const onContactsSelected = useCallback((selectedIds: number[]) => {
     setFormData((prev) => ({
       ...prev,
@@ -183,26 +250,29 @@ export default function CampagneForm({
     if (e.target.files && e.target.files.length > 0) {
       const newFiles: File[] = [];
       let invalidFiles = 0;
-      
+
       // Convert FileList to array and filter valid files
-      Array.from(e.target.files).forEach(file => {
-        if (file.type === "text/csv" || 
-            file.type === "application/vnd.ms-excel" || 
-            file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+      Array.from(e.target.files).forEach((file) => {
+        if (
+          file.type === "text/csv" ||
+          file.type === "application/vnd.ms-excel" ||
+          file.type ===
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ) {
           newFiles.push(file);
         } else {
           invalidFiles++;
         }
       });
-      
+
       if (newFiles.length > 0) {
-        setContactFiles(prev => [...prev, ...newFiles]);
+        setContactFiles((prev) => [...prev, ...newFiles]);
         toast({
           description: `${newFiles.length} file(s) added successfully`,
           className: "bg-green-500 text-white",
         });
       }
-      
+
       if (invalidFiles > 0) {
         toast({
           title: "Invalid file format",
@@ -213,15 +283,15 @@ export default function CampagneForm({
       }
     }
   };
-  
+
   const removeFile = (index: number) => {
-    setContactFiles(prev => prev.filter((_, i) => i !== index));
+    setContactFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   // Get template name for preview
   const getTemplateName = () => {
     if (!formData.template_id) return "No template";
-    const template = templates.find(t => t.id === formData.template_id);
+    const template = templates.find((t) => t.id === formData.template_id);
     return template ? template.name : "No template";
   };
 
@@ -283,7 +353,9 @@ export default function CampagneForm({
                     <div className="relative">
                       <div
                         className="flex items-center justify-between border rounded-md p-2 cursor-pointer"
-                        onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
+                        onClick={() =>
+                          setIsTypeDropdownOpen(!isTypeDropdownOpen)
+                        }
                       >
                         <span>
                           {types.find((t) => t.id === formData.type_id)?.name ||
@@ -291,7 +363,7 @@ export default function CampagneForm({
                         </span>
                         <ChevronDown className="w-4 h-4" />
                       </div>
-                      
+
                       {isTypeDropdownOpen && (
                         <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg top-full">
                           <div className="max-h-[200px] overflow-y-auto scrollable-hidden">
@@ -299,12 +371,14 @@ export default function CampagneForm({
                               <div
                                 key={type.id}
                                 className={`p-2 cursor-pointer hover:bg-gray-100 ${
-                                  formData.type_id === type.id ? "bg-blue-50" : ""
+                                  formData.type_id === type.id
+                                    ? "bg-blue-50"
+                                    : ""
                                 }`}
                                 onClick={() => {
                                   setFormData({
                                     ...formData,
-                                    type_id: type.id
+                                    type_id: type.id,
                                   });
                                   setIsTypeDropdownOpen(false);
                                 }}
@@ -325,11 +399,66 @@ export default function CampagneForm({
                   </div>
 
                   <div className="space-y-2">
+                    <Label htmlFor="type">Campaign content</Label>
+                    <div className="relative">
+                      <textarea
+                        id="description"
+                        value={formData.description}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            description: e.target.value,
+                          })
+                        }
+                        className="w-full px-4 py-3 border border-gray-200 rounded-lg  min-h-[150px] font-mono text-sm placeholder:text-gray-400"
+                        placeholder="Type your message here..."
+                      />
+                    </div>
+                  </div>
+                  {/* Status Toggle */}
+                  <div className="space-y-2">
+                    <Label>Campaign Status</Label>
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors
+          ${formData.status === "active" ? "bg-green-500" : "bg-gray-300"}`}
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              status:
+                                formData.status === "active"
+                                  ? "inactive"
+                                  : "active",
+                            })
+                          }
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform
+          ${formData.status === "active" ? "translate-x-6" : "translate-x-1"}`}
+                          />
+                        </button>
+                        <Label className="cursor-pointer">
+                          {formData.status === "active" ? "Active" : "Inactive"}
+                        </Label>
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        {formData.status === "active"
+                          ? "Campaign will execute according to schedule"
+                          : "Campaign will not execute even if scheduled"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
                     <Label>Template (Optional)</Label>
                     <div className="relative">
                       <div
                         className="flex items-center justify-between border rounded-md p-2 cursor-pointer"
-                        onClick={() => setIsTemplateDropdownOpen(!isTemplateDropdownOpen)}
+                        onClick={() =>
+                          setIsTemplateDropdownOpen(!isTemplateDropdownOpen)
+                        }
                       >
                         <span>
                           {templates.find((t) => t.id === formData.template_id)
@@ -341,7 +470,6 @@ export default function CampagneForm({
                       {isTemplateDropdownOpen && (
                         <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg top-full">
                           <div className="p-2">
-                            {/* Clear Selection option */}
                             <div
                               className="p-2 text-sm cursor-pointer text-red-600 hover:bg-gray-100"
                               onClick={() => {
@@ -374,7 +502,9 @@ export default function CampagneForm({
                                 >
                                   <input
                                     type="radio"
-                                    checked={formData.template_id === template.id}
+                                    checked={
+                                      formData.template_id === template.id
+                                    }
                                     readOnly
                                     className="mr-2 accent-blue-600"
                                   />
@@ -387,7 +517,8 @@ export default function CampagneForm({
                       )}
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      You can select a template now or compose a message later in the campaign view.
+                      You can select a template now or compose a message later
+                      in the campaign view.
                     </p>
                   </div>
 
@@ -401,10 +532,21 @@ export default function CampagneForm({
                           name="schedule-type"
                           value="date"
                           checked={formData.schedule_type === "date"}
-                          onChange={() => setFormData({...formData, schedule_type: "date"})}
+                          onChange={() =>
+                            setFormData({
+                              ...formData,
+                              schedule_type: "date",
+                              cron_expression: "", // Clear cron when switching to date
+                            })
+                          }
                           className="accent-blue-600"
                         />
-                        <Label htmlFor="date-schedule" className="cursor-pointer">One-time</Label>
+                        <Label
+                          htmlFor="date-schedule"
+                          className="cursor-pointer"
+                        >
+                          One-time
+                        </Label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <input
@@ -413,17 +555,31 @@ export default function CampagneForm({
                           name="schedule-type"
                           value="cron"
                           checked={formData.schedule_type === "cron"}
-                          onChange={() => setFormData({...formData, schedule_type: "cron"})}
+                          onChange={() =>
+                            setFormData({
+                              ...formData,
+                              schedule_type: "cron",
+                              scheduled_at: "", // Clear date when switching to cron
+                            })
+                          }
                           className="accent-blue-600"
                         />
-                        <Label htmlFor="cron-schedule" className="cursor-pointer">Recurring</Label>
+                        <Label
+                          htmlFor="cron-schedule"
+                          className="cursor-pointer"
+                        >
+                          Recurring
+                        </Label>
                       </div>
                     </div>
                   </div>
 
                   {formData.schedule_type === "date" ? (
                     <div>
-                      <Label htmlFor="scheduled_at" className="flex items-center gap-2">
+                      <Label
+                        htmlFor="scheduled_at"
+                        className="flex items-center gap-2"
+                      >
                         <Calendar className="w-4 h-4" /> Schedule Date & Time
                       </Label>
                       <Input
@@ -437,33 +593,47 @@ export default function CampagneForm({
                           })
                         }
                         className="mt-1"
+                        min={new Date().toISOString().slice(0, 16)} // Prevent past dates
                       />
                     </div>
                   ) : (
                     <div>
-                      <Label htmlFor="cron_expression" className="flex items-center gap-2">
+                      <Label
+                        htmlFor="cron_expression"
+                        className="flex items-center gap-2"
+                      >
                         <Clock className="w-4 h-4" /> Cron Expression
                       </Label>
                       <Input
                         id="cron_expression"
                         value={formData.cron_expression}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            cron_expression: e.target.value,
-                          })
-                        }
+                        onChange={(e) => handleCronChange(e.target.value)}
                         placeholder="*/10 * * * *"
                         className="mt-1"
                       />
-                      <p className="text-xs text-gray-500 mt-1">
+                      <div className="mt-1 text-sm">
+                        {cronHuman && (
+                          <span
+                            className={
+                              cronHuman.startsWith("Invalid")
+                                ? "text-red-500"
+                                : "text-green-600"
+                            }
+                          >
+                            {cronHuman}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
                         Format: minute hour day-of-month month day-of-week
                       </p>
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    <Label className="text-base font-medium">Recipients (Required)</Label>
+                    <Label className="text-base font-medium">
+                      Recipients (Required)
+                    </Label>
                     <Select
                       value={selectedOption}
                       onValueChange={(value) =>
@@ -519,7 +689,7 @@ export default function CampagneForm({
                           multiple
                           className="hidden"
                         />
-                        
+
                         {contactFiles.length > 0 ? (
                           <div className="space-y-2">
                             <div className="text-sm font-medium text-gray-700 mb-2">
@@ -527,10 +697,15 @@ export default function CampagneForm({
                             </div>
                             <div className="max-h-48 overflow-y-auto border rounded-md bg-white">
                               {contactFiles.map((file, index) => (
-                                <div key={index} className="flex items-center justify-between p-2 border-b last:border-b-0">
+                                <div
+                                  key={index}
+                                  className="flex items-center justify-between p-2 border-b last:border-b-0"
+                                >
                                   <div className="flex items-center gap-2">
                                     <FileSpreadsheet className="w-4 h-4 text-green-600" />
-                                    <span className="font-medium text-sm">{file.name}</span>
+                                    <span className="font-medium text-sm">
+                                      {file.name}
+                                    </span>
                                     <span className="text-xs text-gray-500">
                                       {(file.size / 1024).toFixed(1)} KB
                                     </span>
@@ -576,7 +751,8 @@ export default function CampagneForm({
                               Upload CSV or Excel files with contacts
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                              Files should include name, phone number, and any variables needed for your template
+                              Files should include name, phone number, and any
+                              variables needed for your template
                             </p>
                             <Button
                               type="button"
@@ -609,105 +785,14 @@ export default function CampagneForm({
                 </form>
               </div>
 
-              {/* Right column - Preview */}
-              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                <h3 className="text-lg font-medium mb-4 text-gray-800">Campaign Summary</h3>
-                
-                <div className="space-y-6">
-                  {/* Campaign Info */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium">Name:</span>
-                      <span className="text-gray-700">{formData.name || "Untitled Campaign"}</span>
-                    </div>
-                    
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium">Type:</span>
-                      <span className="text-gray-700">
-                        {types.find(t => t.id === formData.type_id)?.name || "Not selected"}
-                      </span>
-                    </div>
-                    
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium">Template:</span>
-                      <span className="text-gray-700">{getTemplateName()}</span>
-                    </div>
-                    
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium">Schedule:</span>
-                      <span className="text-gray-700">
-                        {formData.schedule_type === "date" ? (
-                          formData.scheduled_at ? new Date(formData.scheduled_at).toLocaleString() : "Not scheduled"
-                        ) : (
-                          `Recurring: ${formData.cron_expression || "Not configured"}`
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="border-t border-gray-200 pt-3">
-                    <h4 className="font-medium mb-2">Recipients</h4>
-                    
-                    {selectedOption === "contact" && (
-                      <div className="flex items-center gap-2 text-gray-700">
-                        <Users className="w-4 h-4" />
-                        <span>
-                          {formData.contacts && formData.contacts.length > 0 
-                            ? `${formData.contacts.length} contacts selected` 
-                            : "No contacts selected"}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {selectedOption === "group" && (
-                      <div className="flex items-center gap-2 text-gray-700">
-                        <Users className="w-4 h-4" />
-                        <span>
-                          {formData.contact_groups && formData.contact_groups.length > 0 
-                            ? `${formData.contact_groups.length} groups selected` 
-                            : "No groups selected"}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {selectedOption === "file" && (
-                      <div className="flex items-center gap-2 text-gray-700">
-                        <FileSpreadsheet className="w-4 h-4" />
-                        <span>
-                          {contactFiles.length > 0
-                            ? `${contactFiles.length} file(s) selected` 
-                            : "No files selected"}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {selectedOption === "" && (
-                      <div className="text-amber-600 flex items-center gap-2">
-                        <Clock className="w-4 h-4" />
-                        <span>Please select a recipient method</span>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <div className="border-t border-gray-200 pt-3">
-                    <h4 className="font-medium mb-2">Important Notes</h4>
-                    <ul className="space-y-2 text-sm text-gray-600">
-                      <li className="flex items-start gap-2">
-                        <span className="text-blue-500 font-bold mt-0.5">•</span>
-                        <span>Contact list is required to create a campaign</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-blue-500 font-bold mt-0.5">•</span>
-                        <span>Template selection is optional</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-blue-500 font-bold mt-0.5">•</span>
-                        <span>You can compose or edit your message after creating the campaign</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
+              {/* campaign summary */}
+              <CampaignSummary
+                formData={formData}
+                types={types}
+                selectedOption={selectedOption}
+                contactFiles={contactFiles}
+                getTemplateName={getTemplateName}
+              />
             </div>
           </div>
         </div>

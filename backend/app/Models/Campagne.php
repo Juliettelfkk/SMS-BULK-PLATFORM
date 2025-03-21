@@ -19,7 +19,7 @@ class Campagne extends Model
         'scheduled_at',
         'schedule_type',
         'cron_expression',
-        'contact_files', // Added this field to fillable
+        'contact_files',
         'created_by'
     ];
 
@@ -29,22 +29,26 @@ class Campagne extends Model
     ];
 
 
-    public function isActive(): bool
-    {
-        return $this->status === 'active';
-    }
+    // public function isActive(): bool
+    // {
+    //     return $this->status === 'active';
+    // }
 
-    public function sendInstantMessage($message){
-        if(!$this->isActive()){
-            throw new \Exception('Cannot send instant messages for inactive campaigns');
-        }
+    // public function sendInstantMessage($message){
+    //     if(!$this->isActive()){
+    //         throw new \Exception('Cannot send instant messages for inactive campaigns');
+    //     }
 
-        // Implementation for sending instant messages
-    }
+    //     // Implementation for sending instant messages
+    // }
 
     public function template()
     {
         return $this->belongsTo(Template::class);
+    }
+
+    public function blacklist(){
+        return $this->hasMany(Blacklist::class);
     }
 
 
@@ -67,10 +71,6 @@ class Campagne extends Model
     }
 
 
-    public function blacklistedContacts()
-    {
-        return $this->hasMany(Blacklist::class);
-    }
 
 
     public function addContactFile(array $fileData)

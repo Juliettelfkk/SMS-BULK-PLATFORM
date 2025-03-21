@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { notFound, useParams, useRouter } from "next/navigation";
 import { Campagne, CampagneType } from "@/types/campagne";
 import campagneService from "@/services/api/campagneService";
 import { useToast } from "@/hooks/use-toast";
-import Breadcrumb from "@/components/ui/Breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +28,9 @@ import { useTemplates } from "@/hooks/useTemplates";
 import { useTypes } from "@/hooks/useTypes";
 import { DetailItem } from "@/components/ui/DetailItem";
 import ContactFilesComponent from "@/components/campaign_components/ContactFilesComponent";
+import CampagneNotFound from "./not-found";
+import { Contact } from "@/types/types";
+import cronstrue from "cronstrue";
 
 export default function CampaignDetail() {
   const { id } = useParams();
@@ -40,6 +42,8 @@ export default function CampaignDetail() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [error, setError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState<string>("");
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+
   const { templates } = useTemplates();
   const { types } = useTypes();
   const fetchCampagne = async () => {
@@ -115,6 +119,13 @@ export default function CampaignDetail() {
     }
   };
 
+  let displayText = "Not scheduled";
+
+  if (campagne?.schedule_type === "cron" && campagne.cron_expression) {
+    displayText = cronstrue.toString(campagne.cron_expression);
+  } else if (campagne?.scheduled_at) {
+    displayText = new Date(campagne.scheduled_at).toLocaleString();
+  }
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -123,17 +134,7 @@ export default function CampaignDetail() {
     );
   }
   if (!campagne) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen">
-        <h1 className="text-2xl font-bold mb-4">Campagne not found</h1>
-        <Button
-          variant="outline"
-          onClick={() => router.push("/dashboard/campagne")}
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back to Campagnes
-        </Button>
-      </div>
-    );
+    return CampagneNotFound();
   }
   return (
     <div className="bg-white rounded-lg border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
@@ -182,11 +183,11 @@ export default function CampaignDetail() {
               </h1>
               <Badge
                 className={`${getStatusColor(
-                  campagne.status
+                  campagne.execution_status
                 )} px-3 py-1 rounded-full text-sm font-medium`}
               >
-                {campagne.status.charAt(0).toUpperCase() +
-                  campagne.status.slice(1)}
+                {campagne.execution_status.charAt(0).toUpperCase() +
+                  campagne.execution_status.slice(1)}
               </Badge>
             </div>
 
@@ -196,19 +197,16 @@ export default function CampaignDetail() {
                 value={campagne.type?.name || "—"}
                 icon={<Tag className="h-5 w-5 text-gray-400" />}
               />
-
               <DetailItem
                 label="Message"
                 value={campagne.description || "No description provided"}
                 icon={<FileText className="h-5 w-5 text-gray-400" />}
               />
-
               <DetailItem
                 label="Template"
                 value={campagne.template?.name || "—"}
                 icon={<LayoutTemplate className="h-5 w-5 text-gray-400" />}
               />
-
               <div className="grid grid-cols-2 gap-4">
                 <DetailItem
                   label="Created By"
@@ -226,108 +224,124 @@ export default function CampaignDetail() {
                   icon={<Calendar className="h-5 w-5 text-gray-400" />}
                 />
               </div>
-
-              {campagne.scheduled_at && (
-                <DetailItem
-                  label="Scheduled For"
-                  value={new Date(campagne.scheduled_at).toLocaleString()}
-                  icon={<Clock className="h-5 w-5 text-gray-400" />}
-                />
-              )}
+              <DetailItem
+                label="Schedule"
+                value={displayText}
+                icon={<Clock className="h-5 w-5 text-gray-400" />}
+              />
+              
             </div>
           </div>
         </Card>
         <Card className="p-6 border border-gray-200 dark:border-gray-700">
-  <div className="flex flex-col space-y-4">
-    <h3 className="text-lg font-medium">Message Preview</h3>
-    
-    <div className="flex flex-col max-w-xs">
-      {/* SMS Message Bubble */}
-      <div className="relative bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none shadow-sm">
-        {campagne?.description ? (
-          <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-            {campagne.description}
-          </p>
-        ) : campagne?.template?.content ? (
-          <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-            {campagne.template.content}
-          </p>
-        ) : (
-          <p className="text-sm text-gray-400 italic">
-            No message content available
-          </p>
-        )}
-        
-        {/* Time stamp */}
-        <div className="text-xs text-gray-500 mt-1 text-right">
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </div>
-      </div>
-    </div>
-    
-   
-  </div>
-</Card>
-<Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
-  <CardTitle className="text-lg font-semibold mb-4">Contact Files</CardTitle>
-  <CardContent>
-    {/* Display files from the campaign */}
-    {campagne.contact_files ? (
-      <ContactFilesComponent 
-        files={campagne.contact_files}
-        campaignId={Number(campagne.id)}
-        onFileDeleted={fetchCampagne} // Refresh campaign data when a file is deleted
-        showDeleteButton={true}
-      />
-    ) : (
-      <div className="text-center py-6 text-gray-500">
-        No contact files available
-      </div>
-    )}
-    
-    {/* File upload button for adding new files */}
-    <div className="mt-4 flex justify-end">
-      <Button
-        variant="outline"
-        onClick={() => {
-          // You could create a file upload modal here or use an input
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.multiple = true;
-          input.accept = '.csv,.xlsx,.xls';
-          input.onchange = async (e) => {
-            const files = (e.target as HTMLInputElement).files;
-            if (files && files.length > 0) {
-              try {
-                await campagneService.uploadContactFiles(
-                  Number(campagne.id),
-                  Array.from(files)
-                );
-                toast({
-                  description: `${files.length} file(s) uploaded successfully`,
-                  className: "bg-green-500 text-white",
-                });
-                fetchCampagne(); // Refresh data
-              } catch (error) {
-                toast({
-                  title: "Upload Error",
-                  description: "Failed to upload files",
-                  variant: "destructive",
-                  className: "bg-red-500 text-white",
-                });
-              }
-            }
-          };
-          input.click();
-        }}
-        className="text-blue-600 border-blue-200 hover:bg-blue-50"
-      >
-        <Upload className="w-4 h-4 mr-2" />
-        Upload Files
-      </Button>
-    </div>
-  </CardContent>
-</Card>
+          <div className="flex flex-col space-y-4">
+            <h3 className="text-lg font-medium">Message Preview</h3>
+
+            <div className="flex flex-col max-w-xs">
+              {/* SMS Message Bubble */}
+              <div className="relative bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none shadow-sm">
+                {campagne?.description ? (
+                  <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                    {campagne.description}
+                  </p>
+                ) : campagne?.template?.content ? (
+                  <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                    {campagne.template.content}
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-400 italic">
+                    No message content available
+                  </p>
+                )}
+
+                {/* Time stamp */}
+                <div className="text-xs text-gray-500 mt-1 text-right">
+                  {new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
+          <CardTitle className="text-lg font-semibold mb-4">
+            Contact Files
+          </CardTitle>
+          <CardContent>
+            {/* Display files from the campaign */}
+            {campagne.contact_files ? (
+              <ContactFilesComponent
+                files={uploadedFiles.map(
+                  (file: { name: any; type: any; size: any }) => ({
+                    id: Date.now(), // Temporary ID
+                    name: file.name,
+                    original_filename: file.name,
+                    type: file.type || "unknown",
+                    mime_type: file.type,
+                    size: file.size,
+                    total_contacts: 0, // Default value
+                    imported_count: 0, // Default value
+                    error_message: null,
+                    download_url: "", // Provide URL if available
+                    user_id: 0, // Default or get from context
+                    created_at: new Date().toISOString(),
+                  })
+                )}
+                campaignId={Number(campagne.id)}
+                onFileDeleted={fetchCampagne} // Refresh campaign data when a file is deleted
+                showDeleteButton={true}
+              />
+            ) : (
+              <div className="text-center py-6 text-gray-500">
+                No contact files available
+              </div>
+            )}
+
+            {/* File upload button for adding new files */}
+            <div className="mt-4 flex justify-end">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  // You could create a file upload modal here or use an input
+                  const input = document.createElement("input");
+                  input.type = "file";
+                  input.multiple = true;
+                  input.accept = ".csv,.xlsx,.xls";
+                  input.onchange = async (e) => {
+                    const files = (e.target as HTMLInputElement).files;
+                    if (files && files.length > 0) {
+                      try {
+                        await campagneService.uploadContactFiles(
+                          Number(campagne.id),
+                          Array.from(files)
+                        );
+                        toast({
+                          description: `${files.length} file(s) uploaded successfully`,
+                          className: "bg-green-500 text-white",
+                        });
+                        fetchCampagne(); // Refresh data
+                      } catch (error) {
+                        toast({
+                          title: "Upload Error",
+                          description: "Failed to upload files",
+                          variant: "destructive",
+                          className: "bg-red-500 text-white",
+                        });
+                      }
+                    }
+                  };
+                  input.click();
+                }}
+                className="text-blue-600 border-blue-200 hover:bg-blue-50"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Upload Files
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
         <Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
           <Tabs defaultValue="template" className="w-full">
             <TabsList>
@@ -404,7 +418,7 @@ export default function CampaignDetail() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {campagne.contacts.map((contact) => (
+                        {campagne.contacts.map((contact: Contact) => (
                           <tr key={contact.id} className="hover:bg-gray-50">
                             <td className="px-4 py-3 whitespace-nowrap">
                               <div className="text-sm font-medium text-gray-900">

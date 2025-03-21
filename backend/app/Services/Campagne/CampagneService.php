@@ -54,7 +54,7 @@ class CampagneService
                 'description' => $data['description'] ?? null,
                 'template_id' => $data['template_id'] ?? null,
                 'type_id' => $data['type_id'] ?? null,
-                'status' => 'active',
+                'status' => $data['status'] ?? 'inactive',
                 'execution_status' => 'draft',
                 'scheduled_at' => $data['scheduled_at'] ?? null,
                 'schedule_type' => $data['schedule_type'] ?? 'date',
@@ -101,6 +101,7 @@ class CampagneService
                 'description' => $data['description'] ?? $campagne->description,
                 'template_id' => $data['template_id'] ?? $campagne->template_id,
                 'type_id' => $data['type_id'] ?? $campagne->type_id,
+                'status' => $data['status'] ?? $campagne->status,
                 'scheduled_at' => $data['scheduled_at'] ?? $campagne->scheduled_at,
                 'schedule_type' => $data['schedule_type'] ?? $campagne->schedule_type,
                 'cron_expression' => $data['cron_expression'] ?? $campagne->cron_expression,
@@ -135,11 +136,11 @@ class CampagneService
     }
 
 
-    public function toggleStatus(Campagne $campagne)
-    {
-        $campagne->status = $campagne->status === 'active' ? 'inactive' : 'active';
-        return $campagne->save();
-    }
+    // public function toggleStatus(Campagne $campagne)
+    // {
+    //     $campagne->status = $campagne->status === 'active' ? 'inactive' : 'active';
+    //     return $campagne->save();
+    // }
 
 
     public function deleteCampagne(Campagne $campagne)
@@ -153,9 +154,9 @@ class CampagneService
     public function getCampaignStats(Campagne $campagne)
     {
         $totalContacts = $campagne->contacts()->count();
-        $deliveredCount = $campagne->campaignRecipients()->where('status', 'delivered')->count();
-        $failedCount = $campagne->campaignRecipients()->where('status', 'failed')->count();
-        $pendingCount = $campagne->campaignRecipients()->where('status', 'pending')->count();
+        $deliveredCount = $campagne->campaignRecipients()->where('execution_status', 'delivered')->count();
+        $failedCount = $campagne->campaignRecipients()->where('execution_status', 'failed')->count();
+        $pendingCount = $campagne->campaignRecipients()->where('execution_status', 'pending')->count();
 
         // Calculate delivery rate
         $deliveryRate = $totalContacts > 0 ? round(($deliveredCount / $totalContacts) * 100, 2) : 0;
@@ -166,7 +167,7 @@ class CampagneService
             'failed' => $failedCount,
             'pending' => $pendingCount,
             'delivery_rate' => $deliveryRate,
-            'status' => $campagne->status,
+            'execution_status' => $campagne->execution_status,
             'scheduled_at' => $campagne->scheduled_at,
             'schedule_type' => $campagne->schedule_type,
             'cron_expression' => $campagne->cron_expression,

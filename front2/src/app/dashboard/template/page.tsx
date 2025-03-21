@@ -98,7 +98,7 @@ export default function Template() {
   }, []);
 
   const confirmDelete = async () => {
-    if(!templateToDelete) return;
+    if(templateToDelete === null) return;
 
       try {
         await templateApi.delete(templateToDelete);
@@ -108,14 +108,15 @@ export default function Template() {
           description: "Template deleted successfully",
           className: "bg-green-500 text-white",
         });
-        await fetchTemplates();
+        fetchTemplates();
 
       } catch (error: any) {
         toast({
-          open: true,
+    
           title: "Error",
           description: error.message || "Failed to delete template",
           variant: "destructive",
+          className: "bg-red-500 text-white",
         });
       } finally {
         setIsDeleteModalOpen(false);
@@ -147,10 +148,8 @@ export default function Template() {
       setSuccessMessage("Template created successfully");
       closeModal();
       fetchTemplates();
-      // setIsOpen(false);
-      // setEditingTemplate(null);
+  
     } catch (error: any) {
-      console.log("Error in page:", error);
       setError(error || "Failed to save template");
     }
   };

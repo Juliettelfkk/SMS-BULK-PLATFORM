@@ -35,7 +35,7 @@ class Blacklist extends Model
         return $this->belongsTo(Campagne::class);
     }
 
-    public function contacts(){
+    public function contact(){
         return $this->belongsTo(Contact::class);
     }
 

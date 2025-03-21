@@ -46,7 +46,7 @@ const menuItems = [
         ]
       },
       { icon: FileText, label: "Template", href: "/dashboard/template" },
-      { icon: Key, label: "Keywords", href: "/dashboard/keywords" },
+      { icon: Key, label: "InstantSMS", href: "/dashboard/InstantSMS" },
       { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
     ],
   },

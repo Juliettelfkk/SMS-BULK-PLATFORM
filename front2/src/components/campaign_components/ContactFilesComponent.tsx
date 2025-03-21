@@ -1,12 +1,10 @@
-// File path: src/components/campaign_components/ContactFilesComponent.tsx
-
 import React from 'react';
 import { Download, Trash2, FileText, File } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import campagneService from '@/services/api/campagneService';
 
-interface ContactFile {
+export interface ContactFile {
   id: number;
   name: string;
   original_filename: string;
