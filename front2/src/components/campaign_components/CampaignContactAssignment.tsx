@@ -1,66 +1,93 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Check, Search, Loader2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Contact, ContactGroup, Campagne } from '@/types/types';
+import { Contact, ContactGroup } from '@/types/types';
 import { FilterCondition } from '@/components/Filtration';
 import contactService from '@/services/api/contactService';
 
 interface Props {
   campaignId?: number;
-  onContactsSelected?: (contactIds: number[]) => void;
+  onContactsSelected: (selectedIds: number[]) => void;
+  initialSelectedContacts?: number[] | Contact[];
 }
 
-
-
-
-
-const CampaignContactAssignment: React.FC<Props> = ({ 
+const CampaignContactAssignment = ({
   campaignId,
-  onContactsSelected 
-}) => {
+  onContactsSelected,
+  initialSelectedContacts = []
+}: Props) => {
+  // Process initialSelectedContacts to ensure we always have a number[]
+  const processedInitialContacts = Array.isArray(initialSelectedContacts)
+    ? initialSelectedContacts.map(contact => 
+        typeof contact === 'number' ? contact : (contact as Contact).id || 0
+      ).filter(id => id !== 0)
+    : [];
+
+  const [selectedContacts, setSelectedContacts] = useState<number[]>(processedInitialContacts);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [selectedContacts, setSelectedContacts] = useState<number[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [totalPages, setTotalPages] = useState(1);
   const [filters, setFilters] = useState<FilterCondition[]>([]);
-  
 
-  const fetchContacts = async () => {
+  // Update parent component when selectedContacts changes
+  useEffect(() => {
+    // Make sure we're sending an array of numbers to the parent
+    const validSelectedContacts = selectedContacts.filter(id => typeof id === 'number' && id > 0);
+    onContactsSelected(validSelectedContacts);
+    
+    // Debug log for verification
+    console.log("Sending to parent:", validSelectedContacts);
+  }, [selectedContacts, onContactsSelected]);
+
+  // Update our state when initialSelectedContacts changes (editing a different campaign)
+  useEffect(() => {
+    const newProcessedContacts = Array.isArray(initialSelectedContacts)
+      ? initialSelectedContacts.map(contact => 
+          typeof contact === 'number' ? contact : (contact as Contact).id || 0
+        ).filter(id => id !== 0)
+      : [];
+    
+    // Only update if the arrays are different
+    if (JSON.stringify(newProcessedContacts) !== JSON.stringify(selectedContacts)) {
+      setSelectedContacts(newProcessedContacts);
+    }
+  }, [initialSelectedContacts]);
+
+  const fetchContacts = useCallback(async () => {
     try {
       setLoading(true);
       const response = await contactService.getContacts(currentPage, searchTerm, filters);
       setContacts(response.data);
+      setTotalPages(response.pagination.last_page);
       setError('');
     } catch (err) {
       setError('Failed to fetch contacts');
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, filters]);
 
+  // Fetch contacts on mount and when dependencies change
   useEffect(() => {
     fetchContacts();
-  }, [currentPage, searchTerm]);
+  }, [fetchContacts]);
 
-  useEffect(() => {
-    if (onContactsSelected) {
-      onContactsSelected(selectedContacts);
-    }
-  }, [selectedContacts, onContactsSelected]);
-
-  const toggleContact = (contactId: number) => {
+  const toggleContact = useCallback((contactId: number) => {
     if (!contactId) return;
-    setSelectedContacts(prev => 
-      prev.includes(contactId)
+    
+    setSelectedContacts(prev => {
+      const newSelection = prev.includes(contactId)
         ? prev.filter(id => id !== contactId)
-        : [...prev, contactId]
-    );
-  };
+        : [...prev, contactId];
+      
+      return newSelection;
+    });
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -95,6 +122,11 @@ const CampaignContactAssignment: React.FC<Props> = ({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      {/* Debug info - uncomment for troubleshooting */}
+      <div className="text-xs text-gray-500">
+        Selected contacts: {selectedContacts.join(', ')}
+      </div>
 
       {/* Contacts list */}
       <div className="max-h-64 overflow-y-auto space-y-2 border rounded-md p-2">
@@ -150,7 +182,6 @@ const CampaignContactAssignment: React.FC<Props> = ({
             Next
           </Button>
         </div>
-        
       </div>
     </div>
   );

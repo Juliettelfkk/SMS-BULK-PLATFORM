@@ -85,6 +85,9 @@ Route::delete('campagnes/{campagne}/files/{fileId}', [CampagneController::class,
 
     Route::apiResource('templates', TemplateController::class);
 
+    Route::get('/sms/stats', [InstantSMSController::class, 'stats']);
+    Route::apiResource('sms', InstantSMSController::class);
+
     // Dashboard Routes
     Route::prefix('dashboard')->group(function () {
         Route::get('/stats', [DashboardController::class, 'getStats']);

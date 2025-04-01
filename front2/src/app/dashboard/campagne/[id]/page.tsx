@@ -67,21 +67,13 @@ export default function CampaignDetail() {
       fetchCampagne();
     }
   }, [id]);
+
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case "draft":
-        return "bg-gray-200 text-gray-800";
-      case "scheduled":
-        return "bg-blue-200 text-blue-800";
-      case "running":
-        return "bg-yellow-200 text-yellow-800";
-      case "completed":
-        return "bg-green-200 text-green-800";
-      case "failed":
-        return "bg-red-200 text-red-800";
-      default:
-        return "bg-gray-200 text-gray-800";
-    }
+    const colors: Record<string, string> = {
+      inactive: "bg-gray-200 text-gray-800",
+      active: "bg-green-200 text-green-800",
+    };
+    return colors[status] || "bg-gray-200 text-gray-800";
   };
 
   const handleDelete = async () => {
@@ -140,16 +132,18 @@ export default function CampaignDetail() {
     <div className="bg-white rounded-lg border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
       {/* Top section */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center w-full gap-4 mb-6">
+        {/* Back Button: Stays at the top on small screens */}
         <Button
           variant="outline"
           onClick={() => router.push("/dashboard/campagne")}
-          className="px-4 py-2 text-primary-600 hover:bg-gray-50 border border-gray-300 rounded-lg w-fit transition-colors duration-200 dark:text-primary-300 dark:border-gray-600"
+          className="px-4 py-2 text-primary-600 hover:bg-gray-50 border border-gray-300 rounded-lg w-full sm:w-fit transition-colors duration-200 dark:text-primary-300 dark:border-gray-600"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
 
-        <div className="flex flex-wrap gap-2 sm:gap-3">
+        {/* Buttons: Wrap nicely on small screens */}
+        <div className="flex flex-wrap justify-center sm:justify-end gap-2 sm:gap-3 w-full">
           <Button
             variant="outline"
             className="border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300"
@@ -177,17 +171,21 @@ export default function CampaignDetail() {
         {/* Main Details Card */}
         <Card className="p-6 border border-gray-200 dark:border-gray-700">
           <div className="space-y-6">
-            <div className="flex justify-between items-start">
-              <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-4">
+              <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-gray-100">
                 {campagne.name}
               </h1>
               <Badge
-                className={`${getStatusColor(
-                  campagne.execution_status
-                )} px-3 py-1 rounded-full text-sm font-medium`}
+                className={`${
+                  campagne?.status === "active"
+                    ? "bg-green-200 text-green-800 hover:bg-green-300"
+                    : "bg-gray-200 text-gray-800 hover:bg-gray-300"
+                } px-3 py-1 rounded-full text-sm font-medium`}
               >
-                {campagne.execution_status.charAt(0).toUpperCase() +
-                  campagne.execution_status.slice(1)}
+                {campagne?.status
+                  ? campagne.status.charAt(0).toUpperCase() +
+                    campagne.status.slice(1)
+                  : "Unknown"}
               </Badge>
             </div>
 
@@ -229,7 +227,6 @@ export default function CampaignDetail() {
                 value={displayText}
                 icon={<Clock className="h-5 w-5 text-gray-400" />}
               />
-              
             </div>
           </div>
         </Card>

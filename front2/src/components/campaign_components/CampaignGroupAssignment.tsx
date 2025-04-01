@@ -1,35 +1,67 @@
-import React, { useState, useEffect } from 'react';
-import { Check, Search, Loader2, GroupIcon } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Check, Search, Loader2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ContactGroup, Campagne } from '@/types/types';
+import { ContactGroup } from '@/types/types';
 import { FilterCondition } from '@/components/Filtration';
 import { contactGroupService } from '@/services/api/contactGroupService';
 
 interface Props {
   campaignId?: number;
-  onGroupsSelected?: (groupIds: number[]) => void;
-  initialSelectedGroups?: number[];
+  onGroupsSelected: (selectedIds: number[]) => void;
+  initialSelectedGroups?: number[] | ContactGroup[];
 }
 
-const CampaignGroupAssignment: React.FC<Props> = ({ 
+const CampaignGroupAssignment = ({
   campaignId,
   onGroupsSelected,
   initialSelectedGroups = []
-}) => {
+}: Props) => {
+  // Process initialSelectedGroups to ensure we always have a number[]
+  const processedInitialGroups = Array.isArray(initialSelectedGroups)
+    ? initialSelectedGroups.map(group => 
+        typeof group === 'number' ? group : (group as ContactGroup).id || 0
+      ).filter(id => id !== 0)
+    : [];
+
+  const [selectedGroups, setSelectedGroups] = useState<number[]>(processedInitialGroups);
   const [groups, setGroups] = useState<ContactGroup[]>([]);
-  const [selectedGroups, setSelectedGroups] = useState<number[]>(initialSelectedGroups);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [totalPages, setTotalPages] = useState(1);
+  const [filters, setFilters] = useState<FilterCondition[]>([]);
 
-  const fetchGroups = async () => {
+  // Update parent component when selectedGroups changes
+  useEffect(() => {
+    // Make sure we're sending an array of numbers to the parent
+    const validSelectedGroups = selectedGroups.filter(id => typeof id === 'number' && id > 0);
+    onGroupsSelected(validSelectedGroups);
+    
+    // Debug log for verification
+    console.log("Sending groups to parent:", validSelectedGroups);
+  }, [selectedGroups, onGroupsSelected]);
+
+  // Update our state when initialSelectedGroups changes (editing a different campaign)
+  useEffect(() => {
+    const newProcessedGroups = Array.isArray(initialSelectedGroups)
+      ? initialSelectedGroups.map(group => 
+          typeof group === 'number' ? group : (group as ContactGroup).id || 0
+        ).filter(id => id !== 0)
+      : [];
+    
+    // Only update if the arrays are different
+    if (JSON.stringify(newProcessedGroups) !== JSON.stringify(selectedGroups)) {
+      setSelectedGroups(newProcessedGroups);
+    }
+  }, [initialSelectedGroups]);
+
+  const fetchGroups = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await contactGroupService.getGroups(currentPage, searchTerm, []);
+      const response = await contactGroupService.getGroups(currentPage, searchTerm, filters);
       setGroups(response.data);
       setTotalPages(response.pagination.last_page);
       setError('');
@@ -38,32 +70,31 @@ const CampaignGroupAssignment: React.FC<Props> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, filters]);
 
+  // Fetch groups on mount and when dependencies change
   useEffect(() => {
     fetchGroups();
-  }, [currentPage, searchTerm]);
+  }, [fetchGroups]);
 
-  useEffect(() => {
-    if (onGroupsSelected) {
-      onGroupsSelected(selectedGroups);
-    }
-  }, [selectedGroups, onGroupsSelected]);
-
-  const toggleGroup = (groupId: number) => {
-    setSelectedGroups(prev => 
-      prev.includes(groupId)
+  const toggleGroup = useCallback((groupId: number) => {
+    if (!groupId) return;
+    
+    setSelectedGroups(prev => {
+      const newSelection = prev.includes(groupId)
         ? prev.filter(id => id !== groupId)
-        : [...prev, groupId]
-    );
-  };
+        : [...prev, groupId];
+      
+      return newSelection;
+    });
+  }, []);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium">Assign Contact Groups</h3>
         <div className="text-sm text-gray-500">
-          {selectedGroups.length} groups selected
+          {selectedGroups.length} selected
         </div>
       </div>
 
@@ -71,7 +102,7 @@ const CampaignGroupAssignment: React.FC<Props> = ({
       <div className="flex gap-2">
         <Input
           type="text"
-          placeholder="Search contact groups..."
+          placeholder="Search groups..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="flex-1"
@@ -92,6 +123,11 @@ const CampaignGroupAssignment: React.FC<Props> = ({
         </Alert>
       )}
 
+      {/* Debug info - uncomment for troubleshooting */}
+      <div className="text-xs text-gray-500">
+        Selected groups: {selectedGroups.join(', ')}
+      </div>
+
       {/* Groups list */}
       <div className="max-h-64 overflow-y-auto space-y-2 border rounded-md p-2">
         {loading ? (
@@ -103,20 +139,18 @@ const CampaignGroupAssignment: React.FC<Props> = ({
             <div
               key={group.id}
               className="flex items-center justify-between p-2 border rounded hover:bg-gray-50 cursor-pointer"
-              onClick={() => toggleGroup(group.id)}
+              onClick={() => group.id && toggleGroup(group.id)}
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100">
-                  <GroupIcon className="h-4 w-4 text-gray-500" />
+                  <Users className="h-4 w-4 text-gray-500" />
                 </div>
                 <div>
                   <p className="font-medium">{group.name}</p>
-                  <p className="text-sm text-gray-500">
-                    {group.contacts_count || 0} contacts
-                  </p>
+                  <p className="text-sm text-gray-500">{group.description || `${group.contacts_count || 0} contacts`}</p>
                 </div>
               </div>
-              {selectedGroups.includes(group.id) && (
+              {group.id && selectedGroups.includes(group.id) && (
                 <Check className="h-5 w-5 text-green-500" />
               )}
             </div>

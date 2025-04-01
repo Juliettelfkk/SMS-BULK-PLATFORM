@@ -293,31 +293,7 @@ export const columnsCampagne: Column<Campagne>[] = [
     ),
     sortable: true,
   },
-  {
-    header: "STATUS",
-    key: "execution_status",
-    render: (campagne: Campagne) => {
-      const statusColors = {
-        draft: "bg-gray-100 text-gray-800",
-        scheduled: "bg-blue-100 text-blue-800",
-        running: "bg-yellow-100 text-yellow-800",
-        completed: "bg-green-100 text-green-800",
-        failed: "bg-red-100 text-red-800",
-      };
-
-      return (
-        <span
-          className={`px-2.5 py-1 rounded-full text-sm font-medium ${
-            statusColors[campagne.execution_status as keyof typeof statusColors]
-          }`}
-        >
-          {campagne.execution_status.charAt(0).toUpperCase() +
-            campagne.execution_status.slice(1)}
-        </span>
-      );
-    },
-    sortable: true,
-  },
+ 
   {
     header: "SCHEDULED",
     key: "scheduled_at",

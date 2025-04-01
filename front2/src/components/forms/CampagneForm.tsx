@@ -57,15 +57,13 @@ export default function CampagneForm({
     template_id: campagne?.template_id,
     type_id: campagne?.type_id,
     status: campagne?.status || "inactive",
-    execution_status: campagne?.execution_status || "draft",
     scheduled_at: campagne?.scheduled_at || "",
     schedule_type: campagne?.schedule_type || "date",
     cron_expression: campagne?.cron_expression || "",
-    contacts: campagne?.contacts || [],
-    contact_groups: campagne?.contact_groups || [],
+    contacts: campagne?.contacts?.map((c) => c.id) || [],
+    contact_groups: campagne?.contact_groups?.map((c) => c.id) || [],
   });
   const [cronHuman, setCronHuman] = useState("");
-
   const [loading, setLoading] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const [isTemplateDropdownOpen, setIsTemplateDropdownOpen] = useState(false);
@@ -83,34 +81,29 @@ export default function CampagneForm({
   const { toast } = useToast();
 
   useEffect(() => {
-    if (campagne?.scheduled_at) {
-      const formattedDate = new Date(campagne.scheduled_at)
-        .toISOString()
-        .slice(0, 16); // Converts to YYYY-MM-DDTHH:MM format
-
+    if (campagne) {
       setFormData((prev) => ({
         ...prev,
-        scheduled_at: formattedDate,
+        contacts: campagne.contacts?.map((c) => c.id),
+        contact_groups: campagne.contact_groups,
       }));
+      setSelectedOption(
+        campagne.contacts?.length
+          ? "contact"
+          : campagne.contact_groups?.length
+          ? "group"
+          : ""
+      );
     }
   }, [campagne]);
-
-  // Add this useEffect to initialize cronHuman when editing an existing cron campaign
-  useEffect(() => {
-    if (campagne?.cron_expression) {
-      try {
-        setCronHuman(cronstrue.toString(campagne.cron_expression));
-      } catch {
-        setCronHuman("Invalid cron expression");
-      }
-    }
-  }, [campagne?.cron_expression]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     setSuccessMessage("");
+
+    console.log("FormData before submission:", formData); // Verify contacts are selected
 
     // Validate the form
     if (!formData.name) {
@@ -127,23 +120,17 @@ export default function CampagneForm({
 
     // Validate contacts selection
     if (
-      (selectedOption === "contact" &&
-        (!formData.contacts || formData.contacts.length === 0)) ||
-      (selectedOption === "group" &&
-        (!formData.contact_groups || formData.contact_groups.length === 0)) ||
-      (selectedOption === "file" && contactFiles.length === 0) ||
-      selectedOption === ""
+      (selectedOption === "contact" && formData.contacts?.length === 0) ||
+      (selectedOption === "group" && formData.contact_groups?.length === 0) ||
+      (selectedOption === "file" && contactFiles.length === 0)
     ) {
-      setError(
-        "Contact list is required. Please select contacts, groups, or upload a file."
-      );
+      setError("Contact  is required...");
       setLoading(false);
       return;
     }
 
     // Validate scheduling
-    // Update validation in handleSubmit
-    // Replace the scheduling validation with:
+
     if (formData.schedule_type === "date") {
       if (!formData.scheduled_at) {
         setError("Please select a scheduled date and time");
@@ -217,6 +204,46 @@ export default function CampagneForm({
     }
   };
 
+  const onContactsSelected = useCallback((selectedIds: number[]) => {
+    console.log("Selected Contacts in parent:", selectedIds);
+    setFormData((prev) => ({
+      ...prev,
+      contacts: selectedIds,
+    }));
+  }, []);
+
+  const onGroupsSelected = useCallback((selectedIds: number[]) => {
+    console.log("Selected Groups in parent:", selectedIds);
+    setFormData((prev) => ({
+      ...prev,
+      contact_groups: selectedIds,
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (campagne?.scheduled_at) {
+      const formattedDate = new Date(campagne.scheduled_at)
+        .toISOString()
+        .slice(0, 16); // Converts to YYYY-MM-DDTHH:MM format
+
+      setFormData((prev) => ({
+        ...prev,
+        scheduled_at: formattedDate,
+      }));
+    }
+  }, [campagne]);
+
+  // Add this useEffect to initialize cronHuman when editing an existing cron campaign
+  useEffect(() => {
+    if (campagne?.cron_expression) {
+      try {
+        setCronHuman(cronstrue.toString(campagne.cron_expression));
+      } catch {
+        setCronHuman("Invalid cron expression");
+      }
+    }
+  }, [campagne?.cron_expression]);
+
   const handleCronChange = (expression: string) => {
     try {
       const humanReadble = cronstrue.toString(expression);
@@ -232,19 +259,6 @@ export default function CampagneForm({
       setError("Please enter a valid cron expression");
     }
   };
-  const onContactsSelected = useCallback((selectedIds: number[]) => {
-    setFormData((prev) => ({
-      ...prev,
-      contacts: selectedIds,
-    }));
-  }, []);
-
-  const onGroupsSelected = useCallback((selectedIds: number[]) => {
-    setFormData((prev) => ({
-      ...prev,
-      contact_groups: selectedIds,
-    }));
-  }, []);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -667,15 +681,18 @@ export default function CampagneForm({
 
                     {selectedOption === "contact" && (
                       <CampaignContactAssignment
+                        key={campagne?.id || "new"}
                         campaignId={campagne?.id}
                         onContactsSelected={onContactsSelected}
+                        initialSelectedContacts={formData.contacts}
                       />
                     )}
-
                     {selectedOption === "group" && (
                       <CampaignGroupAssignment
+                        key={campagne?.id || "new"}
                         campaignId={campagne?.id}
                         onGroupsSelected={onGroupsSelected}
+                        initialSelectedGroups={formData.contact_groups}
                       />
                     )}
 

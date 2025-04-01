@@ -20,7 +20,6 @@ return new class extends Migration
             $table->foreignId('template_id')->nullable()->constrained()->onDelete('set null');
             $table->foreignId('type_id')->nullable()->constrained('types')->onDelete('set null');
             $table->enum('status', ['active', 'inactive'])->default('inactive');
-            $table->enum('execution_status', ['draft', 'scheduled', 'running', 'completed', 'failed'])->default('draft');
             $table->timestamp('scheduled_at')->nullable();
             $table->enum('schedule_type', ['date', 'cron'])->default('date');
             $table->string('cron_expression')->nullable();

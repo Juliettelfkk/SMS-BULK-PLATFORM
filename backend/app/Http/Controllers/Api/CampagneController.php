@@ -164,15 +164,6 @@ class CampagneController extends Controller
     /**
      * Get campaign statistics
      */
-    public function stats(Campagne $campagne)
-    {
-        try {
-            $stats = $this->campagneService->getCampaignStats($campagne);
-            return $this->successResponse($stats, 'Campaign statistics retrieved successfully');
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 500);
-        }
-    }
 
     /**
      * Add contacts to campaign

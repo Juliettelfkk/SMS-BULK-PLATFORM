@@ -55,7 +55,6 @@ class CampagneService
                 'template_id' => $data['template_id'] ?? null,
                 'type_id' => $data['type_id'] ?? null,
                 'status' => $data['status'] ?? 'inactive',
-                'execution_status' => 'draft',
                 'scheduled_at' => $data['scheduled_at'] ?? null,
                 'schedule_type' => $data['schedule_type'] ?? 'date',
                 'cron_expression' => $data['cron_expression'] ?? null,
@@ -151,29 +150,6 @@ class CampagneService
     /**
      * Get campaign statistics
      */
-    public function getCampaignStats(Campagne $campagne)
-    {
-        $totalContacts = $campagne->contacts()->count();
-        $deliveredCount = $campagne->campaignRecipients()->where('execution_status', 'delivered')->count();
-        $failedCount = $campagne->campaignRecipients()->where('execution_status', 'failed')->count();
-        $pendingCount = $campagne->campaignRecipients()->where('execution_status', 'pending')->count();
-
-        // Calculate delivery rate
-        $deliveryRate = $totalContacts > 0 ? round(($deliveredCount / $totalContacts) * 100, 2) : 0;
-
-        return [
-            'total_contacts' => $totalContacts,
-            'delivered' => $deliveredCount,
-            'failed' => $failedCount,
-            'pending' => $pendingCount,
-            'delivery_rate' => $deliveryRate,
-            'execution_status' => $campagne->execution_status,
-            'scheduled_at' => $campagne->scheduled_at,
-            'schedule_type' => $campagne->schedule_type,
-            'cron_expression' => $campagne->cron_expression,
-            'files_count' => count($campagne->contact_files ?? []),
-        ];
-    }
 
     /**
      * Get campaign recipients with pagination and filtering
@@ -295,19 +271,19 @@ class CampagneService
         }
     }
 
-    public function addContactFile(array $fileData)
-    {
-        $contactFiles = $this->contact_files ?? [];
+    // public function addContactFile(array $fileData)
+    // {
+    //     $contactFiles = $this->contact_files ?? [];
 
-        // Generate a unique ID for this file
-        $fileData['id'] = count($contactFiles) + 1;
-        $fileData['created_at'] = now()->toISOString();
+    //     // Generate a unique ID for this file
+    //     $fileData['id'] = count($contactFiles) + 1;
+    //     $fileData['created_at'] = now()->toISOString();
 
-        $contactFiles[] = $fileData;
+    //     $contactFiles[] = $fileData;
 
-        $this->contact_files = $contactFiles;
-        $this->save();
-    }
+    //     $this->contact_files = $contactFiles;
+    //     $this->save();
+    // }
     /**
      * Add a single contact from provided data
      */

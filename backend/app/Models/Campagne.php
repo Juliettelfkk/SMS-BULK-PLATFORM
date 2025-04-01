@@ -15,7 +15,6 @@ class Campagne extends Model
         'template_id',
         'type_id',
         'status',
-        'execution_status',
         'scheduled_at',
         'schedule_type',
         'cron_expression',
@@ -62,6 +61,11 @@ class Campagne extends Model
     {
         return $this->belongsToMany(Contact::class, 'campagne_contacts')
             ->withTimestamps();
+    }
+
+    public function ContactGroups(){
+        return $this->belongToMany(ContactGroup::class , 'contact_group_members' , 'campagne_id' , 'contact_group_id')
+        ->withTimestamps();
     }
 
 
