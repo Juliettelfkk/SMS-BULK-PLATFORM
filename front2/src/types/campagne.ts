@@ -1,6 +1,7 @@
 import { Contact } from "./types";
 
 export interface Campagne {
+  message: ReactNode;
   id?: number;
   name: string;
   description?: string;

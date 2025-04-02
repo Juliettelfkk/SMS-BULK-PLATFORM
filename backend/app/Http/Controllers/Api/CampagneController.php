@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CampagneRequest;
 use App\Http\Resources\CampaigncResource;
 use App\Http\Resources\CampaignRecipientResource;
 use App\Http\Resources\PaginationResource;
@@ -40,74 +41,20 @@ class CampagneController extends Controller
         }
     }
 
-    public function store(Request $request)
+    public function store(CampagneRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'template_id' => 'nullable|exists:templates,id',
-            'type_id' => 'nullable|exists:types,id',
-            'scheduled_at' => 'nullable|date|after:now',
-            'status' => 'required|in:active,inactive',
-
-            // Optional recipient methods - at least one should be provided
-            'contacts' => 'nullable|array',
-            'contacts.*' => 'exists:contacts,id',
-            'contact_groups' => 'nullable|array',
-            'contact_groups.*' => 'exists:contact_groups,id',
-            'contact_file' => 'nullable|file|mimes:csv,xlsx,xls|max:10240',
-            'contact_data' => 'nullable|array',
-            'contact_data.phone_number' => 'required_with:contact_data|string|max:255',
-            'contact_data.full_name' => 'nullable|string|max:255',
-            'contact_data.email' => 'nullable|email|max:255',
-            'contact_data.address' => 'nullable|string',
-            'contact_data.groups' => 'nullable|array',
-            'contact_data.groups.*' => 'exists:contact_groups,id',
-        ]);
-
-        if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
-        }
-
         try {
-            $campagne = $this->campagneService->createCampagne($request->all());
+            $campagne = $this->campagneService->createCampagne($request->validated());
             return $this->successResponse($campagne, 'Campaign created successfully', 201);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
         }
     }
 
-    public function update(Request $request, Campagne $campagne)
+    public function update(CampagneRequest $request , Campagne $campagne)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|required|string|max:255',
-            'description' => 'nullable|string',
-            'template_id' => 'nullable|exists:templates,id',
-            'type_id' => 'nullable|exists:types,id',
-            'scheduled_at' => 'nullable|date|after:now',
-            'status' => 'required|in:active,inactive',
-
-            // Optional recipient methods
-            'contacts' => 'nullable|array',
-            'contacts.*' => 'exists:contacts,id',
-            'contact_groups' => 'nullable|array',
-            'contact_groups.*' => 'exists:contact_groups,id',
-            'contact_file' => 'nullable|file|mimes:csv,xlsx,xls|max:10240',
-            'contact_data' => 'nullable|array',
-            'contact_data.phone_number' => 'required_with:contact_data|string|max:255',
-            'contact_data.full_name' => 'nullable|string|max:255',
-            'contact_data.email' => 'nullable|email|max:255',
-            'contact_data.address' => 'nullable|string',
-            'contact_data.groups' => 'nullable|array',
-            'contact_data.groups.*' => 'exists:contact_groups,id',
-        ]);
-
-        if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
-        }
-
         try {
-            $campagne = $this->campagneService->updateCampagne($campagne, $request->all());
+            $campagne = $this->campagneService->updateCampagne($campagne, $request->validated());
             return $this->successResponse($campagne, 'Campaign updated successfully');
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);

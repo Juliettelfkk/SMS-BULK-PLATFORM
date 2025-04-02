@@ -27,6 +27,7 @@ import CampaignGroupAssignment from "../campaign_components/CampaignGroupAssignm
 import { Textarea } from "../ui/textarea";
 import CampaignSummary from "../campaign_components/CampaignSummary";
 import cronstrue from "cronstrue";
+import { Contact } from "@/types/types";
 
 interface CampagneFormProps {
   campagne?: Campagne;
@@ -60,8 +61,9 @@ export default function CampagneForm({
     scheduled_at: campagne?.scheduled_at || "",
     schedule_type: campagne?.schedule_type || "date",
     cron_expression: campagne?.cron_expression || "",
-    contacts: campagne?.contacts?.map((c) => c.id) || [],
-    contact_groups: campagne?.contact_groups?.map((c) => c.id) || [],
+    contacts: campagne?.contacts?.map((c) => (c as Contact).id).filter((id) => id !== undefined) || [],
+    contact_groups: campagne?.contact_groups || [],
+    contact_files: [],
   });
   const [cronHuman, setCronHuman] = useState("");
   const [loading, setLoading] = useState(false);
@@ -84,7 +86,7 @@ export default function CampagneForm({
     if (campagne) {
       setFormData((prev) => ({
         ...prev,
-        contacts: campagne.contacts?.map((c) => c.id),
+        contacts: campagne?.contacts?.map((c) => (c as Contact).id).filter((id) => id !== undefined) || [],
         contact_groups: campagne.contact_groups,
       }));
       setSelectedOption(
@@ -104,6 +106,11 @@ export default function CampagneForm({
     setSuccessMessage("");
 
     console.log("FormData before submission:", formData); // Verify contacts are selected
+
+    if(formData.description && formData.template_id){
+      setError("Please select either template content or campaign content, not both.");
+      return;
+    }
 
     // Validate the form
     if (!formData.name) {
@@ -530,10 +537,7 @@ export default function CampagneForm({
                         </div>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      You can select a template now or compose a message later
-                      in the campaign view.
-                    </p>
+          
                   </div>
 
                   <div className="space-y-2">
