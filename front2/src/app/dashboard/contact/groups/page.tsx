@@ -22,7 +22,6 @@ export default function Groups() {
   const [groups, setGroups] = useState<ContactGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [isGroupFormOpen, setIsGroupFormOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [currentGroup, setCurrentGroup] = useState<ContactGroup | null>(null);
   const [deletingGroupId, setDeletingGroupId] = useState<number | null>(null);
@@ -32,10 +31,6 @@ export default function Groups() {
   const [totalElements, setTotalElements] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<ContactGroup | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
-
-
-  // Form feedback
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -199,7 +194,7 @@ const confirmDelete = async () => {
             <div className="relative inline-block text-left">
               <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
                 <Filtration
-                  columns={columnsTemplate}
+                  columns={columnsGroup}
                   onFilterChange={handleFilterChange}
                 />
               </div>

@@ -45,10 +45,11 @@ class InstantSMSController extends Controller
 
 
     public function show(InstantSMS $instantSMS)
-    {
-        return new InstantSMSResource($instantSMS);
+{
+    $instantSMS->load(['contacts', 'user']);
 
-    }
+    return new InstantSMSResource($instantSMS);
+}
 
     /**
      * Store a newly created instant SMS.

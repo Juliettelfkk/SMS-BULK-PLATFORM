@@ -22,6 +22,7 @@ import {
   TrashIcon,
 } from "lucide-react";
 import { Campagne, CampagneType } from "@/types/campagne";
+import { InstantSMS } from "@/services/api/instantSmsService";
 
 export const columns: Column<Role>[] = [
   {
@@ -754,4 +755,88 @@ export const ColumnsType: Column<CampagneType>[] = [
     sortable: true,
   },
   { header: "ACTIONS", key: "actions", sortable: false },
+];
+
+export const ColumnsInstantSMS : Column<InstantSMS>[] = [
+
+  {
+    header: "Message",
+    key: "message",
+    render: (sms: InstantSMS) => (
+      <span className="text-gray-800">
+        {sms.message.length > 50 ? sms.message.slice(0, 50) + "..." : sms.message}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "Status",
+    key: "status",
+    render: (sms: InstantSMS) => {
+      const baseClasses = "px-2 py-1 rounded-full text-sm font-medium";
+      let statusClass = "";
+      switch (sms.status) {
+        case "pending":
+          statusClass = "bg-yellow-100 text-yellow-800";
+          break;
+        case "processing":
+          statusClass = "bg-blue-100 text-blue-800";
+          break;
+        case "completed":
+          statusClass = "bg-green-100 text-green-800";
+          break;
+        case "failed":
+          statusClass = "bg-red-100 text-red-800";
+          break;
+        default:
+          statusClass = "bg-gray-100 text-gray-800";
+      }
+      return <span className={`${baseClasses} ${statusClass}`}>{sms.status}</span>;
+    },
+    sortable: true,
+  }
+,  
+  {
+    header: "Total",
+    key: "total_recipients",
+    render: (sms: InstantSMS) => (
+      <span>{sms.total_recipients}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "Completed",
+    key: "completed_recipients",
+    render: (sms: InstantSMS) => (
+      <span>{sms.completed_recipients}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "Failed",
+    key: "failed_recipients",
+    render: (sms: InstantSMS) => (
+      <span>{sms.failed_recipients}</span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "Sent At",
+    key: "sent_at",
+    render: (sms: InstantSMS) => (
+      <span>
+        {sms.sent_at ? new Date(sms.sent_at).toLocaleString() : "Not sent"}
+      </span>
+    ),
+    sortable: true,
+  },
+  {
+    header: "Created By",
+    key: "created_by",
+    render: (sms: InstantSMS) => (
+      <span className="text-gray-700">{sms.created_by}</span>
+    ),
+    sortable: true,
+  },
+  
 ];

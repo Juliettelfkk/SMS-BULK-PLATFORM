@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InstantSMSService
 {
@@ -67,7 +68,25 @@ class InstantSMSService
         //     DB::rollBack();
         //     throw $e;
         // }
-        return InstantSMS::create($data);
+        $contactIds = $data['contact_ids'] ?? [];
+        $groupIds = $data['group_ids'] ?? [];
+
+        //check there's no mix of contacts and groups
+        if(empty($contactIds) && empty($groupIds)){
+            throw new ValidationException("At least one contact or group is required.");
+        }
+        unset($data['contact_ids'], $data['group_ids']);
+        $data['user_id'] = Auth::id();
+        $instantSMS = InstantSMS::create($data);
+        //attach contacts if present
+        if(!empty($contactIds)){
+            $instantSMS->contacts()->attach($contactIds);
+        }
+        //attach groups if present
+        if(!empty($groupIds)){
+            $instantSMS->groups()->attach($groupIds);
+        }
+        return $instantSMS->load('contacts', 'groups', 'user');
     }
 
     public function update(InstantSMS $instantSMS, array $data): InstantSMS
@@ -116,8 +135,27 @@ class InstantSMSService
         //     throw $e;
         // }
 
+        $contactIds = $data['contact_ids'] ?? [];
+        $groupIds = $data['group_ids'] ?? [];
+
+        //ensure there is no mix of contacts and groups
+        if(empty($contactIds) && empty($groupIds)){
+            throw new ValidationException("At least one contact or group is required.");
+        }
+        unset($data['contact_ids'], $data['group_ids']);
         $instantSMS->update($data);
-        return $instantSMS;
+
+        //Sync contacts if present
+        if(!empty($contactIds)){
+            $instantSMS->contacts()->sync($contactIds);
+        }
+
+        //Sync groups if present
+        if(!empty($groupIds)){
+            $instantSMS->groups()->sync($groupIds);
+        }
+
+    return $instantSMS->load('contacts', 'groups', 'user');
     }
 
 

@@ -18,6 +18,21 @@ class InstantSMSResource extends JsonResource
             'user_id' => $this->user_id,
             'created_by' => $this->user->name,
             'sent_at' => $this->sent_at ? $this->sent_at->toISOString() : null,
+
+            'recipient_type' => $this->groups->count() > 0 ? 'groups' : 'contacts',
+
+            'contact_ids' => $this->contacts->pluck('id')->toArray(),
+
+            'contacts' => $this->whenLoaded('contacts', function () {
+                return $this->contacts->map(function ($contact) {
+                    return [
+                        'id' => $contact->id,
+                        'full_name' => $contact->full_name,
+                        'phone_number' => $contact->phone_number,
+                        'email' => $contact->email,
+                    ];
+                });
+            }),
         ];
     }
 }

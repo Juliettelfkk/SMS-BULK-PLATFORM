@@ -21,11 +21,11 @@ class InstantSMSRequest extends FormRequest
     {
         return [
             'message' => 'required|string',
-            'status' => 'required|string|in:pending,processing,completed,failed',
-            'total_recipients' => 'required|integer',
-            'completed_recipients' => 'required|integer',
-            'failed_recipients' => 'required|integer',
-            'user_id' => 'required|exists:users,id',
+            'status' => 'string|in:pending,processing,completed,failed',
+            'total_recipients' => 'integer',
+            'completed_recipients' => 'integer',
+            'failed_recipients' => 'integer',
+            'user_id' => 'exists:users,id',
             'sent_at' => 'nullable|date',
             'contact_ids' => 'nullable|array',
             'contact_ids.*' => 'exists:contacts,id',
