@@ -14,12 +14,13 @@ return new class extends Migration
     public function up()
     {
         Schema::create('instant_sms_contacts', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('sms_id')->constrained('instant_sms')->onDelete('cascade');
+            $table->foreignId('instant_sms_id')->constrained('instant_sms')->onDelete('cascade');
             $table->foreignId('contact_id')->constrained('contacts')->onDelete('cascade');
             $table->text('error_message')->nullable();
             $table->timestamps();
-            $table->unique(['sms_id', 'contact_id']);
+
+            // Composite primary key
+            $table->primary(['instant_sms_id', 'contact_id']);
         });
     }
 

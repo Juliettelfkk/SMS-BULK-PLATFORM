@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\TypeController;
+use App\Http\Controllers\Api\InstantSMSController;
 
 // Public routes
 Route::post('/login', [AuthenticationController::class, 'login']);
@@ -85,8 +86,8 @@ Route::delete('campagnes/{campagne}/files/{fileId}', [CampagneController::class,
 
     Route::apiResource('templates', TemplateController::class);
 
-    Route::get('/sms/stats', [InstantSMSController::class, 'stats']);
-    Route::apiResource('sms', InstantSMSController::class);
+    Route::apiResource('instant-sms', InstantSMSController::class);
+
 
     // Dashboard Routes
     Route::prefix('dashboard')->group(function () {

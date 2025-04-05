@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('campagnes', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->text('description')->nullable();
+            $table->text('content')->nullable();
             $table->foreignId('template_id')->nullable()->constrained()->onDelete('set null');
             $table->foreignId('type_id')->nullable()->constrained('types')->onDelete('set null');
             $table->enum('status', ['active', 'inactive'])->default('inactive');

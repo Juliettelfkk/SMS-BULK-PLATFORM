@@ -54,7 +54,7 @@ export default function CampagneForm({
 }: CampagneFormProps) {
   const [formData, setFormData] = useState<Campagne>({
     name: campagne?.name || "",
-    description: campagne?.description || "",
+    content: campagne?.content || "",
     template_id: campagne?.template_id,
     type_id: campagne?.type_id,
     status: campagne?.status || "inactive",
@@ -107,7 +107,7 @@ export default function CampagneForm({
 
     console.log("FormData before submission:", formData); // Verify contacts are selected
 
-    if(formData.description && formData.template_id){
+    if(formData.content && formData.template_id){
       setError("Please select either template content or campaign content, not both.");
       return;
     }
@@ -316,6 +316,13 @@ export default function CampagneForm({
     return template ? template.name : "No template";
   };
 
+  const getTemplateContent = () => {
+    if (!formData.template_id) return null;
+  
+    const template = templates.find((t) => t.id === formData.template_id);
+    return template ? template.content : null;
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden outline-none focus:outline-none bg-black bg-opacity-50"
@@ -423,12 +430,12 @@ export default function CampagneForm({
                     <Label htmlFor="type">Campaign content</Label>
                     <div className="relative">
                       <textarea
-                        id="description"
-                        value={formData.description}
+                        id="content"
+                        value={formData.content}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            description: e.target.value,
+                            content: e.target.value,
                           })
                         }
                         className="w-full px-4 py-3 border border-gray-200 rounded-lg  min-h-[150px] font-mono text-sm placeholder:text-gray-400"

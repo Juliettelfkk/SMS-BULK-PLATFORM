@@ -15,11 +15,11 @@ return new class extends Migration
     {
         Schema::create('instant_sms_groups', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('sms_id')->constrained('instant_sms')->onDelete('cascade');
+            $table->foreignId('instant_sms_id')->constrained('instant_sms')->onDelete('cascade');
             $table->foreignId('group_id')->constrained('contact_groups')->onDelete('cascade');
             $table->timestamps();
 
-            $table->unique(['sms_id', 'group_id']);
+            $table->unique(['instant_sms_id', 'group_id']);
         });
     }
 

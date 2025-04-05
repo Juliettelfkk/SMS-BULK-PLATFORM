@@ -25,20 +25,22 @@ class InstantSMS extends Model
         'sent_at' => 'datetime',
     ];
 
-    public function creator()
+    public function user()
     {
         return $this->belongsTo(User::class);
     }
 
     public function groups()
     {
-        return $this->belongsToMany(ContactGroup::class , 'instant_sms_groups', 'instant_sms_id', 'group_id')
-            ->withTimestamps()
+        return $this->belongsToMany(ContactGroup::class, 'instant_sms_groups', 'instant_sms_id', 'group_id')
+        ->withTimestamps()
             ;
     }
 
     public function contacts()
     {
-        return $this->belongsToMany(Contact::class , 'instant_sms_contacts', 'instant_sms_id', 'contact_id');
+        return $this->belongsToMany(Contact::class, 'instant_sms_contacts', 'instant_sms_id', 'contact_id')
+        ->withTimestamps()
+            ;
     }
 }

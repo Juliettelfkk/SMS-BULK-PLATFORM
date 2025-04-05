@@ -11,7 +11,7 @@ class Campagne extends Model
 
     protected $fillable = [
         'name',
-        'description',
+        'content',
         'template_id',
         'type_id',
         'status',
@@ -27,19 +27,6 @@ class Campagne extends Model
         'contact_files' => 'array',
     ];
 
-
-    // public function isActive(): bool
-    // {
-    //     return $this->status === 'active';
-    // }
-
-    // public function sendInstantMessage($message){
-    //     if(!$this->isActive()){
-    //         throw new \Exception('Cannot send instant messages for inactive campaigns');
-    //     }
-
-    //     // Implementation for sending instant messages
-    // }
 
     public function template()
     {
@@ -74,6 +61,10 @@ class Campagne extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function getPreviewContentAttribute(){
+
+        return $this->content ?? $this->template->content ?? 'No message content available';
+    }
 
 
 

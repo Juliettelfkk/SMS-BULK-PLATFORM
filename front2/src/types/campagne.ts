@@ -1,10 +1,9 @@
 import { Contact } from "./types";
 
 export interface Campagne {
-  message: ReactNode;
   id?: number;
   name: string;
-  description?: string;
+  content?: string;
   template_id?: number;
   type_id?: number;
   status: 'active' | 'inactive';
@@ -16,6 +15,7 @@ export interface Campagne {
   contact_files?: File[];
   created_by?: number;
   created_at?: string;
+  preview_content?: string; 
   creator?: {
     id: number;
     name: string;
@@ -31,6 +31,7 @@ export interface Campagne {
     id: number;
     name: string;
   };
+  
 }
 
 export interface ContactFile {

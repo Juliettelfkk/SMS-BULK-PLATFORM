@@ -25,7 +25,7 @@ class CampagneRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            'content' => 'nullable|string',
             'template_id' => 'nullable|exists:templates,id',
             'type_id' => 'nullable|exists:types,id',
             'scheduled_at' => 'nullable|date|after:now',
@@ -45,8 +45,8 @@ class CampagneRequest extends FormRequest
             'contact_data.groups' => 'nullable|array',
             'contact_data.groups.*' => 'exists:contact_groups,id',
 
-            // Ensure only one of 'description' or 'template_id' is provided
-            'description' => [
+            // Ensure only one of 'content' or 'template_id' is provided
+            'content' => [
                 'nullable',
                 function ($attribute, $value, $fail) {
                     if ($value && request()->input('template_id')) {
@@ -58,7 +58,7 @@ class CampagneRequest extends FormRequest
             'template_id' => [
                 'nullable',
                 function ($attribute, $value, $fail) {
-                    if ($value && request()->input('description')) {
+                    if ($value && request()->input('content')) {
                         $fail('You can only provide either template content or campaign content, not both.');
                     }
                 }

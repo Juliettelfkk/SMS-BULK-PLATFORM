@@ -1,173 +1,89 @@
 <?php
 
+namespace App\Http\Controllers\Api;
+
 use App\Http\Controllers\Controller;
-use App\Services\instantSMS\InstantSMSService as InstantSMSInstantSMSService;
-use App\Services\InstantSMSService;
+use App\Http\Requests\InstantSMSRequest;
+use App\Http\Resources\InstantSMSResource;
+use App\Models\InstantSMS;
+use App\Services\instantSMS\InstantSMSService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 class InstantSMSController extends Controller
 {
     protected $instantSMSService;
 
-    /**
-     * Constructor
-     *
-     * @param InstantSMSService $instantSMSService
-     */
-    public function __construct(InstantSMSInstantSMSService $instantSMSService)
+    public function __construct(InstantSMSService $instantSMSService)
     {
         $this->instantSMSService = $instantSMSService;
     }
 
-
+    /**
+     * Display a listing of instant SMS messages.
+     */
     public function index(Request $request)
     {
-        $messages = $this->instantSMSService->getAllInstantSMS();
+        $perPage = $request->get('per_page', 10);
+        $search = $request->get('search');
+        $filters = $request->input('filters', []);
+        $format = $request->input('format', null);
 
-        return response()->json([
-            'success' => true,
-            'data' => $messages
+        $smsList = $this->instantSMSService->getAllInstantSMS($perPage, $search, $filters);
+
+        return InstantSMSResource::collection($smsList)
+        ->additional([
+            'pagination' => [
+                'total' => $smsList->total(),
+                'per_page' => $smsList->perPage(),
+                'current_page' => $smsList->currentPage(),
+                'last_page' => $smsList->lastPage(),
+            ]
         ]);
     }
 
-    /**
-     * Store a newly created SMS message in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function store(Request $request)
+
+    public function show(InstantSMS $instantSMS)
     {
-        $validator = Validator::make($request->all(), [
-            'message' => 'required|string',
-            'groups' => 'array',
-            'groups.*' => 'exists:contact_groups,id',
-            'contacts' => 'array',
-            'contacts.*' => 'exists:contacts,id',
-        ]);
+        return new InstantSMSResource($instantSMS);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        try {
-            $sms = $this->instantSMSService->create($request->all());
-
-            return response()->json([
-                'success' => true,
-                'message' => 'SMS created successfully',
-                'data' => $sms
-            ], 201);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
-        }
     }
 
     /**
-     * Display the specified SMS.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * Store a newly created instant SMS.
      */
-    public function show($id)
+    public function store(InstantSMSRequest $request)
     {
-        try {
-            $sms = $this->instantSMSService->getInstantSMS($id);
-
-            return response()->json([
-                'success' => true,
-                'data' => $sms
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 404);
-        }
+        $instantSMS = $this->instantSMSService->create($request->validated());
+        return new InstantSMSResource($instantSMS);
     }
 
     /**
-     * Update the specified SMS in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * Update the specified instant SMS.
      */
-    public function update(Request $request, $id)
+    public function update(InstantSMSRequest $request, InstantSMS $instantSMS)
     {
-        $validator = Validator::make($request->all(), [
-            'message' => 'string',
-            'groups' => 'array',
-            'groups.*' => 'exists:contact_groups,id',
-            'contacts' => 'array',
-            'contacts.*' => 'exists:contacts,id',
-        ]);
+        $updated = $this->instantSMSService->update($instantSMS, $request->validated());
+        return new InstantSMSResource($updated);
+    }
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'errors' => $validator->errors()
-            ], 422);
-        }
 
-        try {
-            $sms = $this->instantSMSService->update($id, $request->all());
-
-            return response()->json([
-                'success' => true,
-                'message' => 'SMS updated successfully',
-                'data' => $sms
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], $e->getMessage() === 'Cannot update SMS that has already been processed' ? 422 : 500);
-        }
+    /**
+     * Remove the specified instant SMS.
+     */
+    public function destroy(InstantSMS $instantSMS)
+    {
+        $this->instantSMSService->delete($instantSMS);
+        return response()->json(null, 204);
     }
 
     /**
-     * Remove the specified SMS from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * Get stats for dashboard.
      */
-    public function destroy($id)
-    {
-        try {
-            $this->instantSMSService->delete($id);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'SMS deleted successfully'
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], $e->getMessage() === 'Cannot delete SMS that has already been processed' ? 422 : 500);
-        }
-    }
-
-    /**
-     * Get dashboard statistics for SMS.
-     *
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function stats()
+    public function stats(): JsonResponse
     {
         $stats = $this->instantSMSService->getStats();
-
-        return response()->json([
-            'success' => true,
-            'data' => $stats
-        ]);
+        return response()->json($stats);
     }
 }

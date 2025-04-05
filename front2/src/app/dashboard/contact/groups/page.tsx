@@ -175,13 +175,6 @@ const confirmDelete = async () => {
     setDeletingGroupId(null);
   }
 }
-  const handleView = useCallback((group: ContactGroup) => {
-    console.log("Viewing group:", group);
-    router.push(`/dashboard/contact/groups/${group.id}`);
-   
-  }, []);
-
-
 
   return (
     <div>
@@ -231,7 +224,6 @@ const confirmDelete = async () => {
             loading={loading}
             onEdit={handleEdit}
             onDelete={handleDelete}
-            handleView={handleView}
 
             searchTerm={searchTerm}
           />

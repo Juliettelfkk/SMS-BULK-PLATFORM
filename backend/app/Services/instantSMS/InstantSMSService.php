@@ -21,153 +21,132 @@ class InstantSMSService
      */
     public function getAllInstantSMS($perPage , $search = null , $filters = [])
     {
-        return InstantSMS::with('creator', 'groups', 'groups.contacts', 'contacts')
+        return InstantSMS::with('user', 'groups', 'groups.contacts', 'contacts')
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
     }
 
-    /**
-     * Get a specific instant SMS message by id
-     *
-     * @param int $id The ID of the SMS to retrieve
-     * @param array $relations Relations to eager load
-     * @return InstantSMS
-     * @throws ModelNotFoundException
-     */
-    public function getInstantSMS(int $id, array $relations = ['creator', 'groups', 'groups.contacts', 'contacts'])
+
+    public function getInstantSMS(InstantSMS $instantSMS)
     {
-        return InstantSMS::with($relations)->findOrFail($id);
+        return $instantSMS->load(['user', 'groups', 'groups.contacts', 'contacts']);
     }
 
-    /**
-     * Create a new instant SMS
-     *
-     * @param array $data SMS data including message, groups, and contacts
-     * @return InstantSMS
-     */
-    public function create(array $data)
+
+    public function create(array $data): InstantSMS
     {
-        try {
-            DB::beginTransaction();
+        // try {
+        //     DB::beginTransaction();
 
-            // Calculate total recipients
-            $totalRecipients = $this->calculateTotalRecipients($data);
+        //     // Calculate total recipients
+        //     $totalRecipients = $this->calculateTotalRecipients($data);
 
-            // Create the SMS record
-            $sms = InstantSMS::create([
-                'message' => $data['message'],
-                'status' => 'pending',
-                'total_recipients' => $totalRecipients,
-                'completed_recipients' => 0,
-                'failed_recipients' => 0,
-                'user_id' => Auth::id(),
-            ]);
+        //     // Create the SMS record
+        //     $sms = InstantSMS::create([
+        //         'message' => $data['message'],
+        //         'status' => 'pending',
+        //         'total_recipients' => $totalRecipients,
+        //         'completed_recipients' => 0,
+        //         'failed_recipients' => 0,
+        //         'user_id' => Auth::id(),
+        //     ]);
 
-            // Attach groups if provided
-            if (isset($data['groups']) && !empty($data['groups'])) {
-                $sms->groups()->attach($data['groups']);
-            }
+        //     // Attach groups if provided
+        //     if (isset($data['groups']) && !empty($data['groups'])) {
+        //         $sms->groups()->attach($data['groups']);
+        //     }
 
-            // Attach contacts if provided
-            if (isset($data['contacts']) && !empty($data['contacts'])) {
-                $sms->contacts()->attach($data['contacts']);
-            }
+        //     // Attach contacts if provided
+        //     if (isset($data['contacts']) && !empty($data['contacts'])) {
+        //         $sms->contacts()->attach($data['contacts']);
+        //     }
 
-            DB::commit();
-            return $sms->fresh(['groups', 'contacts']);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        //     DB::commit();
+        //     return $sms->fresh(['groups', 'contacts']);
+        // } catch (\Exception $e) {
+        //     DB::rollBack();
+        //     throw $e;
+        // }
+        return InstantSMS::create($data);
     }
 
-    /**
-     * Update an existing instant SMS
-     *
-     * @param int $id The ID of the SMS to update
-     * @param array $data The data to update
-     * @return InstantSMS
-     * @throws \Exception
-     */
-    public function update(int $id, array $data)
+    public function update(InstantSMS $instantSMS, array $data): InstantSMS
     {
-        try {
-            DB::beginTransaction();
+        // try {
+        //     DB::beginTransaction();
 
-            $sms = InstantSMS::findOrFail($id);
+        //     $sms = InstantSMS::findOrFail($id);
 
-            // Check if SMS can be updated (only pending SMS can be updated)
-            if ($sms->status !== 'pending') {
-                throw new \Exception('Cannot update SMS that has already been processed');
-            }
+        //     // Check if SMS can be updated (only pending SMS can be updated)
+        //     if ($sms->status !== 'pending') {
+        //         throw new \Exception('Cannot update SMS that has already been processed');
+        //     }
 
-            // Update message if provided
-            if (isset($data['message'])) {
-                $sms->message = $data['message'];
-            }
+        //     // Update message if provided
+        //     if (isset($data['message'])) {
+        //         $sms->message = $data['message'];
+        //     }
 
-            // Update groups and contacts if provided
-            if (isset($data['groups']) || isset($data['contacts'])) {
-                // Update groups
-                if (isset($data['groups'])) {
-                    $sms->groups()->sync($data['groups']);
-                } else {
-                    $sms->groups()->detach();
-                }
+        //     // Update groups and contacts if provided
+        //     if (isset($data['groups']) || isset($data['contacts'])) {
+        //         // Update groups
+        //         if (isset($data['groups'])) {
+        //             $sms->groups()->sync($data['groups']);
+        //         } else {
+        //             $sms->groups()->detach();
+        //         }
 
-                // Update contacts
-                if (isset($data['contacts'])) {
-                    $sms->contacts()->sync($data['contacts']);
-                } else {
-                    $sms->contacts()->detach();
-                }
+        //         // Update contacts
+        //         if (isset($data['contacts'])) {
+        //             $sms->contacts()->sync($data['contacts']);
+        //         } else {
+        //             $sms->contacts()->detach();
+        //         }
 
-                // Recalculate total recipients
-                $sms->total_recipients = $this->calculateTotalRecipients($data);
-            }
+        //         // Recalculate total recipients
+        //         $sms->total_recipients = $this->calculateTotalRecipients($data);
+        //     }
 
-            $sms->save();
+        //     $sms->save();
 
-            DB::commit();
-            return $sms->fresh(['groups', 'contacts']);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        //     DB::commit();
+        //     return $sms->fresh(['groups', 'contacts']);
+        // } catch (\Exception $e) {
+        //     DB::rollBack();
+        //     throw $e;
+        // }
+
+        $instantSMS->update($data);
+        return $instantSMS;
     }
 
-    /**
-     * Delete an instant SMS
-     *
-     * @param int $id The ID of the SMS to delete
-     * @return bool True if deletion was successful
-     * @throws \Exception
-     */
-    public function delete(int $id)
+
+    public function delete(InstantSMS $instantSMS): void
     {
-        try {
-            DB::beginTransaction();
+        // try {
+        //     DB::beginTransaction();
 
-            $sms = InstantSMS::findOrFail($id);
+        //     $sms = InstantSMS::findOrFail($id);
 
-            // Check if SMS can be deleted (only pending SMS can be deleted)
-            if ($sms->status !== 'pending') {
-                throw new \Exception('Cannot delete SMS that has already been processed');
-            }
+        //     // Check if SMS can be deleted (only pending SMS can be deleted)
+        //     if ($sms->status !== 'pending') {
+        //         throw new \Exception('Cannot delete SMS that has already been processed');
+        //     }
 
-            // Detach all relationships
-            $sms->groups()->detach();
-            $sms->contacts()->detach();
+        //     // Detach all relationships
+        //     $sms->groups()->detach();
+        //     $sms->contacts()->detach();
 
-            // Delete the record
-            $result = $sms->delete();
+        //     // Delete the record
+        //     $result = $sms->delete();
 
-            DB::commit();
-            return $result;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        //     DB::commit();
+        //     return $result;
+        // } catch (\Exception $e) {
+        //     DB::rollBack();
+        //     throw $e;
+        // }
+        $instantSMS->delete();
     }
 
     /**
@@ -209,7 +188,7 @@ class InstantSMSService
             'completed' => InstantSMS::where('status', 'completed')->count(),
             'failed' => InstantSMS::where('status', 'failed')->count(),
             'partial' => InstantSMS::where('status', 'partial')->count(),
-            'recent' => InstantSMS::with('creator')
+            'recent' => InstantSMS::with('user')
                 ->orderBy('created_at', 'desc')
                 ->take(5)
                 ->get()

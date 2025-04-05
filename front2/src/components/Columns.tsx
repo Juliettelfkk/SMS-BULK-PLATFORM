@@ -237,11 +237,11 @@ export const columnsCampagne: Column<Campagne>[] = [
     sortable: true,
   },
   {
-    header: "DESCRIPTION",
-    key: "description",
+    header: "CONTENT",
+    key: "content",
     render: (campagne: Campagne) => (
       <span className="text-gray-600">
-        {campagne.description || "No description"}
+        {campagne.content || "No content"}
       </span>
     ),
     sortable: true,

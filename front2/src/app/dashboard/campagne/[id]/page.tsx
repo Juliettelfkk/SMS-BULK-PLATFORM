@@ -197,12 +197,12 @@ export default function CampaignDetail() {
               />
               <DetailItem
                 label="Message"
-                value={campagne.description || "No description provided"}
+                value={campagne.content || "No content provided"}
                 icon={<FileText className="h-5 w-5 text-gray-400" />}
               />
               <DetailItem
                 label="Template"
-                value={campagne.template?.name || "—"}
+                value={campagne.template?.name || "No template provided"}
                 icon={<LayoutTemplate className="h-5 w-5 text-gray-400" />}
               />
               <div className="grid grid-cols-2 gap-4">
@@ -237,19 +237,9 @@ export default function CampaignDetail() {
             <div className="flex flex-col max-w-xs">
               {/* SMS Message Bubble */}
               <div className="relative bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none shadow-sm">
-                {campagne?.description ? (
-                  <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                    {campagne.description}
-                  </p>
-                ) : campagne?.template?.content ? (
-                  <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                    {campagne.template.content}
-                  </p>
-                ) : (
-                  <p className="text-sm text-gray-400 italic">
-                    No message content available
-                  </p>
-                )}
+                <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                  {campagne?.preview_content}
+                </p>
 
                 {/* Time stamp */}
                 <div className="text-xs text-gray-500 mt-1 text-right">
@@ -262,83 +252,7 @@ export default function CampaignDetail() {
             </div>
           </div>
         </Card>
-        <Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
-          <CardTitle className="text-lg font-semibold mb-4">
-            Contact Files
-          </CardTitle>
-          <CardContent>
-            {/* Display files from the campaign */}
-            {campagne.contact_files ? (
-              <ContactFilesComponent
-                files={uploadedFiles.map(
-                  (file: { name: any; type: any; size: any }) => ({
-                    id: Date.now(), // Temporary ID
-                    name: file.name,
-                    original_filename: file.name,
-                    type: file.type || "unknown",
-                    mime_type: file.type,
-                    size: file.size,
-                    total_contacts: 0, // Default value
-                    imported_count: 0, // Default value
-                    error_message: null,
-                    download_url: "", // Provide URL if available
-                    user_id: 0, // Default or get from context
-                    created_at: new Date().toISOString(),
-                  })
-                )}
-                campaignId={Number(campagne.id)}
-                onFileDeleted={fetchCampagne} // Refresh campaign data when a file is deleted
-                showDeleteButton={true}
-              />
-            ) : (
-              <div className="text-center py-6 text-gray-500">
-                No contact files available
-              </div>
-            )}
 
-            {/* File upload button for adding new files */}
-            <div className="mt-4 flex justify-end">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  // You could create a file upload modal here or use an input
-                  const input = document.createElement("input");
-                  input.type = "file";
-                  input.multiple = true;
-                  input.accept = ".csv,.xlsx,.xls";
-                  input.onchange = async (e) => {
-                    const files = (e.target as HTMLInputElement).files;
-                    if (files && files.length > 0) {
-                      try {
-                        await campagneService.uploadContactFiles(
-                          Number(campagne.id),
-                          Array.from(files)
-                        );
-                        toast({
-                          description: `${files.length} file(s) uploaded successfully`,
-                          className: "bg-green-500 text-white",
-                        });
-                        fetchCampagne(); // Refresh data
-                      } catch (error) {
-                        toast({
-                          title: "Upload Error",
-                          description: "Failed to upload files",
-                          variant: "destructive",
-                          className: "bg-red-500 text-white",
-                        });
-                      }
-                    }
-                  };
-                  input.click();
-                }}
-                className="text-blue-600 border-blue-200 hover:bg-blue-50"
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                Upload Files
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
         <Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
           <Tabs defaultValue="template" className="w-full">
             <TabsList>

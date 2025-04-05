@@ -31,7 +31,7 @@ class CampagneService
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('content', 'like', "%{$search}%");
             });
         }
 
@@ -41,7 +41,7 @@ class CampagneService
 
     public function getCampagne(Campagne $campagne)
     {
-        return $campagne->load(['template', 'contacts', 'creator', 'type']);
+        return $campagne->load(['template', 'contacts', 'creator', 'type'])->append('preview_content');
     }
 
     public function createCampagne(array $data)
@@ -51,7 +51,7 @@ class CampagneService
 
             $campagne = Campagne::create([
                 'name' => $data['name'],
-                'description' => $data['description'] ?? null,
+                'content' => $data['content'] ?? null,
                 'template_id' => $data['template_id'] ?? null,
                 'type_id' => $data['type_id'] ?? null,
                 'status' => $data['status'] ?? 'inactive',
@@ -97,7 +97,7 @@ class CampagneService
 
             $campagne->update([
                 'name' => $data['name'] ?? $campagne->name,
-                'description' => $data['description'] ?? $campagne->description,
+                'content' => $data['content'] ?? $campagne->content,
                 'template_id' => $data['template_id'] ?? $campagne->template_id,
                 'type_id' => $data['type_id'] ?? $campagne->type_id,
                 'status' => $data['status'] ?? $campagne->status,

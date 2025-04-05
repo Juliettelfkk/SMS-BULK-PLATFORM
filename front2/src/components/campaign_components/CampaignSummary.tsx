@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Campagne, CampagneType } from "@/types/campagne";
 import { Clock, FileSpreadsheet, Users } from "lucide-react";
 
@@ -17,6 +17,13 @@ const CampaignSummary: React.FC<CampaignSummaryProps> = ({
   contactFiles,
   getTemplateName
 }) => {
+
+  useEffect(() => {
+    console.log("formData:", formData);
+    console.log("formData.template:", formData.template);
+    console.log("formData.template?.content:", formData.template?.content);
+  }, [formData]);
+  
   return (
     <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
       <h3 className="text-lg font-medium mb-4 text-gray-800">Campaign Summary</h3>
@@ -39,7 +46,8 @@ const CampaignSummary: React.FC<CampaignSummaryProps> = ({
           <div className="flex justify-between items-center">
             <span className="font-medium">Content</span>
             <span className="text-gray-700">
-              {formData.description || "No Content"}
+            {formData.content  || "No Campaign Content"}
+
 
             </span>
             </div>
