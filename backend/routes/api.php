@@ -86,8 +86,9 @@ Route::delete('campagnes/{campagne}/files/{fileId}', [CampagneController::class,
 
     Route::apiResource('templates', TemplateController::class);
 
-    Route::apiResource('instant-sms', InstantSMSController::class);
-
+    Route::apiResource('instant-sms', InstantSMSController::class)->parameters([
+        'instant-sms' => 'instantSMS'
+    ]);
 
     // Dashboard Routes
     Route::prefix('dashboard')->group(function () {

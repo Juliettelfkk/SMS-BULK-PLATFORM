@@ -156,6 +156,19 @@ const InstantSMSForm: React.FC<InstantSMSFormProps> = ({
       setError("");
       setSuccessMessage("");
       setIsSubmitting(true);
+
+      // Validation: Either contacts or groups must be selected, not both
+    if (selectedContacts.length > 0 && selectedGroups.length > 0) {
+      setError('Please select either contacts or groups, but not both.');
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (selectedContacts.length === 0 && selectedGroups.length === 0) {
+      setError('At least one contact or group is required.');
+      setIsSubmitting(false);
+      return;
+    }
       
       const formData: InstantSMSFormData = {
         message: values.message,

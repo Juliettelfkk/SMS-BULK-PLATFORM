@@ -35,105 +35,30 @@ class InstantSMSService
 
 
     public function create(array $data): InstantSMS
-    {
-        // try {
-        //     DB::beginTransaction();
+{
+    $contactIds = $data['contact_ids'] ?? [];
+    $groupIds = $data['group_ids'] ?? [];
 
-        //     // Calculate total recipients
-        //     $totalRecipients = $this->calculateTotalRecipients($data);
 
-        //     // Create the SMS record
-        //     $sms = InstantSMS::create([
-        //         'message' => $data['message'],
-        //         'status' => 'pending',
-        //         'total_recipients' => $totalRecipients,
-        //         'completed_recipients' => 0,
-        //         'failed_recipients' => 0,
-        //         'user_id' => Auth::id(),
-        //     ]);
 
-        //     // Attach groups if provided
-        //     if (isset($data['groups']) && !empty($data['groups'])) {
-        //         $sms->groups()->attach($data['groups']);
-        //     }
+    unset($data['contact_ids'], $data['group_ids']);
+    $data['user_id'] = Auth::id();
+    $instantSMS = InstantSMS::create($data);
 
-        //     // Attach contacts if provided
-        //     if (isset($data['contacts']) && !empty($data['contacts'])) {
-        //         $sms->contacts()->attach($data['contacts']);
-        //     }
-
-        //     DB::commit();
-        //     return $sms->fresh(['groups', 'contacts']);
-        // } catch (\Exception $e) {
-        //     DB::rollBack();
-        //     throw $e;
-        // }
-        $contactIds = $data['contact_ids'] ?? [];
-        $groupIds = $data['group_ids'] ?? [];
-
-        //check there's no mix of contacts and groups
-        if(empty($contactIds) && empty($groupIds)){
-            throw new ValidationException("At least one contact or group is required.");
-        }
-        unset($data['contact_ids'], $data['group_ids']);
-        $data['user_id'] = Auth::id();
-        $instantSMS = InstantSMS::create($data);
-        //attach contacts if present
-        if(!empty($contactIds)){
-            $instantSMS->contacts()->attach($contactIds);
-        }
-        //attach groups if present
-        if(!empty($groupIds)){
-            $instantSMS->groups()->attach($groupIds);
-        }
-        return $instantSMS->load('contacts', 'groups', 'user');
+    //attach contacts if present
+    if(!empty($contactIds)){
+        $instantSMS->contacts()->attach($contactIds);
     }
+    //attach groups if present
+    if(!empty($groupIds)){
+        $instantSMS->groups()->attach($groupIds);
+    }
+
+    return $instantSMS->load('contacts', 'groups', 'user');
+}
 
     public function update(InstantSMS $instantSMS, array $data): InstantSMS
     {
-        // try {
-        //     DB::beginTransaction();
-
-        //     $sms = InstantSMS::findOrFail($id);
-
-        //     // Check if SMS can be updated (only pending SMS can be updated)
-        //     if ($sms->status !== 'pending') {
-        //         throw new \Exception('Cannot update SMS that has already been processed');
-        //     }
-
-        //     // Update message if provided
-        //     if (isset($data['message'])) {
-        //         $sms->message = $data['message'];
-        //     }
-
-        //     // Update groups and contacts if provided
-        //     if (isset($data['groups']) || isset($data['contacts'])) {
-        //         // Update groups
-        //         if (isset($data['groups'])) {
-        //             $sms->groups()->sync($data['groups']);
-        //         } else {
-        //             $sms->groups()->detach();
-        //         }
-
-        //         // Update contacts
-        //         if (isset($data['contacts'])) {
-        //             $sms->contacts()->sync($data['contacts']);
-        //         } else {
-        //             $sms->contacts()->detach();
-        //         }
-
-        //         // Recalculate total recipients
-        //         $sms->total_recipients = $this->calculateTotalRecipients($data);
-        //     }
-
-        //     $sms->save();
-
-        //     DB::commit();
-        //     return $sms->fresh(['groups', 'contacts']);
-        // } catch (\Exception $e) {
-        //     DB::rollBack();
-        //     throw $e;
-        // }
 
         $contactIds = $data['contact_ids'] ?? [];
         $groupIds = $data['group_ids'] ?? [];
@@ -161,20 +86,15 @@ class InstantSMSService
 
 
 
-    public function delete(InstantSMS $instantSMS)
+    public function delete(InstantSMS $instantSMS): void
     {
+
         $instantSMS->delete();
     }
 
 
 
-    /**
-     * Calculate the total number of recipients for an SMS
-     *
-     * @param array $data Data containing groups and contacts
-     * @return int Total number of recipients
-     */
-    private function calculateTotalRecipients(array $data)
+    public function calculateTotalRecipients(array $data)
     {
         $totalRecipients = 0;
 
@@ -186,7 +106,6 @@ class InstantSMSService
             }
         }
 
-        // Add individually selected contacts
         if (isset($data['contacts']) && !empty($data['contacts'])) {
             $totalRecipients += count($data['contacts']);
         }
