@@ -92,6 +92,7 @@ export interface Permission {
 
 
 export interface User {
+  permissions: never[];
   id: number; 
   name: string;
   email: string;
@@ -129,10 +130,96 @@ export interface TableColumn<T> {
 }
 
 export interface Stats {
+  // Base stats
+  userRole?: string;
+  
+  // Admin stats
   totalUsers: number;
   totalRoles: number;
-  usersByRole: Array<{
-    role: string;
-    count: number;
-  }>;
+  usersByRole: UserByRole[];
+  
+  // Contact stats
+  totalContacts?: number;
+  totalContactGroups?: number;
+  contactsThisMonth?: number;
+  
+  // Template stats
+  totalTemplates?: number;
+  templatesThisMonth?: number;
+  
+  // Campaign stats
+  totalCampaigns?: number;
+  activeCampaigns?: number;
+  campaignsThisMonth?: number;
+}
+
+export interface UserByRole {
+  role: string;
+  roleId: number;
+  count: number;
+}
+
+
+
+export interface AnalyticsStats {
+  totalCampaigns: number;
+  activeCampaigns: number;
+  totalContacts: number;
+  totalSentMessages: number;
+  deliveryRate: number;
+  campaignsByStatus: {
+    [key: string]: number;
+  };
+}
+
+export interface CampaignPerformance {
+  id: number;
+  name: string;
+  total_recipients: number;
+  sent_count: number;
+  failed_count: number;
+  success_rate: number;
+}
+
+export interface TimeDelivery {
+  [hour: string]: number;
+}
+
+export interface DayDelivery {
+  [day: string]: number;
+}
+
+export interface MonthlyActivity {
+  label: string;
+  campaigns: number;
+  messages: number;
+  contacts: number;
+}
+
+export interface CampaignReport {
+  id: number;
+  name: string;
+  status: string;
+  created_at: string;
+  scheduled_at: string;
+  total_recipients: number;
+  sent_count: number;
+  failed_count: number;
+  success_rate: number;
+}
+
+export interface ContactReport {
+  id: number;
+  full_name: string;
+  phone_number: string;
+  email: string;
+  created_at: string;
+  campaign_count: number;
+}
+
+export interface ReportFilters {
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+  group_id?: string;
 }

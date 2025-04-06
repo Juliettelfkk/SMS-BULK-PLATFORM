@@ -38,6 +38,15 @@ class User extends Authenticatable
 //     return $this->role ? $this->role->name : 'No role assigned';
 // }
 
+
+    /**
+     * Check if user has any of the given permissions
+     */
+    public function hasAnyPermission(array $permissions): bool
+    {
+        return $this->role?->permissions->whereIn('name', $permissions)->isNotEmpty() ?? false;
+    }
+
     public function setPasswordAttribute($value)
     {
         $this->attributes['password'] = bcrypt($value);

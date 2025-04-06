@@ -1,8 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
@@ -16,58 +15,138 @@ import {
   BarChart3,
   Shield,
   HistoryIcon, 
-  ChevronRight,
   ChevronDown
 } from 'lucide-react';
 import { useLogout } from "@/hooks/useLogout";
 import { useTranslations } from 'next-intl';
 
-const menuItems = [
+// Define the menu structure with required permissions
+const menuItemsWithPermissions = [
   {
     title: "main",
     items: [
-      { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+      { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", permissions: [] },
       { 
         icon: PlusCircle, 
         label: "Campagne", 
+        permissions: ["manage_campaigns"],
         subItems: [
-          { label: "campaigneManagement", href: "/dashboard/campagne" },
-          { label: "typesManagement", href: "/dashboard/campagne/Types" },
+          { label: "campaigneManagement", href: "/dashboard/campagne", permissions: ["manage_campaigns"] },
+          { label: "typesManagement", href: "/dashboard/campagne/Types", permissions: ["manage_types"] },
         ]
       },
       { 
         icon: Contact2, 
         label: "Contact", 
+        permissions: ["manage_contacts"],
         subItems: [
-          { label: "contactManagement", href: "/dashboard/contact" },
-          { label: "contactListsManagement", href: "/dashboard/contact/lists" },
-          { label: "groupManagement", href: "/dashboard/contact/groups" },
-          { label: "blacklistManagement", href: "/dashboard/contact/blacklist" }
+          { label: "contactManagement", href: "/dashboard/contact", permissions: ["manage_contacts"] },
+          { label: "contactListsManagement", href: "/dashboard/contact/lists", permissions: ["manage_contacts", "import_contacts"] },
+          { label: "groupManagement", href: "/dashboard/contact/groups", permissions: ["manage_contact_groups"] },
+          { label: "blacklistManagement", href: "/dashboard/contact/blacklist", permissions: ["manage_blacklists"] }
         ]
       },
-      { icon: FileText, label: "Template", href: "/dashboard/template" },
-      { icon: Key, label: "InstantSMS", href: "/dashboard/InstantSMS" },
-      { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
+      { icon: FileText, label: "Template", href: "/dashboard/template", permissions: ["manage_templates"] },
+      { icon: Key, label: "InstantSMS", href: "/dashboard/InstantSMS", permissions: ["send_instant_sms", "view_instant_sms"] },
+      { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics", permissions: ["manage_analytics"] },
     ],
   },
   {
     title: "Management",
     items: [
-      { icon: Users, label: "Users", href: "/dashboard/users" },
-      { icon: Shield, label: "Roles", href: "/dashboard/roles" },
-      { icon: HistoryIcon, label: "history", href: "/dashboard/History" },
-      { icon: Settings, label: "Settings", href: "/dashboard/settings" }
+      { icon: Users, label: "Users", href: "/dashboard/users", permissions: ["view_users", "manage_users"] },
+      { icon: Shield, label: "Roles", href: "/dashboard/roles", permissions: ["view_roles", "manage_roles"] },
+      { icon: HistoryIcon, label: "history", href: "/dashboard/History", permissions: ["view_history"] },
+      { icon: Settings, label: "Settings", href: "/dashboard/settings", permissions: ["view_settings", "manage_settings"] }
     ],
   },
 ];
 
+interface MenuItem {
+  icon: any;
+  label: string;
+  href?: string;
+  permissions: string[];
+  subItems?: SubMenuItem[];
+}
+
+interface SubMenuItem {
+  label: string;
+  href: string;
+  permissions: string[];
+}
+
+interface MenuSection {
+  title: string;
+  items: MenuItem[];
+}
+
 export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: boolean }) {
   const t = useTranslations("Menu");
-  const router = useRouter();
   const pathname = usePathname();
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const handleLogout = useLogout();
+  const [userPermissions, setUserPermissions] = useState<string[]>([]);
+  const [filteredMenu, setFilteredMenu] = useState<MenuSection[]>([]);
+
+  // Fetch user permissions from cookie on component mount
+  useEffect(() => {
+    const userCookie = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('user='));
+    
+    if (userCookie) {
+      try {
+        const userJson = decodeURIComponent(userCookie.split('=')[1]);
+        const userData = JSON.parse(userJson);
+        setUserPermissions(userData.permissions || []);
+      } catch (e) {
+        console.error('Failed to parse user cookie', e);
+        setUserPermissions([]);
+      }
+    }
+  }, []);
+
+  // Filter menu items based on user permissions
+  useEffect(() => {
+    if (userPermissions.length === 0) {
+      setFilteredMenu([]);
+      return;
+    }
+
+    const filtered = menuItemsWithPermissions.map(section => {
+      const filteredItems = section.items
+        .filter(item => {
+          // If no permissions required or user has at least one of the required permissions
+          return item.permissions.length === 0 || 
+                 item.permissions.some(perm => userPermissions.includes(perm));
+        })
+        .map(item => {
+          // Filter subItems if present
+          if (item.subItems) {
+            return {
+              ...item,
+              subItems: item.subItems.filter(subItem => 
+                subItem.permissions.some(perm => userPermissions.includes(perm))
+              )
+            };
+          }
+          return item;
+        })
+        // Only keep items with subItems if they have at least one accessible subItem
+        .filter(item => !item.subItems || (item.subItems && item.subItems.length > 0));
+
+      return {
+        ...section,
+        items: filteredItems
+      };
+    })
+    // Only keep sections with at least one item
+    .filter(section => section.items.length > 0);
+
+    setFilteredMenu(filtered);
+  }, [userPermissions]);
 
   // Toggle submenu expansion on click
   const toggleSubmenu = (label: string) => {
@@ -77,9 +156,56 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
   // Helper function to check if a path is active
   const isActive = (href: string): boolean => pathname === href;
   
-  // Helper function to check if any subitem is active
-  const isActiveParent = (subItems: any[]): boolean => 
-    subItems?.some(sub => pathname === sub.href);
+  // Helper function to check if any subitem is active - Fixed to handle undefined
+  const isActiveParent = (subItems: SubMenuItem[] | undefined): boolean => 
+    subItems ? subItems.some(sub => pathname === sub.href) : false;
+
+  if (filteredMenu.length === 0) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {/* Logo section */}
+        <div className="flex-none p-4">
+          <Link href="/">
+            <div className="flex items-center justify-center lg:justify-start gap-3">
+              <div className="bg-white rounded-full p-2 shadow-md">
+                <Image
+                  src="/images/Logo.png"
+                  alt="Djezzy"
+                  width={32}
+                  height={32}
+                  className="w-8 h-8"
+                />
+              </div>
+              
+              {!collapsed && (
+                <span className="hidden lg:block text-white text-xl font-bold">
+                  BULK SMS Djezzy
+                </span>
+              )}
+            </div>
+          </Link>
+        </div>
+        
+        {/* Loading indicator or empty state */}
+        <div className="flex-grow flex items-center justify-center">
+          <div className="text-white/50">Loading menu...</div>
+        </div>
+        
+        {/* Logout section */}
+        <div className="flex-none p-4 border-t border-white/10">
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 px-4 py-2.5 text-white hover:bg-white/10 rounded-lg transition-all duration-200 w-full"
+          >
+            <LogOut className="h-5 w-5" />
+            {!collapsed && (
+              <span className="hidden lg:block text-sm font-medium">{t("logout")}</span>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -107,9 +233,9 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
       </div>
 
       {/* Menu Items */}
-      <div className="flex-grow overflow-y-auto  overflow-x-hidden no-scrollbar">
+      <div className="flex-grow overflow-y-auto overflow-x-hidden no-scrollbar">
         <div className="px-2 py-6">
-          {menuItems.map((section, sectionIndex) => (
+          {filteredMenu.map((section, sectionIndex) => (
             <div key={sectionIndex} className="mb-6">
               {!collapsed && (
                 <h3 className="px-4 text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">
@@ -120,10 +246,10 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
               <div className="space-y-1">
                 {section.items.map((item, itemIndex) => {
                   const Icon = item.icon;
-                  const hasSubItems = !!item.subItems;
+                  const hasSubItems = !!item.subItems && item.subItems.length > 0;
                   const isItemActive = hasSubItems 
                     ? isActiveParent(item.subItems)
-                    : isActive(item.href);
+                    : isActive(item.href || '');
 
                   return (
                     <div
@@ -155,7 +281,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
                         </div>
                       ) : (
                         // Regular menu item - wrapped with Link for navigation
-                        <Link href={item.href}>
+                        <Link href={item.href || ''}>
                           <div
                             className={`flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer
                               ${isItemActive ? 'bg-white text-gray-900' : 'text-white hover:bg-white/10'}`}
@@ -175,7 +301,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
                       )}
 
                       {/* Submenu - show on hover OR when clicked */}
-                      {hasSubItems && (
+                      {hasSubItems && item.subItems && (
                         <>
                           {/* For desktop: Show on hover when not collapsed */}
                           {hoveredItem === item.label && !collapsed && !expandedItem && (
@@ -207,7 +333,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
                                   className={`flex items-center px-4 py-2 text-sm hover:bg-gray-100 ${
                                     pathname === subItem.href ? 'bg-gray-100 font-medium' : ''
                                   }`}
-                                  onClick={(e) => {
+                                  onClick={() => {
                                     // Close submenu after navigation
                                     setExpandedItem(null);
                                   }}

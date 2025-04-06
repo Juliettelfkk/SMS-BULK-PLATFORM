@@ -1,24 +1,68 @@
 {
   "loginPage": {
-    "message": "Welcome to BULK SMS Platform",
-    "label": "Email",
-    "passwordLabel": "Password",
-    "email": "Enter your email",
-    "password": "Enter your password",
-    "login": "Sign In",
-    "loading": "Signing in...",
-    "forgotPassword": "Forgot password?"
+  "message": "Welcome to BULK SMS Platform",
+  "label": "Email",
+  "passwordLabel": "Password",
+  "email": "Enter your email",
+  "password": "Enter your password",
+  "login": "Sign In",
+  "loading": "Signing in...",
+  "forgotPassword": "Forgot password?"
   },
-"dashboard": {
-    "title": "Dashboard",
-    "totalUsers": "Total Users",
-    "totalRoles": "Total Roles",
-    "usersByRole": "Users by Role" ,
-    "Role" : "Role" , 
-    "userCount" : "User Count" , 
-    "percentage" : "Percentage"
-  } ,
-"Menu": {
+  "analytics": {
+  "title": "Analytics",
+  "totalCampaigns": "Total Campaigns",
+  "totalContacts": "Total Contacts",
+  "messagesSent": "Messages Sent",
+  "deliveryRate": "Delivery Rate",
+  "overview": "Overview",
+  "reports": "Reports",
+  "performance": "Performance",
+  "timing": "Timing",
+  "monthlyActivity": "Monthly Activity",
+  "campaignStatus": "Campaign Status",
+  "topCampaigns": "Top Campaigns",
+  "name": "Name",
+  "recipients": "Recipients",
+  "successRate": "Success Rate",
+  "campaignPerformance": "Campaign Performance",
+  "sent": "Sent",
+  "failed": "Failed",
+  "deliveryByTime": "Delivery by Time",
+  "deliveryByDay": "Delivery by Day",
+  "messages": "Messages",
+  "generateReports": "Generate Reports",
+  "reportType": "Report Type",
+  "selectReportType": "Select Report Type",
+  "campaignReport": "Campaign Report",
+  "contactsReport": "Contacts Report",
+  "dateRange": "Date Range",
+  "status": "Status",
+  "allStatuses": "All Statuses",
+  "allGroups": "All Groups",
+  "group": "Group",
+  "active": "Active",
+  "inactive": "Inactive",
+  "generateReport": "Generate Report",
+  "campaigns": "Campaigns",
+  "contacts": "Contacts"
+  },
+  "dashboard": {
+  "title": "Dashboard",
+  "role": "Role",
+  "totalUsers": "Total Users",
+  "totalRoles": "Total Roles",
+  "totalContacts": "Total Contacts",
+  "contactGroups": "Contact Groups",
+  "totalTemplates": "Total Templates",
+  "totalCampaigns": "Total Campaigns",
+  "activeCampaigns": "Active Campaigns",
+  "usersByRole": "Users by Role",
+  "Role": "Role",
+  "userCount": "User Count",
+  "percentage": "Percentage"
+  },
+  "Menu": {
   "main": "Main",
   "Dashboard": "Dashboard",
   "Campagne": "Campaign",
@@ -38,6 +82,9 @@
   "history": "History",
   "Settings": "Settings",
   "logout": "Logout"
-}
-  
-}
+  },
+  "errors": {
+  "forbiddenAccess": "You don't have permission to access this page. Please contact your administrator if you believe this is a mistake.",
+  "refreshingPermissions": "Refreshing your permissions..."
+  }
+  }
