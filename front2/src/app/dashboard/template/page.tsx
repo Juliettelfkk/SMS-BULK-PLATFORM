@@ -57,6 +57,7 @@ export default function Template() {
         open: true,
         title: "Error",
         description: error.message || "Failed to fetch templates",
+        className: "bg-red-500 text-white",
         variant: "destructive",
       });
       setTemplates([]);

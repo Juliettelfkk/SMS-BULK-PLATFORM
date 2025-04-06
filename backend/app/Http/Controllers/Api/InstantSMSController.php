@@ -10,9 +10,12 @@ use App\Services\instantSMS\InstantSMSService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use App\Traits\ApiResponse;
+
 
 class InstantSMSController extends Controller
 {
+    use ApiResponse;
     protected $instantSMSService;
 
     public function __construct(InstantSMSService $instantSMSService)
@@ -46,7 +49,7 @@ class InstantSMSController extends Controller
 
     public function show(InstantSMS $instantSMS)
 {
-    $instantSMS->load(['contacts', 'user']);
+    $instantSMS->load(['contacts', 'user' , 'groups']);
 
     return new InstantSMSResource($instantSMS);
 }
@@ -75,16 +78,20 @@ class InstantSMSController extends Controller
      */
     public function destroy(InstantSMS $instantSMS)
     {
-        $this->instantSMSService->delete($instantSMS);
-        return response()->json(null, 204);
+        try {
+            $this->instantSMSService->delete($instantSMS);
+            return $this->successResponse(null, 'SMS deleted successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
     }
 
-    /**
-     * Get stats for dashboard.
-     */
-    public function stats(): JsonResponse
-    {
-        $stats = $this->instantSMSService->getStats();
-        return response()->json($stats);
+
+        public function stats(): JsonResponse
+        {
+            $stats = $this->instantSMSService->getStats();
+            return response()->json($stats);
+        }
     }
-}
+
+

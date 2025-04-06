@@ -159,33 +159,14 @@ class InstantSMSService
     }
 
 
-    public function delete(InstantSMS $instantSMS): void
+
+
+    public function delete(InstantSMS $instantSMS)
     {
-        // try {
-        //     DB::beginTransaction();
-
-        //     $sms = InstantSMS::findOrFail($id);
-
-        //     // Check if SMS can be deleted (only pending SMS can be deleted)
-        //     if ($sms->status !== 'pending') {
-        //         throw new \Exception('Cannot delete SMS that has already been processed');
-        //     }
-
-        //     // Detach all relationships
-        //     $sms->groups()->detach();
-        //     $sms->contacts()->detach();
-
-        //     // Delete the record
-        //     $result = $sms->delete();
-
-        //     DB::commit();
-        //     return $result;
-        // } catch (\Exception $e) {
-        //     DB::rollBack();
-        //     throw $e;
-        // }
         $instantSMS->delete();
     }
+
+
 
     /**
      * Calculate the total number of recipients for an SMS
