@@ -200,11 +200,11 @@ export const columnsContact: TableColumn<Contact>[] = [
 export const columnsFiles: TableColumn<File>[] = [
   {
     header: "FILE NAME",
-    key: "original_filename", // Changed from file_name to match API response
+    key: "original_filename",
     sortable: true,
   },
   {
-    header: "TOTAL CONTACTS", // Added field from API response
+    header: "TOTAL CONTACTS",
     key: "total_contacts",
     sortable: true,
   },
@@ -215,17 +215,6 @@ export const columnsFiles: TableColumn<File>[] = [
       <span>{new Date(file.created_at).toLocaleString()}</span>
     ),
     sortable: true,
-  },
-  {
-    header: "ACTIONS",
-    key: "actions",
-    render: (file: any) => (
-      <div className="flex items-center gap-2">
-        <Eye className="w-5 h-5 text-blue-600 hover:text-blue-800 transition-colors cursor-pointer" />
-        <Trash className="w-5 h-5 text-red-600 hover:text-red-800 transition-colors cursor-pointer" />
-      </div>
-    ),
-    sortable: false,
   },
 ];
 export const columnsCampagne: Column<Campagne>[] = [
@@ -241,7 +230,7 @@ export const columnsCampagne: Column<Campagne>[] = [
     header: "CONTENT",
     key: "content",
     render: (campagne: Campagne) => (
-      <span className="text-gray-600">
+      <span className="text-gray-600 block max-w-[200px] truncate">
         {campagne.content || "No content"}
       </span>
     ),
@@ -681,7 +670,7 @@ export const columnsGroup: Column<ContactGroup>[] = [
     sortable: true,
   },
   {
-    header: "DATE CREATED",
+    header: "CREATED AT",
     key: "created_at",
     render: (group: ContactGroup) => (
       <div className="flex flex-col">

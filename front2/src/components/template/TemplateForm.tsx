@@ -242,7 +242,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
       const regex = new RegExp(`{${keyword}}`, "g");
       formattedText = formattedText.replace(
         regex,
-        `<span class="text-green-700 font-semibold">{${keyword}}</span>`
+        `<span class="text-green-400 font-semibold">{${keyword}}</span>`
       );
     });
     return formattedText;
@@ -351,6 +351,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     if (newVariables.length > 0) {
       toast({
         title: "Variables Added",
+        className: "bg-green-500 text-white",
         description: `Added ${newVariables.length} variables from file.`,
       });
       
@@ -364,6 +365,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     } else {
       toast({
         title: "No New Variables",
+        className: "bg-yellow-500 text-white",
         description: "No new variables found or all variables already exist.",
       });
     }

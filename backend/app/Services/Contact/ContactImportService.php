@@ -6,6 +6,7 @@ use App\Models\Contact;
 use App\Models\ContactGroup;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Illuminate\Validation\ValidationException;
 
 class ContactImportService
 {
@@ -31,14 +32,11 @@ class ContactImportService
             $headers = array_shift($rows);
             
             // Find phone number column index
-            $phoneColIndex = $this->findColumnIndex($headers, ['phone', 'phone_number', 'mobile', 'telephone', 'tel']);
+            $phoneColIndex = $this->findColumnIndex($headers, ['phone', 'phone_number', 'mobile', 'telephone', 'tel', 'cell', 'cellphone']);
             if ($phoneColIndex === null) {
-                return [
-                    'total' => count($rows),
-                    'imported' => 0,
-                    'error' => 'Phone number column not found in headers',
-                    'contact_ids' => []
-                ];
+                throw ValidationException::withMessages([
+                    'contact_files' => ['Phone number column not found in file headers']
+                ]);
             }
             
             // Find other column indices
@@ -49,41 +47,82 @@ class ContactImportService
             // Process rows
             $importedContactIds = [];
             $importedCount = 0;
+            $failedRows = 0;
             
             foreach ($rows as $row) {
                 if (empty($row[$phoneColIndex])) {
+                    $failedRows++;
                     continue; // Skip rows without phone number
                 }
                 
                 // Normalize phone number
                 $phoneNumber = $this->normalizePhoneNumber($row[$phoneColIndex]);
                 if (empty($phoneNumber)) {
+                    $failedRows++;
+                    continue; // Skip invalid phone numbers
+                }
+                
+                // Validate phone number format (must be 12 digits and start with 2137)
+                if (!preg_match('/^2137\d{8}$/', $phoneNumber)) {
+                    $failedRows++;
                     continue; // Skip invalid phone numbers
                 }
                 
                 // Create or update contact
-                $contact = Contact::firstOrCreate(
-                    ['phone_number' => $phoneNumber],
-                    [
-                        'full_name' => $nameColIndex !== null ? $row[$nameColIndex] : null,
-                        'email' => $emailColIndex !== null ? $row[$emailColIndex] : null,
-                        'address' => $addressColIndex !== null ? $row[$addressColIndex] : null,
-                        'contact_file_id' => $contactFileId
-                    ]
-                );
-                
-                // Attach to groups if provided
-                if (!empty($groupIds) && $contact) {
-                    $contact->groups()->syncWithoutDetaching($groupIds);
+                try {
+                    $contact = Contact::firstOrCreate(
+                        ['phone_number' => $phoneNumber],
+                        [
+                            'full_name' => $nameColIndex !== null ? $row[$nameColIndex] : null,
+                            'email' => $emailColIndex !== null ? $row[$emailColIndex] : null,
+                            'address' => $addressColIndex !== null ? $row[$addressColIndex] : null,
+                            'contact_file_id' => $contactFileId
+                        ]
+                    );
+                    
+                    // Get additional data from all other columns
+                    $additionalData = [];
+                    foreach ($headers as $index => $header) {
+                        // Skip standard fields already handled
+                        if ($index === $phoneColIndex || $index === $nameColIndex || 
+                            $index === $emailColIndex || $index === $addressColIndex) {
+                            continue;
+                        }
+                        
+                        // Skip empty values
+                        if (isset($row[$index]) && $row[$index] !== null && $row[$index] !== '') {
+                            $normalizedHeader = $this->normalizeHeaderName($header);
+                            $additionalData[$normalizedHeader] = $row[$index];
+                        }
+                    }
+                    
+                    // Save additional data if any
+                    if (!empty($additionalData)) {
+                        $contact->additional_data = $additionalData;
+                        $contact->save();
+                    }
+                    
+                    // Attach to groups if provided
+                    if (!empty($groupIds) && $contact) {
+                        $contact->groups()->syncWithoutDetaching($groupIds);
+                    }
+                    
+                    $importedContactIds[] = $contact->id;
+                    $importedCount++;
+                } catch (\Exception $e) {
+                    Log::error('Error processing contact: ' . $e->getMessage(), [
+                        'phone_number' => $phoneNumber ?? 'unknown',
+                        'row' => $row,
+                        'trace' => $e->getTraceAsString()
+                    ]);
+                    $failedRows++;
                 }
-                
-                $importedContactIds[] = $contact->id;
-                $importedCount++;
             }
             
             return [
                 'total' => count($rows),
                 'imported' => $importedCount,
+                'failed' => $failedRows,
                 'error' => null,
                 'contact_ids' => $importedContactIds
             ];
@@ -94,12 +133,7 @@ class ContactImportService
                 'exception' => $e
             ]);
             
-            return [
-                'total' => 0,
-                'imported' => 0,
-                'error' => $e->getMessage(),
-                'contact_ids' => []
-            ];
+            throw $e;
         }
     }
     
@@ -113,9 +147,18 @@ class ContactImportService
     private function findColumnIndex(array $headers, array $possibleNames)
     {
         foreach ($possibleNames as $name) {
-            $index = array_search(strtolower($name), array_map('strtolower', $headers));
-            if ($index !== false) {
-                return $index;
+            foreach ($headers as $index => $header) {
+                if (!is_string($header)) {
+                    $header = (string)$header;
+                }
+                
+                $normalizedHeader = strtolower(trim($header));
+                $normalizedName = strtolower(trim($name));
+                
+                if ($normalizedHeader === $normalizedName || 
+                    strpos($normalizedHeader, $normalizedName) !== false) {
+                    return $index;
+                }
             }
         }
         
@@ -123,7 +166,7 @@ class ContactImportService
     }
     
     /**
-     * Normalize a phone number
+     * Normalize a phone number to ensure it conforms to the required format
      * 
      * @param string $phoneNumber
      * @return string
@@ -131,13 +174,57 @@ class ContactImportService
     private function normalizePhoneNumber(string $phoneNumber)
     {
         // Remove all non-digit characters
-        $phoneNumber = preg_replace('/[^0-9+]/', '', $phoneNumber);
+        $phoneNumber = preg_replace('/[^0-9]/', '', $phoneNumber);
         
-        // Remove leading zeros if it has a country code
-        if (strpos($phoneNumber, '+') === 0) {
-            $phoneNumber = preg_replace('/^(\+\d{1,3})0+/', '$1', $phoneNumber);
+        // Validate phone number has 12 digits and starts with 2137
+        if (strlen($phoneNumber) === 12 && strpos($phoneNumber, '2137') === 0) {
+            return $phoneNumber;
         }
         
-        return $phoneNumber;
+        // Handle common cases where phone might have country code but missing the required prefix
+        if (strlen($phoneNumber) >= 8 && strlen($phoneNumber) <= 15) {
+            // If phone has 8-10 digits, assume it's missing the 2137 prefix
+            if (strlen($phoneNumber) >= 8 && strlen($phoneNumber) <= 10) {
+                $lastDigits = substr($phoneNumber, -8);
+                return '2137' . $lastDigits;
+            }
+        }
+        
+        // Return original phone if it matches the pattern, otherwise empty string
+        return preg_match('/^2137\d{8}$/', $phoneNumber) ? $phoneNumber : '';
+    }
+    
+    /**
+     * Normalize a header name for use as a variable
+     * 
+     * @param string $header
+     * @return string
+     */
+    private function normalizeHeaderName($header)
+    {
+        if (!is_string($header)) {
+            $header = (string)$header;
+        }
+        
+        // Remove any invisible characters
+        $header = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $header);
+        
+        // Replace spaces, dots, and dashes with underscores
+        $normalized = str_replace([' ', '.', '-'], '_', strtolower(trim($header)));
+        
+        // Map common variations of fields
+        $mappings = [
+            'phone' => 'phone_number',
+            'telephone' => 'phone_number',
+            'tel' => 'phone_number',
+            'mobile' => 'phone_number',
+            'cell' => 'phone_number',
+            'cellphone' => 'phone_number',
+            'name' => 'full_name',
+            'contact_name' => 'full_name',
+            'mail' => 'email',
+        ];
+        
+        return $mappings[$normalized] ?? $normalized;
     }
 }

@@ -23,7 +23,7 @@ const CampaignSummary: React.FC<CampaignSummaryProps> = ({
     console.log("formData.template:", formData.template);
     console.log("formData.template?.content:", formData.template?.content);
   }, [formData]);
-  
+
   return (
     <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
       <h3 className="text-lg font-medium mb-4 text-gray-800">Campaign Summary</h3>
@@ -45,12 +45,19 @@ const CampaignSummary: React.FC<CampaignSummaryProps> = ({
 
           <div className="flex justify-between items-center">
             <span className="font-medium">Content</span>
-            <span className="text-gray-700">
-            {formData.content  || "No Campaign Content"}
-
-
-            </span>
+            <div className="text-right">
+              {formData.content ? (
+                <span 
+                  className="text-gray-700 max-w-[300px] block truncate" 
+                  title={formData.content}
+                >
+                  {formData.content}
+                </span>
+              ) : (
+                <span className="text-gray-500 italic">No custom content added</span>
+              )}
             </div>
+          </div>
 
           <div className="flex justify-between items-center">
             <span className="font-medium">Template:</span>
@@ -120,15 +127,23 @@ const CampaignSummary: React.FC<CampaignSummaryProps> = ({
           <ul className="space-y-2 text-sm text-gray-600">
             <li className="flex items-start gap-2">
               <span className="text-blue-500 font-bold mt-0.5">•</span>
-              <span>Contact list is required to create a campaign</span>
+              <span>Either campaign content or a template is required</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-blue-500 font-bold mt-0.5">•</span>
-              <span>Template selection is optional</span>
+              <span>You cannot use both template and custom content simultaneously</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-blue-500 font-bold mt-0.5">•</span>
-              <span>You can compose or edit your message after creating the campaign</span>
+              <span>A contact method is required: contacts, contact groups, or contact files</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-blue-500 font-bold mt-0.5">•</span>
+              <span>Templates with non-standard variables require contact files with matching headers</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-blue-500 font-bold mt-0.5">•</span>
+              <span>Contacts cannot be updated after campaign creation</span>
             </li>
           </ul>
         </div>

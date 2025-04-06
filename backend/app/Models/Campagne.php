@@ -24,9 +24,8 @@ class Campagne extends Model
 
     protected $casts = [
         'scheduled_at' => 'datetime',
-        'contact_files' => 'array',
+        'contact_files' => 'array', // This works for both JSON and JSONB
     ];
-
 
     public function template()
     {
@@ -37,12 +36,10 @@ class Campagne extends Model
         return $this->hasMany(Blacklist::class);
     }
 
-
     public function type()
     {
         return $this->belongsTo(Type::class, 'type_id');
     }
-
 
     public function contacts()
     {
@@ -50,39 +47,52 @@ class Campagne extends Model
             ->withTimestamps();
     }
 
-    public function ContactGroups(){
-        return $this->belongToMany(ContactGroup::class , 'contact_group_members' , 'campagne_id' , 'contact_group_id')
-        ->withTimestamps();
+    public function ContactGroups()
+    {
+        return $this->belongsToMany(ContactGroup::class, 'campagne_contact_groups', 'campagne_id', 'group_id')
+            ->withTimestamps();
     }
-
 
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function getPreviewContentAttribute(){
-
+    public function getPreviewContentAttribute()
+    {
         return $this->content ?? $this->template->content ?? 'No message content available';
     }
 
-
-
+    /**
+     * Add a contact file to the campaign
+     * 
+     * @param array $fileData File data to store
+     * @return int File ID
+     */
     public function addContactFile(array $fileData)
     {
         $contactFiles = $this->contact_files ?? [];
 
         // Generate a unique ID for this file
-        $fileData['id'] = count($contactFiles) + 1;
+        $fileData['id'] = count($contactFiles) > 0 ? max(array_column($contactFiles, 'id')) + 1 : 1;
         $fileData['created_at'] = now()->toISOString();
 
         $contactFiles[] = $fileData;
 
+        // Save directly to database as proper JSONB 
+        // This prevents double-encoding issues
         $this->contact_files = $contactFiles;
         $this->save();
+        
+        return $fileData['id']; // Return the ID for reference
     }
 
-
+    /**
+     * Remove a contact file from the campaign
+     * 
+     * @param int $fileId File ID to remove
+     * @return bool Success flag
+     */
     public function removeContactFile(int $fileId)
     {
         $contactFiles = $this->contact_files ?? [];
@@ -102,6 +112,12 @@ class Campagne extends Model
         return true;
     }
 
+    /**
+     * Get a contact file by ID
+     * 
+     * @param int $fileId File ID to retrieve
+     * @return array|null File data or null if not found
+     */
     public function getContactFile(int $fileId)
     {
         $contactFiles = $this->contact_files ?? [];
@@ -114,11 +130,12 @@ class Campagne extends Model
 
         return null;
     }
-
-
-    public function contactFiles()
+    
+    /**
+     * Campaign recipients relationship
+     */
+    public function campaignRecipients()
     {
-        return $this->belongsToMany(ContactFile::class, 'campagne_contact_file')
-            ->withTimestamps();
+        return $this->hasMany(CampagneContact::class, 'campagne_id');
     }
 }

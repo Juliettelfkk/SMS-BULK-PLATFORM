@@ -53,7 +53,7 @@ export default function FileUploadHandler({ onUploadSuccess }: { onUploadSuccess
       }
       
       // Handle error from the API or from validation
-      const errorMessage = err.message || 'Error uploading file';
+      const errorMessage = err || 'Error uploading file';
       setError(errorMessage);
       toast({
         title: "Error",

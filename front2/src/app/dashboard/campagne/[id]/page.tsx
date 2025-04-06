@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import { notFound, useParams, useRouter } from "next/navigation";
-import { Campagne, CampagneType } from "@/types/campagne";
+import { useParams, useRouter } from "next/navigation";
+import { Campagne } from "@/types/campagne";
 import campagneService from "@/services/api/campagneService";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft,
   Calendar,
+  ChevronRight,
   Clock,
   Edit,
   FileText,
@@ -21,16 +22,80 @@ import {
   Upload,
   User,
   Users,
+  Eye,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  RefreshCw,
+  ClipboardList,
+  AlertTriangle,
+  Sheet,
+  FileSpreadsheet,
+  Inbox,
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  Download
 } from "lucide-react";
 import DeleteModal from "@/components/forms/DeleteModal";
 import CampagneForm from "@/components/forms/CampagneForm";
 import { useTemplates } from "@/hooks/useTemplates";
 import { useTypes } from "@/hooks/useTypes";
 import { DetailItem } from "@/components/ui/DetailItem";
-import ContactFilesComponent from "@/components/campaign_components/ContactFilesComponent";
-import CampagneNotFound from "./not-found";
-import { Contact } from "@/types/types";
+import { Blacklist, Contact } from "@/types/types";
 import cronstrue from "cronstrue";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { blacklistService } from "@/services/api/blacklistService";
+
+const StatusBadge = ({ status }: { status: string }) => {
+  switch (status) {
+    case "sent":
+      return (
+        <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
+          <CheckCircle2 className="w-3 h-3 mr-1" />
+          Sent
+        </Badge>
+      );
+    case "pending":
+      return (
+        <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-200">
+          <Clock className="w-3 h-3 mr-1" />
+          Pending
+        </Badge>
+      );
+    case "failed":
+      return (
+        <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200">
+          <XCircle className="w-3 h-3 mr-1" />
+          Failed
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="outline" className="bg-gray-100 text-gray-800">
+          {status}
+        </Badge>
+      );
+  }
+};
 
 export default function CampaignDetail() {
   const { id } = useParams();
@@ -38,14 +103,27 @@ export default function CampaignDetail() {
   const { toast } = useToast();
   const [campagne, setCampagne] = useState<Campagne | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recipientsLoading, setRecipientsLoading] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [error, setError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState<string>("");
-  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [recipients, setRecipients] = useState<any[]>([]);
+  const [recipientsStats, setRecipientsStats] = useState({
+    total: 0,
+    sent: 0,
+    pending: 0,
+    failed: 0
+  });
+  const [currentTab, setCurrentTab] = useState("overview");
+  const [expandedFile, setExpandedFile] = useState<number | null>(null);
+  const [blacklistedContacts, setBlacklistedContacts] = useState<Blacklist[]>([]);
+  const [blacklistCount, setBlacklistCount] = useState<number>(0);
+  const [blacklistLoading, setBlacklistLoading] = useState<boolean>(false);
 
   const { templates } = useTemplates();
   const { types } = useTypes();
+  
   const fetchCampagne = async () => {
     setLoading(true);
     try {
@@ -54,19 +132,85 @@ export default function CampaignDetail() {
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to fetch campagne details",
+        description: error.message || "Failed to fetch campaign details",
         variant: "destructive",
-        className: "bg-red-500 text-white",
       });
     } finally {
       setLoading(false);
     }
   };
+  
+  const fetchRecipients = async () => {
+    if (!id) return;
+    
+    setRecipientsLoading(true);
+    try {
+      const response = await campagneService.getCampaignRecipients(Number(id));
+      setRecipients(response.data || []);
+      
+      // Calculate stats
+      const stats = {
+        total: response.data.length,
+        sent: response.data.filter((r: any) => r.status === "sent").length,
+        pending: response.data.filter((r: any) => r.status === "pending").length,
+        failed: response.data.filter((r: any) => r.status === "failed").length
+      };
+      setRecipientsStats(stats);
+    } catch (error: any) {
+      console.error("Failed to fetch recipients:", error);
+    } finally {
+      setRecipientsLoading(false);
+    }
+  };
+  
+  // Fetch blacklist data
+  const fetchBlacklistData = async () => {
+    if (!campagne?.id) return;
+    
+    setBlacklistLoading(true);
+    try {
+      // First, get the count
+      const count = await blacklistService.getBlacklistCountByCampaign(campagne.id);
+      setBlacklistCount(count);
+      
+      // Then fetch the actual blacklisted contacts if there are any
+      if (count > 0) {
+        const response = await blacklistService.getBlacklistByCampaign(campagne.id);
+        setBlacklistedContacts(response.data || []);
+      } else {
+        setBlacklistedContacts([]);
+      }
+    } catch (error: any) {
+      console.error("Error fetching blacklist data:", error);
+      setError(error.message || "Failed to fetch blacklist data");
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch blacklist data",
+        variant: "destructive",
+      });
+    } finally {
+      setBlacklistLoading(false);
+    }
+  };
+  
   useEffect(() => {
     if (id) {
       fetchCampagne();
     }
   }, [id]);
+  
+  useEffect(() => {
+    if (id && currentTab === "recipients") {
+      fetchRecipients();
+    }
+  }, [id, currentTab]);
+  
+  // Fetch blacklist data when campaign is loaded or tab changes to files
+  useEffect(() => {
+    if (campagne?.id && (currentTab === "files" || currentTab === "overview")) {
+      fetchBlacklistData();
+    }
+  }, [campagne?.id, currentTab]);
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
@@ -80,16 +224,15 @@ export default function CampaignDetail() {
     try {
       await campagneService.deleteCampagne(Number(id));
       toast({
-        description: "Campagne deleted successfully",
+        description: "Campaign deleted successfully",
         className: "bg-green-500 text-white",
       });
       router.push("/dashboard/campagne");
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to delete campagne",
+        description: error.message || "Failed to delete campaign",
         variant: "destructive",
-        className: "bg-red-500 text-white",
       });
     } finally {
       setIsDeleteModalOpen(false);
@@ -100,14 +243,32 @@ export default function CampaignDetail() {
     try {
       await campagneService.updateCampagne(Number(id), campagneData);
       toast({
-        description: "Campagne updated successfully",
+        description: "Campaign updated successfully",
         className: "bg-green-500 text-white",
       });
-      setSuccessMessage("Campagne updated successfully");
+      setSuccessMessage("Campaign updated successfully");
       setIsEditModalOpen(false);
       fetchCampagne();
     } catch (error: any) {
-      setError(error.message || "Failed to update campagne");
+      setError(error.message || "Failed to update campaign");
+    }
+  };
+
+  const handleSendCampaign = async () => {
+    try {
+      // This would need to be implemented in your service
+      await campagneService.sendCampaign(Number(id));
+      toast({
+        description: "Campaign sent successfully",
+        className: "bg-green-500 text-white",
+      });
+      fetchCampagne();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send campaign",
+        variant: "destructive",
+      });
     }
   };
 
@@ -118,68 +279,100 @@ export default function CampaignDetail() {
   } else if (campagne?.scheduled_at) {
     displayText = new Date(campagne.scheduled_at).toLocaleString();
   }
+
+  const toggleFileExpand = (fileId: number) => {
+    if (expandedFile === fileId) {
+      setExpandedFile(null);
+    } else {
+      setExpandedFile(fileId);
+    }
+  };
+  
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
   }
+  
   if (!campagne) {
-    return CampagneNotFound();
+    return (
+      <div className="flex flex-col items-center justify-center h-screen">
+        <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">Campaign Not Found</h1>
+        <p className="text-gray-600 mb-6">The campaign you are looking for doesn't exist or has been deleted.</p>
+        <Button onClick={() => router.push("/dashboard/campagne")}>
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Campaigns
+        </Button>
+      </div>
+    );
   }
+
   return (
     <div className="bg-white rounded-lg border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
-      {/* Top section */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center w-full gap-4 mb-6">
-        {/* Back Button: Stays at the top on small screens */}
-        <Button
-          variant="outline"
-          onClick={() => router.push("/dashboard/campagne")}
-          className="px-4 py-2 text-primary-600 hover:bg-gray-50 border border-gray-300 rounded-lg w-full sm:w-fit transition-colors duration-200 dark:text-primary-300 dark:border-gray-600"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back
-        </Button>
-
-        {/* Buttons: Wrap nicely on small screens */}
-        <div className="flex flex-wrap justify-center sm:justify-end gap-2 sm:gap-3 w-full">
+      {/* Campaign Header */}
+      <div className="mb-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center w-full gap-4 mb-4">
           <Button
             variant="outline"
-            className="border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300"
-            onClick={() => setIsEditModalOpen(true)}
+            onClick={() => router.push("/dashboard/campagne")}
+            className="px-4 py-2 text-primary-600 hover:bg-gray-50 border border-gray-300 rounded-lg w-full sm:w-fit transition-colors duration-200 dark:text-primary-300 dark:border-gray-600"
           >
-            <Edit className="h-4 w-4 mr-2" />
-            Edit
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
           </Button>
-          <Button
-            variant="destructive"
-            className="bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-500/20 dark:text-red-300"
-            onClick={() => setIsDeleteModalOpen(true)}
-          >
-            <Trash className="h-4 w-4 mr-2" />
-            Delete
-          </Button>
-          <Button className="bg-green-500 hover:bg-green-600 text-white px-6 shadow-sm transition-colors duration-200 dark:bg-green-600 dark:hover:bg-green-700">
-            <Send className="h-4 w-4 mr-2" />
-          </Button>
-        </div>
-      </div>
 
-      {/* Content grid */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-2 md:grid-rows-[auto_1fr]">
-        {/* Main Details Card */}
-        <Card className="p-6 border border-gray-200 dark:border-gray-700">
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-4">
-              <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-gray-100">
+          <div className="flex flex-wrap justify-center sm:justify-end gap-2 sm:gap-3 w-full">
+            <Button
+              variant="outline"
+              className="border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300"
+              onClick={() => setIsEditModalOpen(true)}
+            >
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </Button>
+            <Button
+              variant="destructive"
+              className="bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-500/20 dark:text-red-300"
+              onClick={() => setIsDeleteModalOpen(true)}
+            >
+              <Trash className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+            {campagne.status === "active" ? (
+              <Button 
+                className="bg-green-500 hover:bg-green-600 text-white dark:bg-green-600 dark:hover:bg-green-700"
+                onClick={handleSendCampaign}
+              >
+                <Send className="h-4 w-4 mr-2" />
+                Send Now
+              </Button>
+            ) : (
+              <Button 
+                className="bg-gray-200 text-gray-600 cursor-not-allowed"
+                disabled
+                title="Campaign must be active to send"
+              >
+                <Send className="h-4 w-4 mr-2" />
+                Send
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
                 {campagne.name}
               </h1>
               <Badge
                 className={`${
                   campagne?.status === "active"
-                    ? "bg-green-200 text-green-800 hover:bg-green-300"
-                    : "bg-gray-200 text-gray-800 hover:bg-gray-300"
+                    ? "bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400"
+                    : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
                 } px-3 py-1 rounded-full text-sm font-medium`}
               >
                 {campagne?.status
@@ -188,208 +381,780 @@ export default function CampaignDetail() {
                   : "Unknown"}
               </Badge>
             </div>
+            <p className="text-sm text-gray-500 mt-1">
+              Created by {campagne.creator?.name || "Unknown"} on {new Date(campagne.created_at).toLocaleDateString()}
+            </p>
+          </div>
 
-            <div className="space-y-4">
-              <DetailItem
-                label="Campaign Type"
-                value={campagne.type?.name || "—"}
-                icon={<Tag className="h-5 w-5 text-gray-400" />}
-              />
-              <DetailItem
-                label="Message"
-                value={campagne.content || "No content provided"}
-                icon={<FileText className="h-5 w-5 text-gray-400" />}
-              />
-              <DetailItem
-                label="Template"
-                value={campagne.template?.name || "No template provided"}
-                icon={<LayoutTemplate className="h-5 w-5 text-gray-400" />}
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <DetailItem
-                  label="Created By"
-                  value={campagne.creator?.name}
-                  icon={<User className="h-5 w-5 text-gray-400" />}
-                />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm">
+              <Tag className="h-4 w-4 mr-1" />
+              {campagne.type?.name || "No type"}
+            </div>
+            <div className="flex items-center bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm">
+              <Clock className="h-4 w-4 mr-1" />
+              {campagne.schedule_type === "cron" ? "Recurring" : "One-time"}
+            </div>
+            {campagne.template && (
+              <div className="flex items-center bg-orange-50 text-orange-700 px-3 py-1 rounded-full text-sm">
+                <LayoutTemplate className="h-4 w-4 mr-1" />
+                Template: {campagne.template.name}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
+      {/* Main Tabs */}
+      <Tabs 
+        defaultValue="overview" 
+        onValueChange={setCurrentTab}
+        className="w-full"
+      >
+        <TabsList className="grid grid-cols-4 mb-6">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="recipients">Recipients</TabsTrigger>
+          <TabsTrigger value="content">Content</TabsTrigger>
+          <TabsTrigger value="files">Files</TabsTrigger>
+        </TabsList>
+        
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Campaign Details */}
+            <Card className="md:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-xl">Campaign Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
                 <DetailItem
-                  label="Created At"
-                  value={
-                    campagne.created_at
-                      ? new Date(campagne.created_at).toLocaleDateString()
-                      : "Unknown"
+                  label="Campaign Status"
+                  value={campagne.status === "active" ? "Active" : "Inactive"}
+                  icon={campagne.status === "active" ? 
+                    <CheckCircle2 className="h-5 w-5 text-green-500" /> : 
+                    <AlertCircle className="h-5 w-5 text-gray-400" />
                   }
-                  icon={<Calendar className="h-5 w-5 text-gray-400" />}
                 />
-              </div>
-              <DetailItem
-                label="Schedule"
-                value={displayText}
-                icon={<Clock className="h-5 w-5 text-gray-400" />}
-              />
-            </div>
-          </div>
-        </Card>
-        <Card className="p-6 border border-gray-200 dark:border-gray-700">
-          <div className="flex flex-col space-y-4">
-            <h3 className="text-lg font-medium">Message Preview</h3>
-
-            <div className="flex flex-col max-w-xs">
-              {/* SMS Message Bubble */}
-              <div className="relative bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none shadow-sm">
-                <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                  {campagne?.preview_content}
-                </p>
-
-                {/* Time stamp */}
-                <div className="text-xs text-gray-500 mt-1 text-right">
-                  {new Date().toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 border border-gray-200 dark:border-gray-700 col-span-2">
-          <Tabs defaultValue="template" className="w-full">
-            <TabsList>
-              <TabsTrigger value="template">Template Content</TabsTrigger>
-              <TabsTrigger value="contacts">Recipients</TabsTrigger>
-            </TabsList>
-            <TabsContent
-              value="template"
-              className="p-4 border rounded-md mt-2"
-            >
-              {campagne.template ? (
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500">
-                      Template Type
-                    </h3>
-                    <Badge variant="outline">{campagne.template.type}</Badge>
+                
+                <DetailItem
+                  label="Campaign Type"
+                  value={campagne.type?.name || "—"}
+                  icon={<Tag className="h-5 w-5 text-gray-400" />}
+                />
+                
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Calendar className="h-5 w-5 text-gray-400" />
+                    Schedule
                   </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500">
-                      Language
-                    </h3>
-                    <Badge variant="outline">
-                      {campagne.template.language}
-                    </Badge>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500">
-                      Content
-                    </h3>
-                    <div className="p-4 border rounded-md bg-gray-50 whitespace-pre-wrap">
-                      {campagne.template.content} <br />
+                  <div className="pl-7">
+                    <div className="rounded-md bg-gray-50 p-3 dark:bg-gray-800">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                            {campagne.schedule_type === "cron" ? "Recurring" : "One-time"}
+                          </span>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{displayText}</p>
+                        </div>
+                        {campagne.scheduled_at && (
+                          <Badge className="bg-blue-100 text-blue-800">
+                            {new Date(campagne.scheduled_at) > new Date() ? "Upcoming" : "Past due"}
+                          </Badge>
+                        )}
+                      </div>
+                      {campagne.schedule_type === "cron" && campagne.cron_expression && (
+                        <div className="mt-2 border-t border-gray-200 pt-2 dark:border-gray-700">
+                          <code className="text-xs bg-gray-100 p-1 rounded dark:bg-gray-700">
+                            {campagne.cron_expression}
+                          </code>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
-              ) : (
-                <p className="text-gray-500 italic">
-                  No template assigned to this campaign
-                </p>
-              )}
-            </TabsContent>
-            <TabsContent
-              value="contacts"
-              className="p-4 border rounded-md mt-2"
-            >
-              <div className="space-y-4">
-                <h3 className="text-sm font-medium text-gray-500">
-                  Total Recipients: {campagne.contacts?.length || 0}
-                </h3>
+                
+                <DetailItem
+                  label="Created By"
+                  value={campagne.creator?.name || "Unknown"}
+                  icon={<User className="h-5 w-5 text-gray-400" />}
+                />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <DetailItem
+                    label="Created At"
+                    value={new Date(campagne.created_at).toLocaleDateString()}
+                    icon={<Calendar className="h-5 w-5 text-gray-400" />}
+                  />
+                  
+                  <DetailItem
+                    label="Last Updated"
+                    value={new Date(campagne.updated_at).toLocaleDateString()}
+                    icon={<RefreshCw className="h-5 w-5 text-gray-400" />}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Message Preview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-xl">Message Preview</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col max-w-xs">
+                  {/* SMS Message Bubble */}
+                  <div className="relative flex flex-col bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none">
+                    <div className="flex items-center mb-2">
+                      <div className="flex-1 text-xs text-gray-500">
+                        to: {campagne.contacts && campagne.contacts.length > 0 
+                          ? campagne.contacts[0].phone_number 
+                          : "Recipient"}
+                      </div>
+                      <Badge variant="outline" className="text-xs">Preview</Badge>
+                    </div>
+                    
+                    <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                      {campagne?.preview_content}
+                    </p>
 
-                {campagne.contacts && campagne.contacts.length > 0 ? (
-                  <div className="rounded-md border overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th
-                            scope="col"
-                            className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                          >
-                            Name
-                          </th>
-                          <th
-                            scope="col"
-                            className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                          >
-                            Contact
-                          </th>
-                          <th
-                            scope="col"
-                            className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                          >
-                            address
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {campagne.contacts.map((contact: Contact) => (
-                          <tr key={contact.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">
-                                {contact.full_name ||
-                                  contact.email ||
-                                  "No name"}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              <div className="text-sm text-gray-500">
-                                {contact.phone_number}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              <div className="text-sm text-gray-500">
-                                {contact.address || "No address"}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    {/* Time stamp */}
+                    <div className="text-xs text-gray-500 mt-2 text-right">
+                      {new Date().toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </div>
                   </div>
-                ) : (
-                  <div className="text-center p-6 rounded-lg bg-gray-50">
-                    <Users className="h-12 w-12 mx-auto text-gray-300 mb-2" />
-                    <span className="text-gray-500 italic">
-                      No contacts assigned to this campaign
+                </div>
+                
+                {/* Message Metadata */}
+                <div className="mt-6 space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Character Count:</span>
+                    <span className="font-medium">
+                      {campagne.preview_content ? campagne.preview_content.length : 0}
                     </span>
-                    <Button variant="outline" size="sm" className="mt-4">
-                      Add Contacts
-                    </Button>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Message Parts:</span>
+                    <span className="font-medium">
+                      {Math.ceil((campagne.preview_content?.length || 0) / 160)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Contains Variables:</span>
+                    <span className="font-medium">
+                      {campagne.template?.variables?.length > 0 ? "Yes" : "No"}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Campaign Stats */}
+            <Card className="md:col-span-3">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-xl">Campaign Statistics</CardTitle>
+                <Button variant="outline" size="sm" className="h-8" onClick={fetchRecipients}>
+                  <RefreshCw className="h-4 w-4 mr-1" />
+                  Refresh
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                    <h3 className="font-medium text-blue-700 dark:text-blue-400">Total Recipients</h3>
+                    <div className="mt-2 flex items-end justify-between">
+                      <span className="text-2xl font-bold text-blue-800 dark:text-blue-300">{campagne.contacts_count || 0}</span>
+                      <Users className="h-6 w-6 text-blue-500 dark:text-blue-400" />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                    <h3 className="font-medium text-green-700 dark:text-green-400">Delivered</h3>
+                    <div className="mt-2 flex items-end justify-between">
+                      <span className="text-2xl font-bold text-green-800 dark:text-green-300">{recipientsStats.sent}</span>
+                      <CheckCircle2 className="h-6 w-6 text-green-500 dark:text-green-400" />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+                    <h3 className="font-medium text-yellow-700 dark:text-yellow-400">Pending</h3>
+                    <div className="mt-2 flex items-end justify-between">
+                      <span className="text-2xl font-bold text-yellow-800 dark:text-yellow-300">{recipientsStats.pending}</span>
+                      <Clock className="h-6 w-6 text-yellow-500 dark:text-yellow-400" />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+                    <h3 className="font-medium text-red-700 dark:text-red-400">Failed</h3>
+                    <div className="mt-2 flex items-end justify-between">
+                      <span className="text-2xl font-bold text-red-800 dark:text-red-300">{recipientsStats.failed}</span>
+                      <XCircle className="h-6 w-6 text-red-500 dark:text-red-400" />
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Delivery Progress */}
+                {recipientsStats.total > 0 && (
+                  <div className="mt-8">
+                    <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Delivery Progress</h3>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
+                        <span>Delivery Rate</span>
+                        <span>{Math.round((recipientsStats.sent / recipientsStats.total) * 100)}%</span>
+                      </div>
+                      <Progress 
+                        value={(recipientsStats.sent / recipientsStats.total) * 100} 
+                        className="h-2"
+                      />
+                    </div>
+                    
+                    <div className="flex justify-between mt-4 text-sm">
+                      <div className="flex items-center">
+                        <div className="h-3 w-3 rounded-full bg-green-500 mr-1"></div>
+                        <span>Delivered: {recipientsStats.sent}</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="h-3 w-3 rounded-full bg-yellow-500 mr-1"></div>
+                        <span>Pending: {recipientsStats.pending}</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="h-3 w-3 rounded-full bg-red-500 mr-1"></div>
+                        <span>Failed: {recipientsStats.failed}</span>
+                      </div>
+                    </div>
                   </div>
                 )}
-              </div>
-            </TabsContent>
-          </Tabs>
-        </Card>
+                
+                
+          {/* Blacklisted Contacts Section */}
+          {(blacklistCount > 0 || campagne?.id) && (
+            <Card className="mt-6">
+              <CardHeader className="bg-amber-50 dark:bg-amber-900/20">
+                <CardTitle className="text-amber-800 dark:text-amber-300 flex items-center">
+                  <Flag className="h-5 w-5 mr-2 text-amber-600 dark:text-amber-400" />
+                  Blacklisted Contacts
+                </CardTitle>
+                <CardDescription className="text-amber-700 dark:text-amber-400">
+                  {blacklistCount} contact(s) are blacklisted and won't receive messages from this campaign
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Accordion type="single" collapsible className="mt-4">
+                  <AccordionItem value="blacklisted">
+                    <AccordionTrigger>View blacklisted contacts</AccordionTrigger>
+                    <AccordionContent>
+                      {blacklistLoading ? (
+                        <div className="py-4 text-center">
+                          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-amber-600" />
+                          <p>Loading blacklisted contacts...</p>
+                        </div>
+                      ) : (
+                        <div className="rounded-md border overflow-hidden">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Phone Number</TableHead>
+                                <TableHead>Reason</TableHead>
+                                <TableHead>Blacklisted On</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                            {blacklistedContacts.length > 0 ? (
+                                blacklistedContacts.map((contact) => (
+                                  <TableRow key={contact.id}>
+                                    <TableCell>{contact.phone_number}</TableCell>
+                                    <TableCell>{contact.reason || "—"}</TableCell>
+                                    <TableCell>
+                                      {new Date(contact.created_at).toLocaleDateString()}
+                                    </TableCell>
+                                  </TableRow>
+                                ))
+                              ) : (
+                                <TableRow>
+                                  <TableCell colSpan={3} className="text-center py-4 text-gray-500">
+                                    No blacklisted contacts found for this campaign.
+                                  </TableCell>
+                                </TableRow>
+                              )}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                      
+                      <div className="mt-4 flex justify-end">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={fetchBlacklistData}
+                          className="text-amber-800 border-amber-300 hover:bg-amber-50"
+                        >
+                          <RefreshCw className="h-4 w-4 mr-1" />
+                          Refresh Blacklist
+                        </Button>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </CardContent>
+            </Card>
+          )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+        
+        {/* Recipients Tab */}
+        <TabsContent value="recipients">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Recipients</CardTitle>
+              <CardDescription>
+                Total recipients: {campagne.contacts_count || 0}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {recipientsLoading ? (
+                <div className="flex justify-center items-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : recipients.length > 0 ? (
+                <div className="rounded-md border overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Phone Number</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Sent At</TableHead>
+                        <TableHead>Error</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {recipients.map((recipient: any) => (
+                        <TableRow key={recipient.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Avatar className="h-8 w-8">
+                                <AvatarFallback className="bg-primary/10 text-primary">
+                                  {recipient.contact?.full_name ? recipient.contact.full_name.charAt(0).toUpperCase() : 'C'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <div className="font-medium">{recipient.contact?.full_name || "No name"}</div>
+                                <div className="text-xs text-gray-500">{recipient.contact?.email || ""}</div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>{recipient.contact?.phone_number}</TableCell>
+                          <TableCell>
+                            <StatusBadge status={recipient.status} />
+                          </TableCell>
+                          <TableCell>
+                            {recipient.sent_at 
+                              ? new Date(recipient.sent_at).toLocaleString() 
+                              : "Not sent"
+                            }
+                          </TableCell>
+                          <TableCell>
+                            {recipient.error && (
+                              <span className="text-red-500 text-sm">{recipient.error}</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : (
+                <div className="text-center p-12 border rounded-md bg-gray-50 dark:bg-gray-800">
+                  <Inbox className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No recipients data available</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                    There are no detailed recipient records yet. This might be because the campaign hasn't been sent.
+                  </p>
+                  <Button variant="outline" onClick={fetchRecipients}>
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Refresh Data
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+            
+            {/* Contact Groups */}
+            {campagne.contact_groups && campagne.contact_groups.length > 0 && (
+              <CardFooter className="flex flex-col items-start border-t pt-6">
+                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Contact Groups</h3>
+                <div className="flex flex-wrap gap-2">
+                  {campagne.contact_groups.map((group: any) => (
+                    <Badge key={group.id} variant="secondary" className="flex items-center gap-1">
+                      <Users className="h-3 w-3" />
+                      {group.name}
+                    </Badge>
+                  ))}
+                </div>
+              </CardFooter>
+            )}
+          </Card>
+        </TabsContent>
+        
+        {/* Content Tab */}
+        <TabsContent value="content">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Message Content */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-xl">Message Content</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {campagne.content ? (
+                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700">
+                    <pre className="whitespace-pre-wrap text-sm text-gray-900 dark:text-gray-100 font-mono">
+                      {campagne.content}
+                    </pre>
+                  </div>
+                ) : (
+                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700 text-center">
+                    <FileText className="h-8 w-8 mx-auto text-gray-400 mb-2" />
+                    <p className="text-sm text-gray-500">
+                      This campaign uses template content instead of direct message content.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Template Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-xl">Template</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {campagne.template ? (
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center bg-blue-50 dark:bg-blue-900/20 p-3 rounded-md">
+                      <div className="flex items-center gap-2">
+                        <LayoutTemplate className="h-5 w-5 text-blue-500" />
+                        <span className="font-medium text-blue-700 dark:text-blue-300">
+                          {campagne.template.name}
+                        </span>
+                      </div>
+                      <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-200">
+                        {campagne.template.type}
+                      </Badge>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Language</h3>
+                      <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-200">
+                        {campagne.template.language}
+                      </Badge>
+                    </div>
+                    
+                    {campagne.template.variables && campagne.template.variables.length > 0 && (
+                      <div>
+                        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Variables</h3>
+                        <div className="flex flex-wrap gap-1">
+                          {campagne.template.variables.map((variable: string) => (
+                            <Badge key={variable} variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-200">
+                              {variable}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Content</h3>
+                      <div className="p-3 border rounded-md bg-gray-50 dark:bg-gray-800 whitespace-pre-wrap text-sm">
+                        {campagne.template.content}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700 text-center">
+                    <LayoutTemplate className="h-12 w-12 mx-auto text-gray-400 mb-2" />
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Template</h3>
+                    <p className="text-sm text-gray-500">
+                      This campaign uses direct message content instead of a template.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Variables Preview */}
+            {campagne.template && campagne.template.variables && campagne.template.variables.length > 0 && (
+              <Card className="md:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-xl">Variables Preview</CardTitle>
+                  <CardDescription>
+                    See how template variables will be replaced with actual recipient data
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Alert className="mb-4">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Variable Replacement Preview</AlertTitle>
+                    <AlertDescription>
+                      The following shows how variables will be replaced when sending messages to recipients.
+                      Actual values will be taken from each contact's data.
+                    </AlertDescription>
+                  </Alert>
+                  
+                  <div className="border rounded-md overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Variable</TableHead>
+                          <TableHead>Sample Value</TableHead>
+                          <TableHead>Source</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {campagne.template.variables.map((variable: string) => (
+                          <TableRow key={variable}>
+                            <TableCell className="font-mono">{`{{${variable}}}`}</TableCell>
+                            <TableCell>
+                              {variable === 'full_name' && campagne.contacts && campagne.contacts[0] ? 
+                                campagne.contacts[0].full_name || 'John Doe' : 
+                                variable === 'phone_number' && campagne.contacts && campagne.contacts[0] ? 
+                                campagne.contacts[0].phone_number : 
+                                variable === 'email' && campagne.contacts && campagne.contacts[0] ? 
+                                campagne.contacts[0].email || 'user@example.com' : 
+                                variable === 'date' ? 
+                                new Date().toLocaleDateString() : 
+                                `[${variable} value]`
+                              }
+                            </TableCell>
+                            <TableCell>
+                              {variable === 'full_name' || variable === 'phone_number' || variable === 'email' || variable === 'address' ? 
+                                <Badge variant="outline" className="bg-blue-50 text-blue-700">Contact Data</Badge> : 
+                                variable === 'date' || variable === 'time' || variable === 'datetime' ? 
+                                <Badge variant="outline" className="bg-green-50 text-green-700">System Variable</Badge> : 
+                                <Badge variant="outline" className="bg-orange-50 text-orange-700">Custom Field</Badge>
+                              }
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+        
+        {/* Files Tab */}
+        <TabsContent value="files">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Contact Files</CardTitle>
+              <CardDescription>
+                Files uploaded for this campaign
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {campagne.contact_files && campagne.contact_files.length > 0 ? (
+                <div className="space-y-4">
+                  {campagne.contact_files.map((file: any, index: number) => (
+                    <div 
+                      key={file.id} 
+                      className="border rounded-md overflow-hidden bg-white dark:bg-gray-800"
+                    >
+                      <div 
+                        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        onClick={() => toggleFileExpand(file.id)}
+                      >
+                        <div className="flex items-center gap-3">
+                          <FileSpreadsheet className="h-5 w-5 text-blue-600" />
+                          <div>
+                            <div className="font-medium">{file.original_filename}</div>
+                            <div className="text-xs text-gray-500">
+                              {(file.size / 1024).toFixed(2)} KB • 
+                              {file.total_contacts} contacts • 
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {file.error_message && (
+                            <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200">
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              Error
+                            </Badge>
+                          )}
+                          <button 
+                            className="text-blue-600 hover:text-blue-800 text-sm flex items-center px-2 py-1"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              try {
+                                campagneService.downloadContactFileById(Number(id), file.id);
+                              } catch (error) {
+                                toast({
+                                  title: "Error",
+                                  description: "Failed to download file",
+                                  variant: "destructive",
+                                });
+                              }
+                            }}
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            Download
+                          </button>
+                          {expandedFile === file.id ? (
+                            <ChevronUp className="h-5 w-5 text-gray-500" />
+                          ) : (
+                            <ChevronDown className="h-5 w-5 text-gray-500" />
+                          )}
+                        </div>
+                      </div>
+                      
+                      {expandedFile === file.id && (
+                        <div className="p-4 border-t bg-gray-50 dark:bg-gray-900">
+                          <div className="space-y-4">
+                            {file.error_message && (
+                              <Alert variant="destructive">
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertTitle>Import Error</AlertTitle>
+                                <AlertDescription>
+                                  {file.error_message}
+                                </AlertDescription>
+                              </Alert>
+                            )}
+                            
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">File Details</h4>
+                                <div className="text-sm space-y-1">
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600 dark:text-gray-400">Type:</span>
+                                    <span>{file.type}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600 dark:text-gray-400">Size:</span>
+                                    <span>{(file.size / 1024).toFixed(2)} KB</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600 dark:text-gray-400">Uploaded:</span>
+                                    <span>{new Date(file.created_at).toLocaleString()}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600 dark:text-gray-400">Total Contacts:</span>
+                                    <span>{file.total_contacts}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            {file.headers && file.headers.length > 0 && (
+                              <div>
+                                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">File Headers</h4>
+                                <div className="flex flex-wrap gap-1">
+                                  {file.headers.map((header: string) => (
+                                    <Badge key={header} variant="outline" className="bg-gray-100 text-gray-800">
+                                      {header}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {/* Template Compatibility Check */}
+                            {campagne.template && campagne.template.variables && (
+                              <div>
+                                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Template Compatibility</h4>
+                                {campagne.template.variables.every((v: string) => 
+                                  !file.headers || file.headers.includes(v) || 
+                                  ['full_name', 'phone_number', 'email', 'address', 'date', 'time', 'datetime'].includes(v)
+                                ) ? (
+                                  <Alert className="bg-green-50 text-green-800 border-green-100">
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    <AlertTitle>Compatible</AlertTitle>
+                                    <AlertDescription>
+                                      This file has all the fields needed for the template.
+                                    </AlertDescription>
+                                  </Alert>
+                                ) : (
+                                  <Alert variant="destructive">
+                                    <AlertTriangle className="h-4 w-4" />
+                                    <AlertTitle>Compatibility Issue</AlertTitle>
+                                    <AlertDescription>
+                                      The template uses variables that are not present in this file.
+                                    </AlertDescription>
+                                  </Alert>
+                                )}
+                              </div>
+                            )}
+                            
+                            <div className="flex justify-end gap-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  try {
+                                    campagneService.downloadContactFileById(Number(id), file.id);
+                                  } catch (error: any) {
+                                    toast({
+                                      title: "Error",
+                                      description: error.message || "Failed to download file",
+                                      variant: "destructive",
+                                    });
+                                  }
+                                }}
+                              >
+                                <Download className="h-4 w-4 mr-1" />
+                                Download File
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center p-12 border rounded-md bg-gray-50 dark:bg-gray-800">
+                  <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Files Uploaded</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                    This campaign doesn't have any contact files uploaded.
+                  </p>
+                  <Button onClick={() => setIsEditModalOpen(true)}>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Files
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          
+        </TabsContent>
+      </Tabs>
 
-        <DeleteModal
-          isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          onConfirm={handleDelete}
-          description={`Are you sure you want to delete the campaign "${campagne.name}"? This action cannot be undone.`}
+      {/* Modals */}
+      <DeleteModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDelete}
+        description={`Are you sure you want to delete the campaign "${campagne.name}"? This action cannot be undone.`}
+      />
+
+      {isEditModalOpen && (
+        <CampagneForm
+          error={error}
+          setError={setError}
+          successMessage={successMessage}
+          setSuccessMessage={setSuccessMessage}
+          campagne={campagne}
+          closeModal={() => setIsEditModalOpen(false)}
+          onSubmit={handleFormSubmit}
+          templates={templates}
+          types={types}
         />
-
-        {isEditModalOpen && (
-          <CampagneForm
-            error={error}
-            setError={setError}
-            successMessage={successMessage}
-            setSuccessMessage={setSuccessMessage}
-            campagne={campagne}
-            closeModal={() => setIsEditModalOpen(false)}
-            onSubmit={handleFormSubmit}
-            templates={templates}
-            types={types}
-          />
-        )}
-      </div>
+      )}
     </div>
   );
 }

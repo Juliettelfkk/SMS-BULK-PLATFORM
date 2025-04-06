@@ -101,13 +101,19 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:manage_contact_groups');
     });
     
-    // Blacklists
+    // Inside the protected routes section under blacklists group
     Route::prefix('blacklists')->group(function () {
         Route::get('/', [BlacklistController::class, 'index'])->middleware('permission:view_contacts');
         Route::post('/', [BlacklistController::class, 'store'])->middleware('permission:manage_blacklists');
         Route::get('/{id}', [BlacklistController::class, 'show'])->middleware('permission:view_contacts');
         Route::put('/{id}', [BlacklistController::class, 'update'])->middleware('permission:manage_blacklists');
         Route::delete('/{id}', [BlacklistController::class, 'destroy'])->middleware('permission:manage_blacklists');
+        
+        // New endpoints for campaign-specific blacklists
+        Route::get('/campaign/{campaignId}', [BlacklistController::class, 'getByCampaign'])
+            ->middleware('permission:view_contacts');
+        Route::get('/campaign/{campaignId}/count', [BlacklistController::class, 'getCountByCampaign'])
+            ->middleware('permission:view_contacts');
     });
     
     // Campaign Management

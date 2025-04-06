@@ -308,11 +308,7 @@ export default function DataTable<T extends { id?: number }>({
     // Add actions column
     return [
       ...columns,
-      {
-        header: actionColumnTitle,
-        accessorKey: "actions",
-        sortable: false,
-      } as TableColumn<T>,
+     
     ];
   }, [columns, hasActions, actionColumnTitle]);
 

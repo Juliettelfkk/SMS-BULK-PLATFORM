@@ -67,6 +67,43 @@ class BlacklistController extends Controller
             return $this->errorResponse($e->getMessage(), 404);
         }
     }
+    
+    // New method to get blacklisted contacts for a specific campaign
+    public function getByCampaign(Request $request, $campaignId)
+    {
+        try {
+            // Validate that the campaign exists
+            $campaign = Campagne::findOrFail($campaignId);
+            
+            $perPage = $request->input('per_page', 10);
+            $search = $request->input('search');
+            
+            $blacklistedContacts = $this->blacklistService->getBlacklistedContactsForCampaign(
+                $campaignId, 
+                $perPage, 
+                $search
+            );
+            
+            return new PaginationResource($blacklistedContacts);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException ? 404 : 500);
+        }
+    }
+    
+    // New method to get count of blacklisted contacts for a campaign
+    public function getCountByCampaign($campaignId)
+    {
+        try {
+            // Validate that the campaign exists
+            $campaign = Campagne::findOrFail($campaignId);
+            
+            $count = $this->blacklistService->getBlacklistedContactsCountForCampaign($campaignId);
+            
+            return $this->successResponse(['count' => $count], 'Blacklisted contacts count retrieved successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException ? 404 : 500);
+        }
+    }
 
     public function store(Request $request)
     {

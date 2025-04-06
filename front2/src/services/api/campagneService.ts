@@ -39,7 +39,39 @@ class CampagneService {
       throw this.handleError(error);
     }
   }
+  /**
+   * Add these two methods to your CampagneService class
+   */
 
+  /**
+   * Get campaign recipients with their delivery status
+   */
+  async getCampaignRecipients(id: number, status?: string): Promise<any> {
+    try {
+      const response = await api.get(`/api/campagnes/${id}/recipients`, {
+        params: {
+          status,
+          per_page: 50
+        }
+      });
+      return response.data;
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
+
+  /**
+   * Send a campaign immediately
+   */
+  async sendCampaign(id: number): Promise<any> {
+    try {
+      // This endpoint URL may need to be adjusted based on your actual backend implementation
+      const response = await api.post(`/api/campagnes/${id}/send`);
+      return response.data;
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
   async getCampagneById(id: number): Promise<Campagne> {
     try {
       const response = await api.get(`/api/campagnes/${id}`);
@@ -218,6 +250,9 @@ class CampagneService {
     }
   }
   
+  /**
+   * Download a contact file by direct URL
+   */
   async downloadContactFile(url: string): Promise<void> {
     try {
       // Using browser's fetch API to handle binary file download
@@ -241,24 +276,61 @@ class CampagneService {
       }
       
       // Create a URL for the blob
-      const url = window.URL.createObjectURL(blob);
+      const downloadUrl = window.URL.createObjectURL(blob);
       
       // Create a temporary link element
       const a = document.createElement('a');
       a.style.display = 'none';
-      a.href = url;
+      a.href = downloadUrl;
       a.download = filename;
       
       // Add the link to the DOM, click it, and remove it
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
+      window.URL.revokeObjectURL(downloadUrl);
       document.body.removeChild(a);
     } catch (error: any) {
       throw this.handleError(error);
     }
   }
   
+  async downloadContactFileById(campaignId: number, fileId: number): Promise<void> {
+    try {
+      // Use api.get to download the file
+      const response = await api.get(`/api/campagnes/${campaignId}/files/${fileId}/download`, {
+        responseType: 'blob' // Important for handling file downloads
+      });
+      
+      // Create a blob URL and trigger download
+      const blob = new Blob([response.data], { type: response.headers['content-type'] });
+      const downloadUrl = window.URL.createObjectURL(blob);
+      
+      // Extract filename with more robust parsing
+      let filename = 'downloaded_file';
+      const contentDisposition = response.headers['content-disposition'];
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].trim();
+        }
+      }
+      
+      // Create a temporary link element to trigger download
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = downloadUrl;
+      a.download = filename;
+      
+      document.body.appendChild(a);
+      a.click();
+      
+      // Clean up
+      window.URL.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+    } catch (error: any) {
+      throw this.handleError(error);
+    }
+  }
   async deleteContactFile(campaignId: number, fileId: number): Promise<void> {
     try {
       await api.delete(`/api/campagnes/${campaignId}/files/${fileId}`);

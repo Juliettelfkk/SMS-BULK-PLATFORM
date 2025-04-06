@@ -123,11 +123,6 @@ const CampaignContactAssignment = ({
         </Alert>
       )}
 
-      {/* Debug info - uncomment for troubleshooting */}
-      <div className="text-xs text-gray-500">
-        Selected contacts: {selectedContacts.join(', ')}
-      </div>
-
       {/* Contacts list */}
       <div className="max-h-64 overflow-y-auto space-y-2 border rounded-md p-2">
         {loading ? (

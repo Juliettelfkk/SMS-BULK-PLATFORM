@@ -97,6 +97,42 @@ class BlacklistService
             ->where('phone_number', $phoneNumber)
             ->get();
     }
+    
+    // New method: Get all blacklisted contacts for a specific campaign
+    public function getBlacklistedContactsForCampaign($campaignId, $perPage = 10, $search = null)
+    {
+        $query = Blacklist::with('campaign')
+            ->where(function($q) use ($campaignId) {
+                // Get phone numbers blacklisted for this specific campaign
+                $q->where('campaign_id', $campaignId)
+                  ->where('block_all_campaigns', false)
+                  // Or phone numbers blacklisted from all campaigns
+                  ->orWhere('block_all_campaigns', true);
+            })
+            ->orderBy('created_at', 'desc');
+            
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('phone_number', 'like', "%{$search}%")
+                  ->orWhere('reason', 'like', "%{$search}%");
+            });
+        }
+        
+        return $query->paginate($perPage);
+    }
+    
+    // Get the count of blacklisted contacts for a campaign
+    public function getBlacklistedContactsCountForCampaign($campaignId)
+    {
+        return Blacklist::where(function($q) use ($campaignId) {
+                // Count phone numbers blacklisted for this specific campaign
+                $q->where('campaign_id', $campaignId)
+                  ->where('block_all_campaigns', false)
+                  // Or phone numbers blacklisted from all campaigns
+                  ->orWhere('block_all_campaigns', true);
+            })
+            ->count();
+    }
 
     public function addToBlacklist(array $data)
     {

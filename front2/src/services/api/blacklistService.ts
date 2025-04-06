@@ -40,6 +40,36 @@ export const blacklistService = {
       throw error.response?.data?.message || 'Failed to get blacklist details';
     }
   },
+  
+  // New method to get blacklisted contacts for a campaign
+  getBlacklistByCampaign: async (
+    campaignId: number,
+    currentPage: number = 1,
+    searchTerm: string = ''
+  ): Promise<PaginatedResponse> => {
+    try {
+      const response = await api.get(`/api/blacklists/campaign/${campaignId}`, {
+        params: {
+          page: currentPage,
+          search: searchTerm,
+          per_page: 10
+        },
+      });
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch blacklisted contacts for campaign');
+    }
+  },
+  
+  // New method to get count of blacklisted contacts for a campaign
+  getBlacklistCountByCampaign: async (campaignId: number): Promise<number> => {
+    try {
+      const response = await api.get(`/api/blacklists/campaign/${campaignId}/count`);
+      return response.data.data.count;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch blacklisted contacts count');
+    }
+  },
 
   addToBlacklist: async (data: {
     phone_number: string;

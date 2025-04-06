@@ -23,9 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { contactGroupService } from "@/services/api/contactGroupService";
-import { blacklistService } from "@/services/api/blacklistService";
 import contactService from "@/services/api/contactService";
-import FileUploadHandler from "@/components/template/FileUploadHandler";
 
 export default function ContactPage() {
   // State for contacts
@@ -58,30 +56,6 @@ export default function ContactPage() {
 
   const { toast } = useToast();
 
-  const fetchContacts = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await contactService.getContacts(
-        currentPage,
-        searchTerm,
-        filters
-      );
-      setContacts(response.data);
-      setTotalPages(response.pagination.last_page);
-      setTotalElements(response.pagination.total);
-    } catch (error: any) {
-      toast({
-        open: true,
-        title: "Error",
-        description: error.message || "Failed to fetch contacts",
-        className: "bg-red-500 text-white",
-      });
-      setContacts([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, searchTerm, filters, toast]);
-
   const fetchFiles = useCallback(async () => {
     setLoading(true);
     try {
@@ -107,9 +81,6 @@ export default function ContactPage() {
     }
   }, [filesCurrentPage, searchTerm, filters, toast]);
 
-  useEffect(() => {
-    fetchContacts();
-  }, [fetchContacts]);
 
   // Then update your useEffect to fetch files when dependencies change
   useEffect(() => {
@@ -171,7 +142,6 @@ export default function ContactPage() {
       });
       setSuccessMessage("Contact created successfully");
       closeModal();
-      fetchContacts();
     } catch (error: any) {
       console.log("Error in page:", error);
 
@@ -205,7 +175,6 @@ export default function ContactPage() {
         className: "bg-green-500 text-white",
       });
       closeModal();
-      fetchContacts();
     } catch (error: any) {
       setError(error.message || "Failed to save group");
     }
@@ -229,7 +198,6 @@ export default function ContactPage() {
   
   // File Upload Handler
   const handleUploadSuccess = () => {
-    fetchContacts();
     fetchFiles();
     toast({
       description: "Contacts imported successfully",
@@ -279,38 +247,10 @@ export default function ContactPage() {
             <Filtration columns={columnsFiles} onFilterChange={setFilters} />
 
             <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-              <ExportButton value="contacts" />
+              <ExportButton value="contact/files" />
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
-                  <PlusIcon className="w-6 h-6 text-black" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-white">
-                <DropdownMenuItem
-                  onClick={() => openContactModal()}
-                  className="cursor-pointer hover:bg-secondary transition-colors"
-                >
-                  <UsersIcon className="w-4 h-4 mr-2" />
-                  Add Contact
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => openGroupModal()}
-                  className="cursor-pointer hover:bg-secondary transition-colors"
-                >
-                  <UsersIcon className="w-4 h-4 mr-2" />
-                  Create Group
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
-        </div>
-
-        {/* Import section */}
-        <div className="mb-6">
-          <FileUploadHandler onUploadSuccess={handleUploadSuccess} />
         </div>
 
         {/* Files table */}

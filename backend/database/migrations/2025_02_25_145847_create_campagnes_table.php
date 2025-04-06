@@ -23,7 +23,7 @@ return new class extends Migration
             $table->timestamp('scheduled_at')->nullable();
             $table->enum('schedule_type', ['date', 'cron'])->default('date');
             $table->string('cron_expression')->nullable();
-            $table->json('contact_files')->nullable();
+            $table->jsonb('contact_files')->nullable(); // Using jsonb instead of json
             $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
         });
@@ -36,7 +36,6 @@ return new class extends Migration
      */
     public function down()
     {
-
         Schema::dropIfExists('campagnes');
     }
 };
