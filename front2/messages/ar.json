@@ -39,6 +39,8 @@
   "main": "الرئيسية",
   "Dashboard": "لوحة القيادة",
   "Campagne": "الحملات",
+  "campaigneManagement": "إدارة الحملات",
+  "typesManagement": "إدارة أنواع الحملات",
   "Contact": "الاتصالات",
   "contactManagement": "ادارة الاتصالات",
   "contactListsManagement": "ادارة قوائم الاتصالات",
