@@ -64,6 +64,12 @@ class Contact extends Model
     }
 
 
+     public function InstantSMS()
+    {
+        return $this->belongsToMany(InstantSMS::class, 'instant_sms_contacts')
+            ->withTimestamps();
+        }
+
 
 
     public function contactFile()

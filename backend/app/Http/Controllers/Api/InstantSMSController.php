@@ -10,9 +10,12 @@ use App\Services\instantSMS\InstantSMSService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use App\Traits\ApiResponse;
+
 
 class InstantSMSController extends Controller
 {
+    use ApiResponse;
     protected $instantSMSService;
 
     public function __construct(InstantSMSService $instantSMSService)
@@ -33,23 +36,23 @@ class InstantSMSController extends Controller
         $smsList = $this->instantSMSService->getAllInstantSMS($perPage, $search, $filters);
 
         return InstantSMSResource::collection($smsList)
-        ->additional([
-            'pagination' => [
-                'total' => $smsList->total(),
-                'per_page' => $smsList->perPage(),
-                'current_page' => $smsList->currentPage(),
-                'last_page' => $smsList->lastPage(),
-            ]
-        ]);
+            ->additional([
+                'pagination' => [
+                    'total' => $smsList->total(),
+                    'per_page' => $smsList->perPage(),
+                    'current_page' => $smsList->currentPage(),
+                    'last_page' => $smsList->lastPage(),
+                ]
+            ]);
     }
 
 
     public function show(InstantSMS $instantSMS)
-{
-    $instantSMS->load(['contacts', 'user']);
+    {
+        $instantSMS->load(['contacts', 'user', 'groups']);
 
-    return new InstantSMSResource($instantSMS);
-}
+        return new InstantSMSResource($instantSMS);
+    }
 
     /**
      * Store a newly created instant SMS.
@@ -57,7 +60,12 @@ class InstantSMSController extends Controller
     public function store(InstantSMSRequest $request)
     {
         $instantSMS = $this->instantSMSService->create($request->validated());
-        return new InstantSMSResource($instantSMS);
+        $totalRecipients = $this->instantSMSService->calculateTotalRecipients($request->validated());
+
+        return $this->successResponse([
+            'data' => new InstantSMSResource($instantSMS),
+            'total_recipients' => $totalRecipients
+        ]);
     }
 
     /**
@@ -66,7 +74,12 @@ class InstantSMSController extends Controller
     public function update(InstantSMSRequest $request, InstantSMS $instantSMS)
     {
         $updated = $this->instantSMSService->update($instantSMS, $request->validated());
-        return new InstantSMSResource($updated);
+        $totalRecipients = $this->instantSMSService->calculateTotalRecipients($request->validated());
+
+        return $this->successResponse([
+            'data' => new InstantSMSResource($updated),
+            'total_recipients' => $totalRecipients
+        ]);
     }
 
 
@@ -75,13 +88,15 @@ class InstantSMSController extends Controller
      */
     public function destroy(InstantSMS $instantSMS)
     {
-        $this->instantSMSService->delete($instantSMS);
-        return response()->json(null, 204);
+        try {
+            $this->instantSMSService->delete($instantSMS);
+            return $this->successResponse(null, 'SMS deleted successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
     }
 
-    /**
-     * Get stats for dashboard.
-     */
+
     public function stats(): JsonResponse
     {
         $stats = $this->instantSMSService->getStats();

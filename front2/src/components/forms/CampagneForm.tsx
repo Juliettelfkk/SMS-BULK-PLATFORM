@@ -185,7 +185,7 @@ export default function CampagneForm({
         await onSubmit(submissionData);
       }
     } catch (error: any) {
-      console.error("Error response:", error.response?.data);
+      console.log("Error response:", error.response?.data);
 
       // Handle different types of error responses
       if (error.response?.data?.errors) {

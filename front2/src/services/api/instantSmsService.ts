@@ -127,9 +127,9 @@ export const InstantSmsService = {
         const response = await api.post('/api/instant-sms', formData);
         return response.data.data;
       }
-    } catch (error) {
-      console.log('Error creating instant SMS:', error);
-      throw error;
+    } catch (error : any) {
+      console.log('Error creating instant SMS:', error.response?.data?.message);
+      throw new Error(error.response?.data?.message || "An unexpected error occurred.");
     }
   },
 

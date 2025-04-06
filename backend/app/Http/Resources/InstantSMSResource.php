@@ -19,10 +19,17 @@ class InstantSMSResource extends JsonResource
             'created_by' => $this->user->name,
             'sent_at' => $this->sent_at ? $this->sent_at->toISOString() : null,
 
-            'recipient_type' => $this->groups->count() > 0 ? 'groups' : 'contacts',
+            // Determine recipient type based on groups and contacts
+            'recipient_type' => $this->when(
+                $this->groups->count() > 0,
+                'groups',
+                'contacts'
+            ),
 
+            // Include contact IDs
             'contact_ids' => $this->contacts->pluck('id')->toArray(),
 
+            // Include contacts if they are loaded
             'contacts' => $this->whenLoaded('contacts', function () {
                 return $this->contacts->map(function ($contact) {
                     return [
@@ -30,6 +37,18 @@ class InstantSMSResource extends JsonResource
                         'full_name' => $contact->full_name,
                         'phone_number' => $contact->phone_number,
                         'email' => $contact->email,
+                    ];
+                });
+            }),
+
+            // Include group IDs and groups if they are loaded
+            'group_ids' => $this->groups->pluck('id')->toArray(),
+            'groups' => $this->whenLoaded('groups', function () {
+                return $this->groups->map(function ($group) {
+                    return [
+                        'id' => $group->id,
+                        'name' => $group->name,
+                        'description' => $group->description,
                     ];
                 });
             }),

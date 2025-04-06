@@ -9,6 +9,8 @@ import Pagination from "@/components/Pagination";
 import TableSearch from "@/components/TableSearch";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { useToast } from "@/hooks/use-toast";
+import { contactGroupService } from "@/services/api/contactGroupService";
+import contactService from "@/services/api/contactService";
 
 import {
   InstantSMS,
@@ -27,7 +29,7 @@ export default function InstantSMSPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [filters, setFilters] = useState<FilterCondition[]>([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -38,6 +40,32 @@ export default function InstantSMSPage() {
   const [deletingSmsId, setDeletingSmsId] = useState<number | null>(null);
   const { toast } = useToast();
   const router = useRouter();
+  
+  // Fetch contacts and groups only once on component mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const contactsResponse = await contactService.getContacts(1, "", []);
+        const groupsResponse = await contactGroupService.getGroups(1, "", []);
+        
+        setContacts(contactsResponse.data || []);
+        setGroups(groupsResponse.data || []);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        toast({
+          title: "Error", 
+          description: "Failed to load contacts and groups", 
+          className: "bg-red-500 text-white"
+        });
+      
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const fetchSMS = useCallback(async () => {
     setLoading(true);
@@ -60,7 +88,8 @@ export default function InstantSMSPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, filters, searchTerm]);
+  }, [currentPage, filters, searchTerm, toast]);
+  
   useEffect(() => {
     fetchSMS();
   }, [fetchSMS]);
@@ -68,20 +97,19 @@ export default function InstantSMSPage() {
   const handleSubmit = async (formData: InstantSMSFormData) => {
     try {
       await InstantSmsService.create(formData);
-      fetchSMS();
       closeModal();
-
+      
       toast({
         description: "SMS created successfully",
         className: "bg-green-500 text-white",
       });
-      // Handle success
-    } catch (error) {
-      // Handle error
-
-      setError("Failed to create SMS");
+      
+      fetchSMS();
+    } catch (error: any) {
+      setError(error.message || "Failed to create SMS");
     }
   };
+  
   const handleEdit = useCallback((sms: InstantSMSFormData) => {
     setEditingSms(sms);
     setIsOpen(true);
@@ -91,19 +119,21 @@ export default function InstantSMSPage() {
     if (!editingSms?.id) return;
     try {
       await InstantSmsService.update(editingSms.id, sms);
-      fetchSMS();
       closeModal();
-
+      
       toast({
-        open: true,
         description: "SMS updated successfully",
         className: "bg-green-500 text-white",
       });
       setSuccessMessage("SMS updated successfully");
+      
+      // Fetch SMS data after update succeeds
+      fetchSMS();
     } catch (error: any) {
       setError(error.message || "Failed to update SMS");
     }
   };
+  
   const handleDelete = async (smsId: number) => {
     setDeletingSmsId(smsId);
     setIsDeleteModalOpen(true);
@@ -113,11 +143,13 @@ export default function InstantSMSPage() {
     if (!deletingSmsId) return;
     try {
       await InstantSmsService.delete(deletingSmsId);
-      await fetchSMS();
+      
       toast({
         description: "SMS deleted successfully",
         className: "bg-green-500 text-white",
       });
+      
+      await fetchSMS();
     } catch (error: any) {
       toast({
         title: "Error",
@@ -134,8 +166,8 @@ export default function InstantSMSPage() {
     setSearchTerm(term);
     setCurrentPage(1);
   };
+  
   const handleFilterChange = (newFilters: FilterCondition[]) => {
-    console.log("Applying filters:", newFilters);
     setFilters(newFilters);
     setCurrentPage(1);
   };
@@ -145,6 +177,7 @@ export default function InstantSMSPage() {
   };
 
   const openSmsModal = useCallback(() => {
+    setEditingSms(null); 
     setError("");
     setSuccessMessage("");
     setIsOpen(true);
@@ -152,9 +185,11 @@ export default function InstantSMSPage() {
 
   const closeModal = () => {
     setIsOpen(false);
+    setEditingSms(null);
     setError("");
     setSuccessMessage("");
   };
+  
   return (
     <div>
       <Breadcrumb pageName="Instant SMS" />
@@ -169,7 +204,7 @@ export default function InstantSMSPage() {
           </div>
 
           {/* right side top */}
-          <div className="flex  justify-end align-bottom md:flex-row items-center  gap-4 w-full md:w-auto">
+          <div className="flex justify-end align-bottom md:flex-row items-center gap-4 w-full md:w-auto">
             <div className="w-full sm:w-80">
               <TableSearch placeholder="Search... " onSearch={handleSearch} />
             </div>
@@ -188,7 +223,7 @@ export default function InstantSMSPage() {
 
             <button
               onClick={openSmsModal}
-              className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors"
             >
               <PlusIcon className="w-6 h-6 text-black-600" />
             </button>
@@ -215,14 +250,17 @@ export default function InstantSMSPage() {
       </div>
       {isOpen && (
         <InstantSMSForm
-          key={`sms-modal-${editingSms?.id || "new"}`}
-          sms={editingSms}
-          isOpen={isOpen}
+          // key={`sms-modal-${editingSms?.id || "new"}`}
+          error={error}
           setError={setError}
-          closeModal={closeModal}
-          onSubmit={editingSms ? handleupdateSms : handleSubmit}
           successMessage={successMessage}
           setSuccessMessage={setSuccessMessage}
+          sms={editingSms}
+          isOpen={isOpen}
+          closeModal={closeModal}
+          onSubmit={editingSms ? handleupdateSms : handleSubmit}
+          contacts={contacts}     
+          groups={groups}    
         />
       )}
       {isDeleteModalOpen && (

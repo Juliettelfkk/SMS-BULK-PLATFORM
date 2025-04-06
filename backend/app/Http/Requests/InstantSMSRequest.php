@@ -27,9 +27,11 @@ class InstantSMSRequest extends FormRequest
             'failed_recipients' => 'integer',
             'user_id' => 'exists:users,id',
             'sent_at' => 'nullable|date',
-            'contact_ids' => 'nullable|array',
+
+            // These rules force the user to select either contacts or groups, but not both
+            'contact_ids' => 'nullable|array|prohibits:group_ids|required_without:group_ids',
             'contact_ids.*' => 'exists:contacts,id',
-            'group_ids' => 'nullable|array',
+            'group_ids' => 'nullable|array|prohibits:contact_ids|required_without:contact_ids',
             'group_ids.*' => 'exists:contact_groups,id',
 
             'contact_file' => 'nullable|file|mimes:csv,xlsx,xls|max:10240',
