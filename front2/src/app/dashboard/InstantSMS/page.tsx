@@ -9,6 +9,7 @@ import Pagination from "@/components/Pagination";
 import TableSearch from "@/components/TableSearch";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { useToast } from "@/hooks/use-toast";
+import { useFetchContactsAndGroups } from "@/hooks/useFetchContactsAndGroups";
 import { contactGroupService } from "@/services/api/contactGroupService";
 import contactService from "@/services/api/contactService";
 
@@ -32,8 +33,7 @@ export default function InstantSMSPage() {
   const [error, setError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(true);
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [groups, setGroups] = useState<ContactGroup[]>([]);
+
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [editingSms, setEditingSms] = useState<InstantSMSFormData | null>(null);
@@ -42,30 +42,32 @@ export default function InstantSMSPage() {
   const router = useRouter();
   
   // Fetch contacts and groups only once on component mount
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const contactsResponse = await contactService.getContacts(1, "", []);
-        const groupsResponse = await contactGroupService.getGroups(1, "", []);
+  // useEffect(() => {
+  //   const fetchData = async () => {
+  //     try {
+  //       setLoading(true);
+  //       const contactsResponse = await contactService.getContacts(1, "", []);
+  //       const groupsResponse = await contactGroupService.getGroups(1, "", []);
         
-        setContacts(contactsResponse.data || []);
-        setGroups(groupsResponse.data || []);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        toast({
-          title: "Error", 
-          description: "Failed to load contacts and groups", 
-          className: "bg-red-500 text-white"
-        });
+  //       setContacts(contactsResponse.data || []);
+  //       setGroups(groupsResponse.data || []);
+  //     } catch (error) {
+  //       console.error("Error fetching data:", error);
+  //       toast({
+  //         title: "Error", 
+  //         description: "Failed to load contacts and groups", 
+  //         className: "bg-red-500 text-white"
+  //       });
       
-      } finally {
-        setLoading(false);
-      }
-    };
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
 
-    fetchData();
-  }, []);
+  //   fetchData();
+  // }, []);
+
+  const { contacts, groups, contactsLoading } = useFetchContactsAndGroups();
 
   const fetchSMS = useCallback(async () => {
     setLoading(true);

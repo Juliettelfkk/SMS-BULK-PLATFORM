@@ -17,6 +17,8 @@ import { useTemplates } from "@/hooks/useTemplates";
 import { useRouter } from "next/navigation";
 import { useTypes } from "@/hooks/useTypes";
 import { Campagne } from "@/types/campagne";
+import { Contact, ContactGroup } from "@/types/types";
+import { useFetchContactsAndGroups } from "@/hooks/useFetchContactsAndGroups";
 
 export default function CampagnePage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -35,6 +37,8 @@ export default function CampagnePage() {
   const [filters, setFilters] = useState<FilterCondition[]>([]);
   const { templates, loading: templatesLoading } = useTemplates();
   const { types, loading: typesLoading } = useTypes();
+  const { contacts, groups, contactsLoading } = useFetchContactsAndGroups();
+
   const router = useRouter();
 
   const handleFilterChange = (newFilters: FilterCondition[]) => {
@@ -166,14 +170,7 @@ export default function CampagnePage() {
     }
   };
 
-  // if (loading) {
-  //   return (
-  //     <div className="flex items-center justify-center h-screen">
-  //       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
-  //     </div>
-  //   );
-  // }
-
+ 
   return (
     <div className="">
       <Breadcrumb pageName="Campagne" />
@@ -260,6 +257,7 @@ export default function CampagnePage() {
             onSubmit={handleFormSubmit}
             templates={templates}
             types={types}
+            
           />
         )}
 

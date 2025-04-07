@@ -827,5 +827,6 @@ export const ColumnsInstantSMS : Column<InstantSMS>[] = [
     ),
     sortable: true,
   },
+  { header: "ACTIONS", key: "actions", sortable: false },
   
 ];

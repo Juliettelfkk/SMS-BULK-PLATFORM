@@ -26,11 +26,11 @@ import {
 import CampaignContactAssignment from "../campaign_components/CampaignContactAssignment";
 import CampaignGroupAssignment from "../campaign_components/CampaignGroupAssignment";
 import CampaignSummary from "../campaign_components/CampaignSummary";
-import cronstrue from "cronstrue";
 import { Contact } from "@/types/types";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { templateApi, TemplateVariable } from "@/services/api/template";
+import CronExpressionBuilder from "../ui/CronExpressionBuilder";
 
 interface CampagneFormProps {
   campagne?: Campagne;
@@ -63,12 +63,11 @@ export default function CampagneForm({
     status: campagne?.status || "inactive",
     scheduled_at: campagne?.scheduled_at || "",
     schedule_type: campagne?.schedule_type || "date",
-    cron_expression: campagne?.cron_expression || "",
+    cron_expression: campagne?.cron_expression || "* * * * *",
     contacts: campagne?.contacts?.map((c) => (c as Contact).id).filter((id) => id !== undefined) || [],
     contact_groups: campagne?.contact_groups || [],
     contact_files: [],
   });
-  const [cronHuman, setCronHuman] = useState("");
   const [loading, setLoading] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const [isTemplateDropdownOpen, setIsTemplateDropdownOpen] = useState(false);
@@ -142,16 +141,7 @@ export default function CampagneForm({
     }
   }, [campagne]);
 
-  // Update cronHuman when cron expression changes
-  useEffect(() => {
-    if (campagne?.cron_expression) {
-      try {
-        setCronHuman(cronstrue.toString(campagne.cron_expression));
-      } catch {
-        setCronHuman("Invalid cron expression");
-      }
-    }
-  }, [campagne?.cron_expression]);
+
 
   // Handle mutual exclusivity between template and content
   useEffect(() => {
@@ -171,7 +161,7 @@ export default function CampagneForm({
       
       if (selectedTemplate) {
         // Store template variables
-        const templateVars = selectedTemplate.variables || [];
+        const templateVars = Array.isArray(selectedTemplate.variables) ? selectedTemplate.variables : [];
         setTemplateVariables(templateVars);
         
         // Check if template has non-standard variables
@@ -234,8 +224,7 @@ export default function CampagneForm({
       // No template or non-standard headers
       setValidationMessage(null);
     }
-  }, [formData.template_id, formData.content, templates, standardVariables, selectedOption, fileHeaders, contactFiles.length, nonStandardFileHeaders]);
-
+  }, [formData.template_id, formData.content, templates, standardVariables, selectedOption, fileHeaders, contactFiles.length]);
   // Validate file headers against template variables
   useEffect(() => {
     if (contactFiles.length > 0 && fileHeaders.length > 0) {
@@ -310,7 +299,7 @@ export default function CampagneForm({
                   reject("Failed to parse CSV headers");
                 }
               },
-              error: (error) => {
+              error: (error: { message: string }) => {
                 reject(`CSV parsing error: ${error.message}`);
               }
             });
@@ -323,7 +312,7 @@ export default function CampagneForm({
             const jsonData = XLSX.utils.sheet_to_json(worksheet);
             
             if (jsonData.length > 0) {
-              resolve(Object.keys(jsonData[0]));
+              resolve(Object.keys(jsonData[0] as object));
             } else {
               reject("Excel file is empty or has no headers");
             }
@@ -385,7 +374,7 @@ export default function CampagneForm({
       const template = templates.find(t => t.id === formData.template_id);
       if (template && template.variables) {
         const nonStandardVars = template.variables.filter(
-          variable => !standardVariables.some(stdVar => stdVar.name === variable)
+           (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
         );
         
         if (nonStandardVars.length > 0 && selectedOption !== 'file') {
@@ -396,7 +385,7 @@ export default function CampagneForm({
         
         if (nonStandardVars.length > 0 && selectedOption === 'file') {
           const missingVars = nonStandardVars.filter(
-            variable => !fileHeaders.includes(variable)
+            (variable: string) => !fileHeaders.includes(variable)
           );
           
           if (missingVars.length > 0) {
@@ -435,22 +424,7 @@ export default function CampagneForm({
         setLoading(false);
         return;
       }
-    } else {
-      if (!formData.cron_expression) {
-        setError("Please provide a cron expression");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        cronstrue.toString(formData.cron_expression);
-      } catch (error) {
-        setError("Please enter a valid cron expression");
-        setLoading(false);
-        return;
-      }
-    }
-
+    } 
     // Create FormData for file upload
     const submissionData = { ...formData };
 
@@ -509,21 +483,7 @@ export default function CampagneForm({
     }));
   }, []);
 
-  const handleCronChange = (expression: string) => {
-    try {
-      const humanReadble = cronstrue.toString(expression);
-      setCronHuman(humanReadble);
-
-      setFormData((prev) => ({
-        ...prev,
-        cron_expression: expression,
-      }));
-      setError(""); // Clear any previous errors
-    } catch (error) {
-      setCronHuman("Invalid cron expression");
-      setError("Please enter a valid cron expression");
-    }
-  };
+  
 
   const handleContentChange = (content: string) => {
     // If content is being entered, clear template selection
@@ -711,7 +671,7 @@ export default function CampagneForm({
     if (!template || !template.variables) return false;
     
     return template.variables.some(
-      variable => !standardVariables.some(stdVar => stdVar.name === variable)
+      (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
     );
   };
 
@@ -946,11 +906,11 @@ export default function CampagneForm({
                                 
                                 if (contactFiles.length > 0 && template.variables) {
                                   const templateNonStandardVars = template.variables.filter(
-                                    variable => !standardVariables.some(stdVar => stdVar.name === variable)
+                                    (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
                                   );
                                   
                                   const missingVars = templateNonStandardVars.filter(
-                                    variable => !fileHeaders.includes(variable)
+                                    (variable: string) => !fileHeaders.includes(variable)
                                   );
                                   
                                   if (missingVars.length > 0) {
@@ -1019,7 +979,7 @@ export default function CampagneForm({
                                     )}
                                     {template.variables && template.variables.length > 0 && (
                                       <div className="mt-1 ml-5 flex flex-wrap gap-1">
-                                        {template.variables.map(variable => (
+                                        {template.variables.map( (variable: string) => (
                                           <span key={variable} className={`text-xs px-1.5 py-0.5 rounded ${
                                             standardVariables.some(stdVar => stdVar.name === variable)
                                               ? "bg-blue-50 text-blue-700 border border-blue-200"
@@ -1149,29 +1109,10 @@ export default function CampagneForm({
                       >
                         <Clock className="w-4 h-4" /> Cron Expression
                       </Label>
-                      <Input
-                        id="cron_expression"
-                        value={formData.cron_expression}
-                        onChange={(e) => handleCronChange(e.target.value)}
-                        placeholder="*/10 * * * *"
-                        className="mt-1"
-                      />
-                      <div className="mt-1 text-sm">
-                        {cronHuman && (
-                          <span
-                            className={
-                              cronHuman.startsWith("Invalid")
-                                ? "text-red-500"
-                                : "text-green-600"
-                            }
-                          >
-                            {cronHuman}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Format: minute hour day-of-month month day-of-week
-                      </p>
+                      <CronExpressionBuilder
+  value={formData.cron_expression || ""}
+  onChange={(cron) => setFormData({ ...formData, cron_expression: cron })}
+/>
                     </div>
                   )}
 
