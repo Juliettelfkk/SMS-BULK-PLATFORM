@@ -110,23 +110,7 @@ export default function CampagneForm({
     fetchStandardVariables();
   }, [toast]);
 
-  // Update selected contacts/groups when campagne changes
-  useEffect(() => {
-    if (campagne) {
-      setFormData((prev) => ({
-        ...prev,
-        contacts: campagne?.contacts?.map((c) => (c as Contact).id).filter((id) => id !== undefined) || [],
-        contact_groups: campagne.contact_groups,
-      }));
-      setSelectedOption(
-        campagne.contacts?.length
-          ? "contact"
-          : campagne.contact_groups?.length
-          ? "group"
-          : ""
-      );
-    }
-  }, [campagne]);
+
 
   // Update scheduled_at formatting when campagne changes
   useEffect(() => {
@@ -402,15 +386,18 @@ export default function CampagneForm({
     }
 
     // Validate contacts selection
-    if (
-      (selectedOption === "contact" && formData.contacts?.length === 0) ||
-      (selectedOption === "group" && formData.contact_groups?.length === 0) ||
-      (selectedOption === "file" && contactFiles.length === 0)
-    ) {
-      setError("Contact selection is required");
-      setLoading(false);
-      return;
-    }
+    const isEditMode = !!campagne;
+// Validate contacts selection
+if (
+  (selectedOption === "contact" && formData.contacts?.length === 0) ||
+  (selectedOption === "group" && formData.contact_groups?.length === 0) ||
+  (selectedOption === "file" && contactFiles.length === 0)
+) {
+  setError("Contact selection is required");
+  setLoading(false);
+  return;
+}
+
 
     // Validate scheduling
     if (formData.schedule_type === "date") {
@@ -1135,218 +1122,221 @@ export default function CampagneForm({
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    <Label className="text-base font-medium">
-                      Recipients (Required)
-                    </Label>
-                    <Select
-                      value={selectedOption}
-                      onValueChange={(value) => {
-                        // Only allow changing if template doesn't restrict to file
-                        const templateHasNonStdVars = formData.template_id && hasNonStandardVariables(formData.template_id);
-                        if ((!templateHasNonStdVars) || value === 'file') {
-                          setSelectedOption(value as "contact" | "group" | "file");
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select assignment method" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white">
-                        <SelectItem
-                          className={`hover:bg-blue-600 hover:text-white ${
-                            isContactSelectionDisabled ? "opacity-50 cursor-not-allowed" : "hover:cursor-pointer"
-                          }`}
-                          value="contact"
-                          disabled={isContactSelectionDisabled}
-                        >
-                          Assign by Contact
-                          {isContactSelectionDisabled && (
-                            <span className="ml-2 text-xs text-red-500">
-                              (Not available with this template)
-                            </span>
-                          )}
-                        </SelectItem>
-                        <SelectItem
-                          className={`hover:bg-blue-600 hover:text-white ${
-                            isGroupSelectionDisabled ? "opacity-50 cursor-not-allowed" : "hover:cursor-pointer"
-                          }`}
-                          value="group"
-                          disabled={isGroupSelectionDisabled}
-                        >
-                          Assign by Group
-                          {isGroupSelectionDisabled && (
-                            <span className="ml-2 text-xs text-red-500">
-                              (Not available with this template)
-                            </span>
-                          )}
-                        </SelectItem>
-                        <SelectItem
-                          className="hover:bg-blue-600 hover:text-white hover:cursor-pointer"
-                          value="file"
-                        >
-                          Upload Contact File
-                          {isContactSelectionDisabled && (
-                            <span className="ml-2 text-xs text-green-500">
-                              (Required for this template)
-                            </span>
-                          )}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+{!campagne?.id && ( 
+  <div className="space-y-2">
+    <Label className="text-base font-medium">
+      Recipients (Required)
+    </Label>
+    <Select
+      value={selectedOption}
+      onValueChange={(value) => {
+        // Only allow changing if template doesn't restrict to file
+        const templateHasNonStdVars = formData.template_id && hasNonStandardVariables(formData.template_id);
+        if ((!templateHasNonStdVars) || value === 'file') {
+          setSelectedOption(value as "contact" | "group" | "file");
+        }
+      }}
+    >
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder="Select assignment method" />
+      </SelectTrigger>
+      <SelectContent className="bg-white">
+        <SelectItem
+          className={`hover:bg-blue-600 hover:text-white ${
+            isContactSelectionDisabled ? "opacity-50 cursor-not-allowed" : "hover:cursor-pointer"
+          }`}
+          value="contact"
+          disabled={isContactSelectionDisabled}
+        >
+          Assign by Contact
+          {isContactSelectionDisabled && (
+            <span className="ml-2 text-xs text-red-500">
+              (Not available with this template)
+            </span>
+          )}
+        </SelectItem>
+        <SelectItem
+          className={`hover:bg-blue-600 hover:text-white ${
+            isGroupSelectionDisabled ? "opacity-50 cursor-not-allowed" : "hover:cursor-pointer"
+          }`}
+          value="group"
+          disabled={isGroupSelectionDisabled}
+        >
+          Assign by Group
+          {isGroupSelectionDisabled && (
+            <span className="ml-2 text-xs text-red-500">
+              (Not available with this template)
+            </span>
+          )}
+        </SelectItem>
+        <SelectItem
+          className="hover:bg-blue-600 hover:text-white hover:cursor-pointer"
+          value="file"
+        >
+          Upload Contact File
+          {isContactSelectionDisabled && (
+            <span className="ml-2 text-xs text-green-500">
+              (Required for this template)
+            </span>
+          )}
+        </SelectItem>
+      </SelectContent>
+    </Select>
 
-                    {selectedOption === "contact" && (
-                      <CampaignContactAssignment
-                        key={campagne?.id || "new"}
-                        campaignId={campagne?.id}
-                        onContactsSelected={onContactsSelected}
-                        initialSelectedContacts={formData.contacts}
-                      />
-                    )}
-                    {selectedOption === "group" && (
-                      <CampaignGroupAssignment
-                        key={campagne?.id || "new"}
-                        campaignId={campagne?.id}
-                        onGroupsSelected={onGroupsSelected}
-                        initialSelectedGroups={formData.contact_groups}
-                      />
-                    )}
+    {selectedOption === "contact" && (
+      <CampaignContactAssignment
+        key={campagne?.id || "new"}
+        campaignId={campagne?.id}
+        onContactsSelected={onContactsSelected}
+        initialSelectedContacts={formData.contacts}
+      />
+    )}
+    {selectedOption === "group" && (
+      <CampaignGroupAssignment
+        key={campagne?.id || "new"}
+        campaignId={campagne?.id}
+        onGroupsSelected={onGroupsSelected}
+        initialSelectedGroups={formData.contact_groups}
+      />
+    )}
 
-                    {selectedOption === "file" && (
-                      <div className="mt-4 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          onChange={handleFileUpload}
-                          accept=".csv,.xlsx,.xls"
-                          multiple
-                          className="hidden"
-                        />
+    {selectedOption === "file" && (
+      <div className="mt-4 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileUpload}
+          accept=".csv,.xlsx,.xls"
+          multiple
+          className="hidden"
+        />
 
-                        {contactFiles.length > 0 ? (
-                          <div className="space-y-2">
-                            <div className="text-sm font-medium text-gray-700 mb-2">
-                              {contactFiles.length} file(s) selected:
-                            </div>
-                            <div className="max-h-48 overflow-y-auto border rounded-md bg-white">
-                              {contactFiles.map((file, index) => (
-                                <div
-                                  key={index}
-                                  className="flex items-center justify-between p-2 border-b last:border-b-0"
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <FileSpreadsheet className="w-4 h-4 text-green-600" />
-                                    <span className="font-medium text-sm">
-                                      {file.name}
-                                    </span>
-                                    <span className="text-xs text-gray-500">
-                                      {(file.size / 1024).toFixed(1)} KB
-                                    </span>
-                                  </div>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => removeFile(index)}
-                                    className="p-1 h-6 w-6 rounded-full"
-                                  >
-                                    <X className="w-3 h-3" />
-                                  </Button>
-                                </div>
-                              ))}
-                            </div>
-                            <div className="flex justify-center gap-2 mt-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="text-blue-600 border-blue-600"
-                              >
-                                Add More Files
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setContactFiles([])}
-                                className="text-red-600 border-red-600"
-                              >
-                                <X className="w-4 h-4 mr-1" />
-                                Remove All
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400" />
-                            <p className="mt-2 text-sm font-medium text-gray-900">
-                              Upload CSV or Excel files with contacts
-                            </p>
-                            <p className="mt-1 text-xs text-gray-500">
-                              Files should include name, phone number, and any
-                              variables needed for your template
-                            </p>
-                            <Button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="mt-4"
-                            >
-                              <Upload className="w-4 h-4 mr-2" />
-                              Select Files
-                            </Button>
-                          </>
-                        )}
-                        
-                        {/* Display file headers if available */}
-                        {fileHeaders.length > 0 && (
-                          <div className="mt-4 text-left">
-                            <p className="text-sm font-medium mb-1">Detected Headers:</p>
-                            <div className="flex flex-wrap gap-1">
-                              {fileHeaders.map(header => {
-                                const isStandard = standardVariables.some(stdVar => stdVar.name === header);
-                                const isUsedByTemplate = templateVariables.includes(header);
-                                
-                                return (
-                                  <span 
-                                    key={header} 
-                                    className={`text-xs px-2 py-0.5 rounded ${
-                                      isStandard
-                                        ? "bg-blue-100 text-blue-800 border border-blue-200" 
-                                        : isUsedByTemplate
-                                          ? "bg-green-100 text-green-800 border border-green-200"
-                                          : formData.template_id
-                                            ? "bg-gray-100 text-gray-600 border border-gray-200"
-                                            : "bg-gray-100 text-gray-700 border border-gray-200"
-                                    }`}
-                                    title={
-                                      isStandard 
-                                        ? "Standard variable" 
-                                        : isUsedByTemplate 
-                                          ? "Used by template" 
-                                          : formData.template_id 
-                                            ? "Not used by template (this is okay)" 
-                                            : "Available in file"
-                                    }
-                                  >
-                                    {header}
-                                    {formData.template_id && !isStandard && !isUsedByTemplate && (
-                                      <span className="text-gray-500"> (unused)</span>
-                                    )}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                            {nonStandardFileHeaders.length > 0 && formData.template_id && (
-                              <p className="text-xs text-gray-600 mt-1">
-                                Some headers aren't used by the current template.
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
+        {contactFiles.length > 0 ? (
+          <div className="space-y-2">
+            <div className="text-sm font-medium text-gray-700 mb-2">
+              {contactFiles.length} file(s) selected:
+            </div>
+            <div className="max-h-48 overflow-y-auto border rounded-md bg-white">
+              {contactFiles.map((file, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-2 border-b last:border-b-0"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileSpreadsheet className="w-4 h-4 text-green-600" />
+                    <span className="font-medium text-sm">
+                      {file.name}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {(file.size / 1024).toFixed(1)} KB
+                    </span>
                   </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeFile(index)}
+                    className="p-1 h-6 w-6 rounded-full"
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-center gap-2 mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-blue-600 border-blue-600"
+              >
+                Add More Files
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setContactFiles([])}
+                className="text-red-600 border-red-600"
+              >
+                <X className="w-4 h-4 mr-1" />
+                Remove All
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400" />
+            <p className="mt-2 text-sm font-medium text-gray-900">
+              Upload CSV or Excel files with contacts
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              Files should include name, phone number, and any
+              variables needed for your template
+            </p>
+            <Button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-4"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Select Files
+            </Button>
+          </>
+        )}
+        
+        {/* Display file headers if available */}
+        {fileHeaders.length > 0 && (
+          <div className="mt-4 text-left">
+            <p className="text-sm font-medium mb-1">Detected Headers:</p>
+            <div className="flex flex-wrap gap-1">
+              {fileHeaders.map(header => {
+                const isStandard = standardVariables.some(stdVar => stdVar.name === header);
+                const isUsedByTemplate = templateVariables.includes(header);
+                
+                return (
+                  <span 
+                    key={header} 
+                    className={`text-xs px-2 py-0.5 rounded ${
+                      isStandard
+                        ? "bg-blue-100 text-blue-800 border border-blue-200" 
+                        : isUsedByTemplate
+                          ? "bg-green-100 text-green-800 border border-green-200"
+                          : formData.template_id
+                            ? "bg-gray-100 text-gray-600 border border-gray-200"
+                            : "bg-gray-100 text-gray-700 border border-gray-200"
+                    }`}
+                    title={
+                      isStandard 
+                        ? "Standard variable" 
+                        : isUsedByTemplate 
+                          ? "Used by template" 
+                          : formData.template_id 
+                            ? "Not used by template (this is okay)" 
+                            : "Available in file"
+                    }
+                  >
+                    {header}
+                    {formData.template_id && !isStandard && !isUsedByTemplate && (
+                      <span className="text-gray-500"> (unused)</span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+            {nonStandardFileHeaders.length > 0 && formData.template_id && (
+              <p className="text-xs text-gray-600 mt-1">
+                Some headers aren't used by the current template.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+)}
+
 
                   <div className="flex justify-end space-x-2 pt-4">
                     <Button
