@@ -191,6 +191,10 @@ export default function InstantSMSPage() {
     setError("");
     setSuccessMessage("");
   };
+    const handleView = useCallback((smsId: InstantSMS) => {
+      console.log("id" + smsId); ;
+      router.push(`/dashboard/InstantSMS/${smsId.id}`);
+    }, []);
   
   return (
     <div>
@@ -236,9 +240,9 @@ export default function InstantSMSPage() {
             columns={ColumnsInstantSMS}
             data={sms}
             loading={loading}
-            onEdit={handleEdit}
             onDelete={handleDelete}
             searchTerm={searchTerm}
+            handleView={handleView}
           />
         </div>
         <div className="mt-4 flex justify-center">
