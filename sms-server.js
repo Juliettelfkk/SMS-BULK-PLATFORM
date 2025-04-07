@@ -9,8 +9,8 @@ const messageStore = new Map();
 
 // Configuration for delays (in milliseconds)
 const config = {
-  minDelay: 1000,  // 3 seconds minimum delay
-  maxDelay: 5000, // 10 seconds maximum delay
+  minDelay: 500,  // 3 seconds minimum delay
+  maxDelay: 1500, // 10 seconds maximum delay
   successRate: 0.99 // 99% success rate (adjust for testing failures)
 };
 
