@@ -3,19 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\InstantSMSRequest;
 use App\Http\Resources\InstantSMSResource;
 use App\Models\InstantSMS;
-use App\Services\instantSMS\InstantSMSService;
+use App\Services\InstantSMS\InstantSMSService;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\ValidationException;
 use App\Traits\ApiResponse;
-
 
 class InstantSMSController extends Controller
 {
     use ApiResponse;
+
     protected $instantSMSService;
 
     public function __construct(InstantSMSService $instantSMSService)
@@ -24,82 +21,151 @@ class InstantSMSController extends Controller
     }
 
     /**
-     * Display a listing of instant SMS messages.
+     * Get all instant SMS messages with pagination
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
      */
     public function index(Request $request)
     {
-        $perPage = $request->get('per_page', 10);
-        $search = $request->get('search');
-        $filters = $request->input('filters', []);
-        $format = $request->input('format', null);
+        try {
+            $perPage = $request->input('per_page', 10);
+            $search = $request->input('search');
+            $filters = $request->input('filters', []);
 
-        $smsList = $this->instantSMSService->getAllInstantSMS($perPage, $search, $filters);
+            $instantSMSList = $this->instantSMSService->getAllInstantSMS($perPage, $search, $filters);
 
-        return InstantSMSResource::collection($smsList)
-            ->additional([
+            // Return a properly formatted response according to application standards
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Instant SMS list retrieved successfully',
+                'data' => InstantSMSResource::collection($instantSMSList)->collection,
                 'pagination' => [
-                    'total' => $smsList->total(),
-                    'per_page' => $smsList->perPage(),
-                    'current_page' => $smsList->currentPage(),
-                    'last_page' => $smsList->lastPage(),
+                    'total' => $instantSMSList->total(),
+                    'per_page' => $instantSMSList->perPage(),
+                    'current_page' => $instantSMSList->currentPage(),
+                    'last_page' => $instantSMSList->lastPage()
                 ]
             ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 
+    /**
+     * Send an instant SMS
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function send(Request $request)
+    {
+        $validated = $request->validate([
+            'message' => 'required|string|max:160',
+            'contact_ids' => 'required_without:group_ids|array',
+            'contact_ids.*' => 'exists:contacts,id',
+            'group_ids' => 'required_without:contact_ids|array',
+            'group_ids.*' => 'exists:contact_groups,id',
+        ]);
 
+        try {
+            $result = $this->instantSMSService->send($validated);
+
+            if ($result['success']) {
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Instant SMS sent successfully',
+                    'data' => [
+                        'instant_sms' => new InstantSMSResource($result['instant_sms']),
+                        'message_ids' => $result['message_ids'],
+                        'status' => $result['status']
+                    ]
+                ]);
+            }
+
+            return $this->errorResponse(
+                $result['error'] ?? 'Failed to send instant SMS',
+                400
+            );
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get a specific instant SMS
+     *
+     * @param InstantSMS $instantSMS
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function show(InstantSMS $instantSMS)
     {
-        $instantSMS->load(['contacts', 'user', 'groups']);
-
-        return new InstantSMSResource($instantSMS);
+        try {
+            $instantSMS = $this->instantSMSService->getInstantSMS($instantSMS->id);
+            
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Instant SMS retrieved successfully',
+                'data' => new InstantSMSResource($instantSMS)
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 
     /**
-     * Store a newly created instant SMS.
+     * Update delivery statuses for an instant SMS
+     *
+     * @param InstantSMS $instantSMS
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function store(InstantSMSRequest $request)
+    public function updateStatus(InstantSMS $instantSMS)
     {
-        $instantSMS = $this->instantSMSService->create($request->validated());
-        $totalRecipients = $this->instantSMSService->calculateTotalRecipients($request->validated());
+        try {
+            $result = $this->instantSMSService->updateDeliveryStatuses($instantSMS);
 
-        return $this->successResponse([
-            'data' => new InstantSMSResource($instantSMS),
-            'total_recipients' => $totalRecipients
-        ]);
+            if ($result['success']) {
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Delivery statuses updated successfully',
+                    'data' => [
+                        'instant_sms' => new InstantSMSResource($result['instant_sms']),
+                        'updates' => [
+                            'updated' => $result['updated'],
+                            'delivered' => $result['delivered'],
+                            'failed' => $result['failed']
+                        ]
+                    ]
+                ]);
+            }
+
+            return $this->errorResponse(
+                $result['error'] ?? 'Failed to update delivery statuses',
+                500
+            );
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
-
+    
     /**
-     * Update the specified instant SMS.
-     */
-    public function update(InstantSMSRequest $request, InstantSMS $instantSMS)
-    {
-        $updated = $this->instantSMSService->update($instantSMS, $request->validated());
-        $totalRecipients = $this->instantSMSService->calculateTotalRecipients($request->validated());
-
-        return $this->successResponse([
-            'data' => new InstantSMSResource($updated),
-            'total_recipients' => $totalRecipients
-        ]);
-    }
-
-
-    /**
-     * Remove the specified instant SMS.
+     * Delete an instant SMS
+     *
+     * @param InstantSMS $instantSMS
+     * @return \Illuminate\Http\JsonResponse
      */
     public function destroy(InstantSMS $instantSMS)
     {
         try {
-            $this->instantSMSService->delete($instantSMS);
-            return $this->successResponse(null, 'SMS deleted successfully');
+            $instantSMS->delete();
+            
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Instant SMS deleted successfully',
+                'data' => null
+            ]);
         } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 422);
+            return $this->errorResponse($e->getMessage(), 500);
         }
-    }
-
-
-    public function stats(): JsonResponse
-    {
-        $stats = $this->instantSMSService->getStats();
-        return response()->json($stats);
     }
 }

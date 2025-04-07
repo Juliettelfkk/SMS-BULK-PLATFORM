@@ -16,6 +16,11 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         // $schedule->command('inspire')->hourly();
+        
+        // Update SMS statuses every minute
+        $schedule->command('sms:update-statuses')
+                ->everyMinute()
+                ->withoutOverlapping();
     }
 
     /**
@@ -29,4 +34,5 @@ class Kernel extends ConsoleKernel
 
         require base_path('routes/console.php');
     }
+
 }

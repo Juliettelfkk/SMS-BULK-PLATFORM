@@ -164,13 +164,28 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('types', TypeController::class)
         ->middleware('permission:manage_types');
     
-    // Instant SMS
-    Route::prefix('instant-sms')->group(function () {
-        Route::get('/', [InstantSMSController::class, 'index'])->middleware('permission:view_instant_sms');
-        Route::post('/', [InstantSMSController::class, 'store'])->middleware('permission:send_instant_sms');
-        Route::get('/{instantSMS}', [InstantSMSController::class, 'show'])->middleware('permission:view_instant_sms');
-        Route::put('/{instantSMS}', [InstantSMSController::class, 'update'])->middleware('permission:send_instant_sms');
-        Route::delete('/{instantSMS}', [InstantSMSController::class, 'destroy'])->middleware('permission:send_instant_sms');
+
+    // Basic SMS Routes
+    Route::prefix('sms')->group(function() {
+        Route::post('/send', [SMSController::class, 'send'])
+            ->middleware('permission:send_instant_sms');
+        Route::get('/status/{messageId}', [SMSController::class, 'checkStatus'])
+            ->middleware('permission:send_instant_sms');
+    });
+    
+    
+    // Instant SMS Routes
+    Route::prefix('instant-sms')->group(function() {
+        Route::get('/', [InstantSMSController::class, 'index'])
+            ->middleware('permission:view_instant_sms');
+        Route::post('/', [InstantSMSController::class, 'send'])
+            ->middleware('permission:send_instant_sms');
+        Route::get('/{instantSMS}', [InstantSMSController::class, 'show'])
+            ->middleware('permission:view_instant_sms');
+        Route::delete('/{instantSMS}', [InstantSMSController::class, 'destroy'])
+            ->middleware('permission:send_instant_sms');
+        Route::post('/{instantSMS}/update-status', [InstantSMSController::class, 'updateStatus'])
+            ->middleware('permission:send_instant_sms');
     });
     
     // Analytics Routes
