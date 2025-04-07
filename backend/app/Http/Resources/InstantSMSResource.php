@@ -44,14 +44,23 @@ class InstantSMSResource extends JsonResource
             // Include group IDs and groups if they are loaded
             'group_ids' => $this->groups->pluck('id')->toArray(),
             'groups' => $this->whenLoaded('groups', function () {
-                return $this->groups->map(function ($group) {
-                    return [
-                        'id' => $group->id,
-                        'name' => $group->name,
-                        'description' => $group->description,
-                    ];
-                });
+    return $this->groups->map(function ($group) {
+        return [
+            'id' => $group->id,
+            'name' => $group->name,
+            'description' => $group->description,
+            'contacts' => $group->contacts->map(function ($contact) {
+                return [
+                    'id' => $contact->id,
+                    'full_name' => $contact->full_name,
+                    'phone_number' => $contact->phone_number,
+                    'email' => $contact->email,
+                ];
             }),
+        ];
+    });
+}),
+
         ];
     }
 }

@@ -11,6 +11,7 @@ export interface InstantSMS {
   total_recipients?: number;
   completed_recipients?: number;
   failed_recipients?: number;
+  recipient_type?: string;
   user_id?: number;
   created_by?: string;
   sent_at?: string;
@@ -65,9 +66,9 @@ export const InstantSmsService = {
     try {
       const response = await api.get(`/api/instant-sms/${id}`);
       return response.data.data;
-    } catch (error) {
-      console.error(`Error fetching instant SMS with ID ${id}:`, error);
-      throw error;
+    } 
+    catch (error: any) {
+      throw error.response?.data || error;
     }
   },
 

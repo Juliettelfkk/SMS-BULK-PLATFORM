@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\InstantSMSController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SMSController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\TypeController;
 use App\Http\Controllers\Api\UserController;
@@ -32,14 +33,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // Authentication
     Route::post('/logout', [AuthenticationController::class, 'logout']);
     Route::get('/profile', [AuthenticationController::class, 'profile']);
-    
+
     // Dashboard
     Route::prefix('dashboard')->middleware('permission:view_dashboard')->group(function () {
         Route::get('/stats', [DashboardController::class, 'getStats']);
         Route::get('/users-by-role', [DashboardController::class, 'getUsersByRole']);
         Route::get('/recent-activities', [DashboardController::class, 'getRecentActivities']);
     });
-    
+
     // User Management
     Route::prefix('users')->group(function () {
         Route::get('/', [UserController::class, 'index'])->middleware('permission:view_users');
@@ -48,7 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/{user}', [UserController::class, 'update'])->middleware('permission:edit_users');
         Route::delete('/{user}', [UserController::class, 'destroy'])->middleware('permission:delete_users');
     });
-    
+
     // Role Management
     Route::prefix('roles')->group(function () {
         Route::get('/', [RoleController::class, 'index'])->middleware('permission:view_roles');
@@ -56,18 +57,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{role}', [RoleController::class, 'show'])->middleware('permission:view_roles');
         Route::put('/{role}', [RoleController::class, 'update'])->middleware('permission:edit_roles');
         Route::delete('/{role}', [RoleController::class, 'destroy'])->middleware('permission:delete_roles');
-        
+
         // Role Permissions
         Route::post('/{role}/permissions/add', [RoleController::class, 'addPermissions'])
             ->middleware('permission:manage_roles');
         Route::post('/{role}/permissions/remove', [RoleController::class, 'removePermissions'])
             ->middleware('permission:manage_roles');
     });
-    
+
     // Permission Management
     Route::apiResource('permissions', PermissionController::class)
         ->middleware('permission:manage_roles');
-    
+
     // Contact Management
     Route::prefix('contacts')->group(function () {
         Route::get('/', [ContactController::class, 'index'])->middleware('permission:view_contacts');
@@ -75,18 +76,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{contact}', [ContactController::class, 'show'])->middleware('permission:view_contacts');
         Route::put('/{contact}', [ContactController::class, 'update'])->middleware('permission:edit_contacts');
         Route::delete('/{contact}', [ContactController::class, 'destroy'])->middleware('permission:delete_contacts');
-        
+
         // Contact Import/Export
         Route::post('/import', [ContactController::class, 'import'])->middleware('permission:import_contacts');
     });
-    
+
     // File Management - Keep "contact/files" format as shown in error
     Route::post('contact/upload', [ContactController::class, 'upload'])->middleware('permission:import_contacts');
     Route::get('contact/files', [ContactController::class, 'files'])->middleware('permission:view_contacts');
     Route::get('contact/files/{id}', [ContactController::class, 'getFile'])->middleware('permission:view_contacts');
     Route::get('contact/download/{id}', [ContactController::class, 'download'])->middleware('permission:export_contacts');
     Route::get('contact/files/{id}/contacts', [ContactController::class, 'contactsFromFile'])->middleware('permission:view_contacts');
-    
+
     // Contact Groups
     Route::prefix('contact-groups')->group(function () {
         Route::get('/', [ContactGroupController::class, 'index'])->middleware('permission:view_contacts');
@@ -94,13 +95,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{group}', [ContactGroupController::class, 'show'])->middleware('permission:view_contacts');
         Route::put('/{group}', [ContactGroupController::class, 'update'])->middleware('permission:manage_contact_groups');
         Route::delete('/{group}', [ContactGroupController::class, 'destroy'])->middleware('permission:manage_contact_groups');
-        
+
         Route::post('/{group}/contacts/add', [ContactGroupController::class, 'addContacts'])
             ->middleware('permission:manage_contact_groups');
         Route::post('/{group}/contacts/remove', [ContactGroupController::class, 'removeContacts'])
             ->middleware('permission:manage_contact_groups');
     });
-    
+
     // Inside the protected routes section under blacklists group
     Route::prefix('blacklists')->group(function () {
         Route::get('/', [BlacklistController::class, 'index'])->middleware('permission:view_contacts');
@@ -108,14 +109,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{id}', [BlacklistController::class, 'show'])->middleware('permission:view_contacts');
         Route::put('/{id}', [BlacklistController::class, 'update'])->middleware('permission:manage_blacklists');
         Route::delete('/{id}', [BlacklistController::class, 'destroy'])->middleware('permission:manage_blacklists');
-        
+
         // New endpoints for campaign-specific blacklists
         Route::get('/campaign/{campaignId}', [BlacklistController::class, 'getByCampaign'])
             ->middleware('permission:view_contacts');
         Route::get('/campaign/{campaignId}/count', [BlacklistController::class, 'getCountByCampaign'])
             ->middleware('permission:view_contacts');
     });
-    
+
     // Campaign Management
     Route::prefix('campagnes')->group(function () {
         Route::get('/', [CampagneController::class, 'index'])->middleware('permission:view_campaigns');
@@ -123,11 +124,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{campagne}', [CampagneController::class, 'show'])->middleware('permission:view_campaigns');
         Route::put('/{campagne}', [CampagneController::class, 'update'])->middleware('permission:edit_campaigns');
         Route::delete('/{campagne}', [CampagneController::class, 'destroy'])->middleware('permission:delete_campaigns');
-        
+
         // Campaign Recipients and Stats
         Route::get('/{campagne}/stats', [CampagneController::class, 'stats'])->middleware('permission:view_campaigns');
         Route::get('/{campagne}/recipients', [CampagneController::class, 'recipients'])->middleware('permission:view_campaigns');
-        
+
         // Campaign Contacts Management
         Route::post('/{campagne}/contacts', [CampagneController::class, 'addContacts'])
             ->middleware('permission:edit_campaigns');
@@ -137,7 +138,7 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:edit_campaigns');
         Route::post('/{campagne}/add-contact', [CampagneController::class, 'addContact'])
             ->middleware('permission:edit_campaigns');
-        
+
         // Campaign Files Management
         Route::get('/{campagne}/files', [CampagneController::class, 'getContactFiles'])
             ->middleware('permission:view_campaigns');
@@ -147,7 +148,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/{campagne}/files/{fileId}', [CampagneController::class, 'deleteContactFile'])
             ->middleware('permission:edit_campaigns');
     });
-    
+
     // Template Management
     Route::prefix('templates')->group(function () {
         Route::get('/', [TemplateController::class, 'index'])->middleware('permission:view_templates');
@@ -155,15 +156,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{template}', [TemplateController::class, 'show'])->middleware('permission:view_templates');
         Route::put('/{template}', [TemplateController::class, 'update'])->middleware('permission:edit_templates');
         Route::delete('/{template}', [TemplateController::class, 'destroy'])->middleware('permission:delete_templates');
-        
+
         Route::get('/variables/standard', [TemplateController::class, 'getStandardVariables'])
             ->middleware('permission:view_templates');
     });
-    
+
     // Type Management
     Route::apiResource('types', TypeController::class)
         ->middleware('permission:manage_types');
-    
+
 
     // Basic SMS Routes
     Route::prefix('sms')->group(function() {
@@ -172,8 +173,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/status/{messageId}', [SMSController::class, 'checkStatus'])
             ->middleware('permission:send_instant_sms');
     });
-    
-    
+
+
     // Instant SMS Routes
     Route::prefix('instant-sms')->group(function() {
         Route::get('/', [InstantSMSController::class, 'index'])
@@ -187,17 +188,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{instantSMS}/update-status', [InstantSMSController::class, 'updateStatus'])
             ->middleware('permission:send_instant_sms');
     });
-    
+
     // Analytics Routes
     Route::prefix('analytics')->middleware('permission:view_analytics')->group(function () {
         Route::get('/campaign-stats', [AnalyticsController::class, 'getCampaignStats']);
         Route::get('/contact-stats', [AnalyticsController::class, 'getContactStats']);
         Route::get('/template-stats', [AnalyticsController::class, 'getTemplateStats']);
-        
+
         // Report generation routes
         Route::get('/reports/campaign', [AnalyticsController::class, 'generateCampaignReport']);
         Route::get('/reports/contact', [AnalyticsController::class, 'generateContactReport']);
-        
+
         // Export routes - require specific permission
         Route::get('/export/campaign', [AnalyticsController::class, 'exportCampaignReport'])
             ->middleware('permission:view_analytics');
