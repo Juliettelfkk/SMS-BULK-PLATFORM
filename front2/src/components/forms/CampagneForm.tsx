@@ -26,6 +26,7 @@ import {
 import CampaignContactAssignment from "../campaign_components/CampaignContactAssignment";
 import CampaignGroupAssignment from "../campaign_components/CampaignGroupAssignment";
 import CampaignSummary from "../campaign_components/CampaignSummary";
+import cronstrue from "cronstrue";
 import { Contact } from "@/types/types";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -63,7 +64,7 @@ export default function CampagneForm({
     status: campagne?.status || "inactive",
     scheduled_at: campagne?.scheduled_at || "",
     schedule_type: campagne?.schedule_type || "date",
-    cron_expression: campagne?.cron_expression || "* * * * *",
+    cron_expression: campagne?.cron_expression || "",
     contacts: campagne?.contacts?.map((c) => (c as Contact).id).filter((id) => id !== undefined) || [],
     contact_groups: campagne?.contact_groups || [],
     contact_files: [],
@@ -141,6 +142,7 @@ export default function CampagneForm({
     }
   }, [campagne]);
 
+  // Update cronHuman when cron expression changes
 
 
   // Handle mutual exclusivity between template and content
@@ -163,6 +165,7 @@ export default function CampagneForm({
         // Store template variables
         const templateVars = Array.isArray(selectedTemplate.variables) ? selectedTemplate.variables : [];
         setTemplateVariables(templateVars);
+        
         
         // Check if template has non-standard variables
         const nonStandardVars = templateVars.filter(
@@ -224,7 +227,8 @@ export default function CampagneForm({
       // No template or non-standard headers
       setValidationMessage(null);
     }
-  }, [formData.template_id, formData.content, templates, standardVariables, selectedOption, fileHeaders, contactFiles.length]);
+  }, [formData.template_id, formData.content, templates, standardVariables, selectedOption, fileHeaders, contactFiles.length, nonStandardFileHeaders]);
+
   // Validate file headers against template variables
   useEffect(() => {
     if (contactFiles.length > 0 && fileHeaders.length > 0) {
@@ -424,7 +428,22 @@ export default function CampagneForm({
         setLoading(false);
         return;
       }
-    } 
+    } else {
+      if (!formData.cron_expression) {
+        setError("Please provide a cron expression");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        cronstrue.toString(formData.cron_expression);
+      } catch (error) {
+        setError("Please enter a valid cron expression");
+        setLoading(false);
+        return;
+      }
+    }
+
     // Create FormData for file upload
     const submissionData = { ...formData };
 

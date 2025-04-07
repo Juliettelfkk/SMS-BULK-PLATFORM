@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+
 interface CronExpressionBuilderProps {
   value: string;
   onChange: (newExpression: string) => void;
@@ -21,6 +22,9 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
 
   // Simple patterns
   const [simplePattern, setSimplePattern] = useState('hourly');
+  
+  // Prevent update loops with refs
+  const isInternalUpdate = useRef(false);
 
   // Common patterns
   const simplePatterns = [
@@ -88,9 +92,15 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
     { value: '5', label: 'Friday' },
   ];
 
-  // Parse cron expression when value changes
+  // Parse cron expression when value changes from parent
   useEffect(() => {
-    if (value) {
+    // Skip if this was triggered by our own internal update
+    if (isInternalUpdate.current) {
+      isInternalUpdate.current = false;
+      return;
+    }
+    
+    if (value && value !== expression) {
       setExpression(value);
       
       const parts = value.trim().split(' ');
@@ -119,22 +129,25 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
         setHumanReadable('Invalid cron expression');
       }
     }
-  }, [value]);
+  }, [value, simplePatterns]);
 
   // Update cron expression when any component changes
   useEffect(() => {
     const newExpression = `${minute} ${hour} ${dayOfMonth} ${month} ${dayOfWeek}`;
-    if (newExpression !== value) {
+    
+    // Only update if the expression has changed from our current internal state
+    if (newExpression !== expression) {
       setExpression(newExpression);
       
       // Generate human-readable description
       const readableDescription = generateReadableDescription(minute, hour, dayOfMonth, month, dayOfWeek);
       setHumanReadable(readableDescription);
       
+      // Signal that the next value change is coming from us
+      isInternalUpdate.current = true;
+      
       // Call the parent's onChange handler
-      if (onChange) {
-        onChange(newExpression);
-      }
+      onChange(newExpression);
     }
   }, [minute, hour, dayOfMonth, month, dayOfWeek]);
 
@@ -369,10 +382,12 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
             onChange={(e) => {
               const newValue = e.target.value;
               setExpression(newValue);
+              
+              // Skip the automatic parsing - let the parent handle validation
+              isInternalUpdate.current = true;
               if (onChange) {
                 onChange(newValue);
               }
-              // Don't attempt to parse here - let the parent handle validation
             }}
             className="w-full p-2 bg-muted rounded text-sm font-mono"
           />
