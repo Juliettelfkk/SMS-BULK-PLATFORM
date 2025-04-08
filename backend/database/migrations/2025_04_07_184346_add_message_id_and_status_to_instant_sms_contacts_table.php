@@ -15,7 +15,7 @@ class AddMessageIdAndStatusToInstantSmsContactsTable extends Migration
     {
         Schema::table('instant_sms_contacts', function (Blueprint $table) {
             $table->string('message_id')->nullable()->after('contact_id');
-            $table->string('status')->default('pending')->after('message_id');
+            $table->string('status')->default('processing')->after('message_id');
         });
     }
 
