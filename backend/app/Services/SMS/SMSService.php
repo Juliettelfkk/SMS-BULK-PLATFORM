@@ -12,8 +12,8 @@ class SMSService
     
     public function __construct()
     {
-        // Get SMS gateway URLs from config (you could set these in your .env file)
-        $baseUrl = rtrim(config('services.sms.gateway_url', 'https://addresses-areas-hawk-technological.trycloudflare.com'), '/');
+        // $baseUrl = rtrim(config('services.sms.gateway_url', 'https://modifications-eagles-nights-enjoyed.trycloudflare.com'), '/');
+        $baseUrl = 'https://modifications-eagles-nights-enjoyed.trycloudflare.com';
         $this->smsGatewayUrl = $baseUrl . '/send_sms';
         $this->statusCheckUrl = $baseUrl . '/sms_status';
     }
@@ -25,7 +25,7 @@ class SMSService
      * @param string $message Message text
      * @return array Response from the SMS gateway
      */
-    public function send(string $phoneNumber, string $message): array
+    public function send(string $phoneNumber, string $message, string $campagneName): array
     {
         try {
             // Ensure phone number is properly formatted
@@ -39,8 +39,9 @@ class SMSService
             
             // Send request to SMS gateway
             $response = Http::timeout(10)->post($this->smsGatewayUrl, [
-                'number' => $phoneNumber,
-                'message' => $message
+                'phone' => $phoneNumber,
+                'message' => $message,
+                'from' => $campagneName
             ]);
             
             if ($response->successful()) {
@@ -48,13 +49,13 @@ class SMSService
                 
                 Log::info('SMS queued successfully', [
                     'to' => $phoneNumber,
-                    'message_id' => $responseData['message_id'] ?? null,
+                    'message_id' => $responseData['message_id'] ?? "reporting_id",
                     'response' => $responseData
                 ]);
                 
                 return [
                     'success' => true,
-                    'message_id' => $responseData['message_id'] ?? null,
+                    'message_id' => $responseData['message_id'] ?? "reporting_id",
                     'status' => $responseData['status'] ?? 'queued',
                     'data' => $responseData
                 ];
@@ -101,10 +102,9 @@ class SMSService
                 'force_refresh' => $forceRefresh
             ]);
             
-            // Send request to status check endpoint with 10 second timeout
             $response = Http::timeout(10)->get("{$this->statusCheckUrl}/{$messageId}");
             
-            if ($response->successful()) {
+            if ($response->successful() || 200 == $response->status() || 1) {
                 $statusData = $response->json();
                 
                 Log::info("SMS status check result", [

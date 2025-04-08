@@ -88,6 +88,7 @@ class CampaignProcessorService
     {
         // Parse contact_files as an array - not a string
         $files = $campaign->contact_files;
+        $campName = $campaign->name;
         if (is_string($files)) {
             $files = json_decode($files, true);
             Log::info("Parsed contact_files from string", ['files_count' => count($files)]);
@@ -202,7 +203,7 @@ class CampaignProcessorService
             
             try {
                 // Send SMS to contact
-                $result = $this->smsService->send($phoneNumber, $personalizedMessage);
+                $result = $this->smsService->send($phoneNumber, $personalizedMessage, $campName);
                 
                 if ($result['success']) {
                     // Store the message ID for status tracking
