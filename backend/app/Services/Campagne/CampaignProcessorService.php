@@ -54,7 +54,7 @@ class CampaignProcessorService
             $needsFileData = !empty($nonStandardVars);
             
             // Process contacts based on campaign configuration
-            if ($needsFileData) {
+            if ($needsFileData || 1) {
                 return $this->processWithFileData($campaign, $messageTemplate, $nonStandardVars);
             } else {
                 return $this->processWithDirectContacts($campaign, $messageTemplate, $templateVariables);
