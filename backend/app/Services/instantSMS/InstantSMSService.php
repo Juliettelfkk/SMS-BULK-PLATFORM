@@ -109,7 +109,8 @@ class InstantSMSService
                     // Send the SMS
                     $result = $this->smsService->send(
                         $contact->phone_number,
-                        $data['message']
+                        $data['message'],
+                        $data['campaign_name']
                     );
                     
                     if ($result['success']) {
