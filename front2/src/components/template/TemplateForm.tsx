@@ -17,7 +17,6 @@ import {
   Upload,
   FileSpreadsheet,
 } from "lucide-react";
-import { formatDate, set } from "date-fns";
 import {
   Select,
   SelectContent,
@@ -29,6 +28,7 @@ import { DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
 import StandardVariablesButton from "./StandardVariablesButton";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
+import { calculateSmsParts } from "../../../utils/smsUtils";
 
 interface TemplateFormProps {
   template?: Template | null;
@@ -65,6 +65,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
     variables: template?.variables || [],
     created_at: template?.created_at || "",
   });
+  const { parts, maxLength } = calculateSmsParts(
+    formData.content,
+    formData.language || "English"
+  );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inputValue, setInputValue] = useState("");
@@ -264,17 +268,20 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
 
     try {
       const fileExtension = file.name.split(".").pop()?.toLowerCase();
-      
+
       if (fileExtension === "csv") {
         // Handle CSV file
         const reader = new FileReader();
         reader.onload = (event) => {
           const csvText = event.target?.result as string;
-          
+
           Papa.parse(csvText, {
             header: true,
             skipEmptyLines: true,
-            complete: (results: { data: string | any[]; meta: { fields: any; }; }) => {
+            complete: (results: {
+              data: string | any[];
+              meta: { fields: any };
+            }) => {
               if (results.data.length > 0 && results.meta.fields) {
                 // Get unique column headers
                 const headers = results.meta.fields;
@@ -284,10 +291,10 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               }
               setIsProcessingFile(false);
             },
-            error: (error: { message: any; }) => {
+            error: (error: { message: any }) => {
               setError(`Error parsing CSV: ${error.message}`);
               setIsProcessingFile(false);
-            }
+            },
           });
         };
         reader.readAsText(file);
@@ -298,14 +305,14 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
           try {
             const data = new Uint8Array(event.target?.result as ArrayBuffer);
             const workbook = XLSX.read(data, { type: "array" });
-            
+
             // Get the first worksheet
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
-            
+
             // Convert to JSON to extract headers
             const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            
+
             if (jsonData.length > 0) {
               // First row should be headers
               const headers = jsonData[0] as string[];
@@ -318,7 +325,11 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
               setError("No data found in the Excel file.");
             }
           } catch (error) {
-            setError(`Error processing Excel file: ${error instanceof Error ? error.message : String(error)}`);
+            setError(
+              `Error processing Excel file: ${
+                error instanceof Error ? error.message : String(error)
+              }`
+            );
           }
           setIsProcessingFile(false);
         };
@@ -327,40 +338,43 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
         setError("Unsupported file format. Please upload a CSV or Excel file.");
         setIsProcessingFile(false);
       }
-      
+
       // Reset file input to allow selecting the same file again
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
-      
     } catch (error) {
-      setError(`Error processing file: ${error instanceof Error ? error.message : String(error)}`);
+      setError(
+        `Error processing file: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
       setIsProcessingFile(false);
     }
   };
 
   const addVariablesFromColumns = (columns: string[]) => {
     // Filter out empty column names and remove duplicates
-    const validColumns = columns.filter(col => col && col.trim() !== "");
-    
+    const validColumns = columns.filter((col) => col && col.trim() !== "");
+
     // Only add columns that aren't already in variables
     const newVariables = validColumns.filter(
-      col => !formData.variables?.includes(col)
+      (col) => !formData.variables?.includes(col)
     );
-    
+
     if (newVariables.length > 0) {
       toast({
         title: "Variables Added",
         className: "bg-green-500 text-white",
         description: `Added ${newVariables.length} variables from file.`,
       });
-      
-      setFormData(prev => ({
+
+      setFormData((prev) => ({
         ...prev,
         type: "dynamic", // Set to dynamic when we have variables
         variables: Array.isArray(prev.variables)
           ? [...prev.variables, ...newVariables]
-          : [...newVariables]
+          : [...newVariables],
       }));
     } else {
       toast({
@@ -481,7 +495,7 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                   <label className="block text-sm font-medium text-gray-700">
                     Template Variables
                   </label>
-                  
+
                   {/* File Upload Button */}
                   <button
                     type="button"
@@ -494,7 +508,9 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                     ) : (
                       <FileSpreadsheet className="w-4 h-4" />
                     )}
-                    {isProcessingFile ? "Processing..." : "Import from CSV/Excel"}
+                    {isProcessingFile
+                      ? "Processing..."
+                      : "Import from CSV/Excel"}
                   </button>
                   <input
                     type="file"
@@ -540,39 +556,6 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                 </div>
               </div>
             )}
-
-            {/* Content Editor */}
-            <div>
-              <div className="flex justify-between items-center mb-3">
-                <label className="block text-sm font-medium text-gray-700">
-                  Content Editor
-                </label>
-                <div className="flex items-center gap-2">
-                  <StandardVariablesButton
-                    handleDragStart={handleDragStart}
-                    handleKeywordClick={handleKeywordClick}
-                  />
-                  <span className="text-sm text-gray-500">
-                    {formData.content.length}/1024
-                  </span>
-                </div>
-              </div>
-              <textarea
-                ref={textAreaRef}
-                id="content"
-                value={formData.content}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, content: e.target.value }))
-                }
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-                className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-h-[150px] font-mono text-sm placeholder:text-gray-400"
-                placeholder="Type your message here..."
-                required
-              />
-            </div>
-
-            {/* Language Selector */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Language
@@ -599,6 +582,48 @@ const TemplateForm: React.FC<TemplateFormProps> = ({
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Content Editor */}
+            <div>
+              <div className="flex justify-between items-center mb-3">
+                <label className="block text-sm font-medium text-gray-700">
+                  Content Editor
+                </label>
+                <div className="flex items-center gap-2">
+                  <StandardVariablesButton
+                    handleDragStart={handleDragStart}
+                    handleKeywordClick={handleKeywordClick}
+                  />
+                </div>
+              </div>
+              <textarea
+                ref={textAreaRef}
+                id="content"
+                value={formData.content}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, content: e.target.value }))
+                }
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+                className={`w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-h-[150px] font-mono text-sm placeholder:text-gray-400 ${
+                  formData.language === "Arabic" ? "text-right" : "text-left"
+                }`}
+                placeholder="Type your message here..."
+                required
+              />
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-gray-500">
+                {formData.content.length}/{maxLength} 
+              </span>
+              {parts > 1 && (
+                <p className="text-xs text-yellow-500 mt-1 text-right">
+                  Message is too long.
+                </p>
+              )}
+            </div>
+
+            
 
             {/* Form Actions */}
             <div className="flex justify-end gap-3 pt-6 border-t border-gray-100">
