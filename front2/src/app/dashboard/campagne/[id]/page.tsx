@@ -715,71 +715,89 @@ export default function CampaignDetail() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {recipientsLoading ? (
-                <div className="flex justify-center items-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            {campagne.contact_files && campagne.contact_files.length > 0 ? (
+  <div className="text-center p-4 mb-4 bg-gray-50 dark:bg-gray-800 border rounded-md">
+    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+      Contacts imported through a file
+    </h3>
+    <p className="text-sm text-gray-500 dark:text-gray-400">
+      These contacts have been imported via the uploaded file.
+    </p>
+  </div>
+) : null}
+
+{recipientsLoading ? (
+  <div className="flex justify-center items-center py-12">
+    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+  </div>
+) : recipients.length > 0 ? (
+  <div className="rounded-md border overflow-x-auto">
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Contact</TableHead>
+          <TableHead>Phone Number</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Sent At</TableHead>
+          <TableHead>Error</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {recipients.map((recipient: any) => (
+          <TableRow key={recipient.id}>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="bg-primary/10 text-primary">
+                    {recipient.contact?.full_name
+                      ? recipient.contact.full_name.charAt(0).toUpperCase()
+                      : "C"}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <div className="font-medium">
+                    {recipient.contact?.full_name || "No name"}
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {recipient.contact?.email || ""}
+                  </div>
                 </div>
-              ) : recipients.length > 0 ? (
-                <div className="rounded-md border overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Contact</TableHead>
-                        <TableHead>Phone Number</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Sent At</TableHead>
-                        <TableHead>Error</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {recipients.map((recipient: any) => (
-                        <TableRow key={recipient.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Avatar className="h-8 w-8">
-                                <AvatarFallback className="bg-primary/10 text-primary">
-                                  {recipient.contact?.full_name ? recipient.contact.full_name.charAt(0).toUpperCase() : 'C'}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <div className="font-medium">{recipient.contact?.full_name || "No name"}</div>
-                                <div className="text-xs text-gray-500">{recipient.contact?.email || ""}</div>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>{recipient.contact?.phone_number}</TableCell>
-                          <TableCell>
-                            <StatusBadge status={recipient.status} />
-                          </TableCell>
-                          <TableCell>
-                            {recipient.sent_at 
-                              ? new Date(recipient.sent_at).toLocaleString() 
-                              : "Not sent"
-                            }
-                          </TableCell>
-                          <TableCell>
-                            {recipient.error && (
-                              <span className="text-red-500 text-sm">{recipient.error}</span>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              ) : (
-                <div className="text-center p-12 border rounded-md bg-gray-50 dark:bg-gray-800">
-                  <Inbox className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No recipients data available</h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                    There are no detailed recipient records yet. This might be because the campaign hasn't been sent.
-                  </p>
-                  <Button variant="outline" onClick={fetchRecipients}>
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Refresh Data
-                  </Button>
-                </div>
+              </div>
+            </TableCell>
+            <TableCell>
+              {recipient.contact?.phone_number}
+            </TableCell>
+            <TableCell>
+              <StatusBadge status={recipient.status} />
+            </TableCell>
+            <TableCell>
+              {recipient.sent_at
+                ? new Date(recipient.sent_at).toLocaleString()
+                : "Not sent"}
+            </TableCell>
+            <TableCell>
+              {recipient.error && (
+                <span className="text-red-500 text-sm">
+                  {recipient.error}
+                </span>
               )}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </div>
+) : recipients.length === 0 ? (
+  <div className="text-center p-12 border rounded-md bg-gray-50 dark:bg-gray-800">
+    <Inbox className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+   
+    <Button variant="outline" onClick={fetchRecipients}>
+      <RefreshCw className="h-4 w-4 mr-2" />
+      Refresh Data
+    </Button>
+  </div>
+) : null}
+
             </CardContent>
             
             {/* Contact Groups */}
@@ -1122,10 +1140,7 @@ export default function CampaignDetail() {
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                     This campaign doesn't have any contact files uploaded.
                   </p>
-                  <Button onClick={() => setIsEditModalOpen(true)}>
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Files
-                  </Button>
+              
                 </div>
               )}
             </CardContent>
