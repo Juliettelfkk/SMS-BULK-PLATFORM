@@ -164,7 +164,7 @@ const InstantSMSForm: React.FC<InstantSMSFormProps> = ({
       return;
     }
 
-    if (selectedContacts.length === 0 && selectedGroups.length === 0) {
+    if (selectedContacts.length === 0 && selectedGroups.length === 0 && !file && !values.contact_data) {
       setError('At least one contact or group is required.');
       setIsSubmitting(false);
       return;

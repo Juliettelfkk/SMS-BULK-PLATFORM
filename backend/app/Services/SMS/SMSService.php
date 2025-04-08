@@ -4,7 +4,6 @@ namespace App\Services\SMS;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Cache;
 
 class SMSService
 {
@@ -32,8 +31,14 @@ class SMSService
             // Ensure phone number is properly formatted
             $phoneNumber = $this->formatPhoneNumber($phoneNumber);
             
+            // Log the attempt before making the request
+            Log::info('Attempting to send SMS', [
+                'to' => $phoneNumber,
+                'message_length' => strlen($message)
+            ]);
+            
             // Send request to SMS gateway
-            $response = Http::post($this->smsGatewayUrl, [
+            $response = Http::timeout(10)->post($this->smsGatewayUrl, [
                 'number' => $phoneNumber,
                 'message' => $message
             ]);
@@ -82,60 +87,45 @@ class SMSService
     }
     
     /**
-     * Check SMS delivery status
+     * Check SMS delivery status - with forced refresh to bypass cache
      *
      * @param string $messageId The message ID from the send method
+     * @param bool $forceRefresh Whether to bypass cache and force a refresh
      * @return array Status information
      */
-    public function checkStatus(string $messageId): array
+    public function checkStatus(string $messageId, bool $forceRefresh = false): array
     {
         try {
-            // Use cache to avoid too many status check requests
-            $cacheKey = "sms_status_{$messageId}";
+            Log::info("Checking SMS status", [
+                'message_id' => $messageId,
+                'force_refresh' => $forceRefresh
+            ]);
             
-            // If we have a cached final status, return it
-            if (Cache::has($cacheKey)) {
-                $cachedStatus = Cache::get($cacheKey);
-                
-                // Only return from cache if status is final
-                if (in_array($cachedStatus['status'], ['delivered', 'failed'])) {
-                    return [
-                        'success' => true,
-                        'message_id' => $messageId,
-                        'status' => $cachedStatus['status'],
-                        'data' => $cachedStatus,
-                        'from_cache' => true
-                    ];
-                }
-            }
-            
-            // Send request to status check endpoint
-            $response = Http::get("{$this->statusCheckUrl}/{$messageId}");
+            // Send request to status check endpoint with 10 second timeout
+            $response = Http::timeout(10)->get("{$this->statusCheckUrl}/{$messageId}");
             
             if ($response->successful()) {
                 $statusData = $response->json();
                 
-                // Cache the status (longer for final statuses)
-                if (in_array($statusData['status'], ['delivered', 'failed'])) {
-                    // Cache final statuses for a day
-                    Cache::put($cacheKey, $statusData, now()->addDay());
-                } else {
-                    // Cache non-final statuses for a short time
-                    Cache::put($cacheKey, $statusData, now()->addMinutes(1));
-                }
+                Log::info("SMS status check result", [
+                    'message_id' => $messageId,
+                    'status' => $statusData['status'],
+                    'error' => $statusData['error'] ?? null
+                ]);
                 
                 return [
                     'success' => true,
                     'message_id' => $messageId,
                     'status' => $statusData['status'],
+                    'error' => $statusData['error'] ?? null,
                     'data' => $statusData
                 ];
             }
             
             Log::error('Failed to check SMS status', [
                 'message_id' => $messageId,
-                'status' => $response->status(),
-                'response' => $response->json()
+                'status_code' => $response->status(),
+                'response' => $response->body()
             ]);
             
             return [
@@ -159,6 +149,7 @@ class SMSService
             ];
         }
     }
+    
     
     /**
      * Format phone number to ensure it has the correct Algerian format: +213XXXXXXXXX

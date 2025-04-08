@@ -17,8 +17,8 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         
-        // Update SMS statuses every minute
-        $schedule->command('sms:update-statuses')
+        // Update SMS statuses every minute with parallel processing
+        $schedule->command('sms:update-statuses --processes=1000 --hours=48 --debug')
                 ->everyMinute()
                 ->withoutOverlapping();
     }
@@ -35,4 +35,13 @@ class Kernel extends ConsoleKernel
         require base_path('routes/console.php');
     }
 
+    /**
+     * The commands to be registered.
+     *
+     * @var array
+     */
+    protected $commands = [
+        \App\Console\Commands\UpdateSMSStatuses::class,
+        \App\Console\Commands\ProcessSMSChunk::class,
+    ];
 }

@@ -380,21 +380,6 @@ export default function HistoryLog() {
                 Entity : {activityLog.entity_type}
               </p>
 
-              <div className="flex items-center gap-2">
-                <span className="font-medium">IP Address:</span>
-                <span className="font-mono text-gray-600">
-                  {activityLog.changes.ip_address}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    copyToClipboard(activityLog.changes.ip_address || "")
-                  }
-                >
-                  <CopyIcon className="w-4 h-4" />
-                </Button>
-              </div>
             </div>
           </div>
         </div>
