@@ -66,6 +66,7 @@ class InstantSMSController extends Controller
             'contact_ids.*' => 'exists:contacts,id',
             'group_ids' => 'required_without:contact_ids|array',
             'group_ids.*' => 'exists:contact_groups,id',
+            'campaign_id' => 'nullable|exists:campagnes,id',
         ]);
 
         try {

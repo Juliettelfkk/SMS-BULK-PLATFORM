@@ -20,7 +20,7 @@ class InstantSMSService
     }
 
     /**
-     * Send an instant SMS to a single recipient or group
+     * Send an instant SMS to single or multiple recipients
      *
      * @param array $data SMS data including message, contact_ids and/or group_ids
      * @return array Response with the instant SMS record and status
@@ -34,6 +34,7 @@ class InstantSMSService
             // Get contact IDs from both direct contacts and groups
             $contactIds = $data['contact_ids'] ?? [];
             $groupIds = $data['group_ids'] ?? [];
+            $campaignId = $data['campaign_id'] ?? null;
             
             // Validate we have at least some recipients
             if (empty($contactIds) && empty($groupIds)) {
@@ -58,6 +59,11 @@ class InstantSMSService
             $contacts = Contact::whereIn('id', $contactIds)
                 ->whereNotNull('phone_number')
                 ->get();
+
+            // Validate we have contacts to send to
+            if ($contacts->isEmpty()) {
+                throw new \Exception('No valid contacts found. Please check contact_ids or group_ids.');
+            }
             
             // Create the InstantSMS record
             $instantSms = InstantSMS::create([
@@ -66,12 +72,20 @@ class InstantSMSService
                 'total_recipients' => $contacts->count(),
                 'completed_recipients' => 0,
                 'failed_recipients' => 0,
-                'user_id' => Auth::id()
+                'user_id' => Auth::id(),
+                'sent_at' => now()
             ]);
             
             // Associate contacts and groups
             if (!empty($contactIds)) {
-                $instantSms->contacts()->attach($contacts->pluck('id')->toArray());
+                // Build pivot data with campaign_id if provided
+                $pivotData = [];
+                foreach ($contacts->pluck('id')->toArray() as $id) {
+                    $pivotData[$id] = [
+                        'campaign_id' => $campaignId
+                    ];
+                }
+                $instantSms->contacts()->attach($pivotData);
             }
             
             if (!empty($groupIds)) {
@@ -100,20 +114,30 @@ class InstantSMSService
                     
                     if ($result['success']) {
                         // Store the message ID for status tracking
-                        $messageIds[$contact->id] = $result['message_id'];
+                        $messageId = $result['message_id'] ?? null;
                         
-                        // Update pivot with message ID - keep status as pending since it's not delivered yet
-                        $instantSms->contacts()->updateExistingPivot($contact->id, [
-                            'message_id' => $result['message_id'],
-                            'status' => 'pending' // SMS is queued but not delivered yet
-                        ]);
-                        
-                        $sentCount++;
+                        // If we didn't get a message ID, mark as failed
+                        if (empty($messageId)) {
+                            $instantSms->contacts()->updateExistingPivot($contact->id, [
+                                'status' => 'failed',
+                                'error_message' => 'No message ID returned from provider'
+                            ]);
+                            $failedCount++;
+                        } else {
+                            $messageIds[$contact->id] = $messageId;
+                            
+                            // Update pivot with message ID - keep status as pending since it's not delivered yet
+                            $instantSms->contacts()->updateExistingPivot($contact->id, [
+                                'message_id' => $messageId,
+                                'status' => 'pending' // SMS is queued but not delivered yet
+                            ]);
+                            $sentCount++;
+                        }
                     } else {
                         // Record failure
                         $instantSms->contacts()->updateExistingPivot($contact->id, [
                             'status' => 'failed',
-                            'error_message' => $result['error']
+                            'error_message' => $result['error'] ?? 'Unknown error'
                         ]);
                         
                         $failedCount++;
@@ -135,11 +159,13 @@ class InstantSMSService
                 }
             }
             
-            // Update the instant SMS record - status is processing until all are delivered/failed
+            // Determine the overall status
+            $overallStatus = $this->determineOverallStatus($sentCount, $failedCount, $contacts->count());
+            
+            // Update the instant SMS record
             $instantSms->update([
-                'status' => $failedCount === $contacts->count() ? 'failed' : 'processing',
-                'failed_recipients' => $failedCount,
-                'sent_at' => now()
+                'status' => $overallStatus,
+                'failed_recipients' => $failedCount
             ]);
             
             // Commit the transaction
@@ -171,7 +197,36 @@ class InstantSMSService
         }
     }
     
-/**
+    /**
+     * Determine the overall status of an SMS based on delivery counts
+     * 
+     * @param int $sentCount Number of sent messages
+     * @param int $failedCount Number of failed messages
+     * @param int $totalCount Total number of messages
+     * @return string Status code
+     */
+    private function determineOverallStatus(int $sentCount, int $failedCount, int $totalCount): string
+    {
+        // If all messages failed
+        if ($failedCount === $totalCount) {
+            return 'failed';
+        }
+        
+        // If all messages were sent (but may be pending delivery confirmation)
+        if ($sentCount === $totalCount) {
+            return 'processing'; // We still need to check actual delivery status
+        }
+        
+        // If some failed and some sent
+        if ($failedCount > 0 && $sentCount > 0) {
+            return 'partial';
+        }
+        
+        // Default case - if we're still processing or in an indeterminate state
+        return 'processing';
+    }
+
+    /**
      * Update delivery statuses for an instant SMS
      *
      * @param InstantSMS $instantSms
@@ -190,7 +245,10 @@ class InstantSMSService
                 return [
                     'success' => true,
                     'message' => 'No messages with IDs to check',
-                    'updated' => 0
+                    'updated' => 0,
+                    'delivered' => 0,
+                    'failed' => 0,
+                    'instant_sms' => $instantSms->fresh(['contacts', 'groups'])
                 ];
             }
             
@@ -206,7 +264,7 @@ class InstantSMSService
                     continue;
                 }
                 
-                // Check status from Node.js server
+                // Check status from provider
                 $statusResult = $this->smsService->checkStatus($messageId);
                 
                 if ($statusResult['success']) {
@@ -220,7 +278,7 @@ class InstantSMSService
                             ->where('contact_id', $pivotContact->contact_id)
                             ->update([
                                 'status' => $newStatus,
-                                'error' => $error
+                                'error_message' => $error
                             ]);
                         
                         $updatedCount++;
@@ -238,15 +296,30 @@ class InstantSMSService
                 }
             }
             
-            // Recalculate overall InstantSMS status
-            $totalContacts = $pivotContacts->count();
+            // Get current delivery status counts directly from database for accuracy
+            $statusCounts = DB::table('instant_sms_contacts')
+                ->where('instant_sms_id', $instantSms->id)
+                ->select('status', DB::raw('count(*) as count'))
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray();
+            
+            $totalContacts = array_sum($statusCounts);
+            $totalDelivered = $statusCounts['delivered'] ?? 0;
+            $totalFailed = $statusCounts['failed'] ?? 0;
+            $totalProcessing = $totalContacts - $totalDelivered - $totalFailed;
+            
+            // Only update overall status when all messages have been processed (completed/failed)
             $newOverallStatus = 'processing'; // Default status
             
-            if ($failedCount === $totalContacts) {
+            if ($totalContacts === $totalFailed) {
+                // All messages failed
                 $newOverallStatus = 'failed';
-            } elseif ($deliveredCount === $totalContacts) {
+            } elseif ($totalContacts === $totalDelivered) {
+                // All messages delivered successfully
                 $newOverallStatus = 'completed';
-            } elseif ($failedCount > 0) {
+            } elseif ($totalDelivered > 0 && $totalFailed > 0 && $totalProcessing === 0) {
+                // Some delivered, some failed, but none still processing
                 $newOverallStatus = 'partial';
             }
             
@@ -254,8 +327,8 @@ class InstantSMSService
             if ($newOverallStatus !== $instantSms->status) {
                 $instantSms->update([
                     'status' => $newOverallStatus,
-                    'completed_recipients' => $deliveredCount,
-                    'failed_recipients' => $failedCount
+                    'completed_recipients' => $totalDelivered,
+                    'failed_recipients' => $totalFailed
                 ]);
             }
             

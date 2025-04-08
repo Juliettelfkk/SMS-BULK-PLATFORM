@@ -365,7 +365,7 @@ export default function CampagneForm({
            (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
         );
         
-        if (nonStandardVars.length > 0 && selectedOption !== 'file') {
+        if (nonStandardVars.length > 0 && selectedOption !== 'file' && contactFiles.length === 0 && !formData) {
           setError("This template requires contact files. Please upload files with the required headers.");
           setLoading(false);
           return;
