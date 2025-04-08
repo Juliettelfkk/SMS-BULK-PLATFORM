@@ -36,7 +36,7 @@ class SMSService
                 'to' => $phoneNumber,
                 'message_length' => strlen($message)
             ]);
-            $campagneName = preg_replace('/[^A-Za-z0-9]/', '_', $campagneName);
+            $campagneName = preg_replace('/[^A-Za-z0-9]/', '', $campagneName);
             $campagneName = substr($campagneName, 0, 11);
             // Send request to SMS gateway
             $response = Http::timeout(10)->post($this->smsGatewayUrl, [
