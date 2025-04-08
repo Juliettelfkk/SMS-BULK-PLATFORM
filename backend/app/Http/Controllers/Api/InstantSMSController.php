@@ -70,6 +70,15 @@ class InstantSMSController extends Controller
         ]);
 
         try {
+            $campaignName = null;
+            if (!empty($validated['campaign_id'])) {
+                $campaign = \App\Models\Campagne::find($validated['campaign_id']);
+                if ($campaign) {
+                    $campaignName = $campaign->name;
+                    $validated['campaign_name'] = $campaignName;
+                }
+            }
+    
             $result = $this->instantSMSService->send($validated);
 
             if ($result['success']) {
