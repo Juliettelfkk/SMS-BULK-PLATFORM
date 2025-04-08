@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\Campagne\CampaignProcessorService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CampagneRequest;
 use App\Http\Resources\CampagneResource;
@@ -314,6 +315,40 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
             return $this->successResponse(null, 'Contacts attached successfully');
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 422);
+        }
+    }
+        
+    /**
+     * Process and send a campaign to all recipients
+     *
+     * @param Request $request
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function send(Request $request, Campagne $campagne)
+    {
+        try {
+            // Get the campaign processor service from the container
+            $processor = app(CampaignProcessorService::class);
+            
+            // Process the campaign
+            $result = $processor->process($campagne);
+            
+            // Check if processing was successful
+            if ($result['success']) {
+                return $this->successResponse($result, 'Campaign sent successfully');
+            } else {
+                return $this->errorResponse($result['error'], 422);
+            }
+        } catch (\Exception $e) {
+            // Log the error
+            Log::error("Failed to send campaign", [
+                'campaign_id' => $campagne->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return $this->errorResponse($e->getMessage(), 500);
         }
     }
 

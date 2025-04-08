@@ -8,6 +8,8 @@ use App\Models\ContactGroup;
 use App\Models\Template;
 use App\Traits\QueryFilterTrait;
 use App\Services\Contact\ContactImportService;
+use App\Services\SMS\SMSService;
+use App\Services\Campagne\CampaignProcessorService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,12 +23,137 @@ class CampagneService
     use QueryFilterTrait;
 
     protected $contactImportService;
+    protected $smsService;
 
-    public function __construct(ContactImportService $contactImportService)
+    public function __construct(
+        ContactImportService $contactImportService, 
+        SMSService $smsService,
+        CampaignProcessorService $campaignProcessor
+    )
     {
         $this->contactImportService = $contactImportService;
+        $this->smsService = $smsService;
+        $this->campaignProcessor = $campaignProcessor;
     }
 
+    
+    /**
+     * Process a campaign - sending messages to all recipients
+     * 
+     * @param Campagne $campaign The campaign to process
+     * @return array Processing result
+     */
+    public function processCampaign(Campagne $campaign): array
+    {
+        return $this->campaignProcessor->process($campaign);
+    }
+    
+    /**
+     * Get all contacts for a campaign (from direct contacts and groups)
+     * 
+     * @param Campagne $campaign
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    protected function getCampaignContacts(Campagne $campaign)
+    {
+        // Get contact IDs from both direct contacts and groups
+        $contactIds = $campaign->contacts()->pluck('contacts.id')->toArray();
+        
+        // Get contacts from groups if any
+        $groupContactIds = $campaign->ContactGroups()
+            ->with('contacts:id')
+            ->get()
+            ->pluck('contacts.*.id')
+            ->flatten()
+            ->unique()
+            ->toArray();
+        
+        // Combine all contact IDs
+        $allContactIds = array_unique(array_merge($contactIds, $groupContactIds));
+        
+        // Return contacts with valid phone numbers
+        return Contact::whereIn('id', $allContactIds)
+            ->whereNotNull('phone_number')
+            ->get();
+    }
+    
+    /**
+     * Check if a contact has already been processed for this campaign
+     * 
+     * @param Campagne $campaign
+     * @param Contact $contact
+     * @return bool
+     */
+    protected function isContactProcessed(Campagne $campaign, Contact $contact): bool
+    {
+        return $campaign->campaignRecipients()
+            ->where('contact_id', $contact->id)
+            ->exists();
+    }
+    
+    /**
+     * Get message content from template or direct content
+     * 
+     * @param Campagne $campaign
+     * @return string
+     */
+    protected function getMessageContent(Campagne $campaign): string
+    {
+        // If campaign has direct content, use it
+        if (!empty($campaign->content)) {
+            return $campaign->content;
+        }
+        
+        // Otherwise, get content from template
+        if ($campaign->template) {
+            return $campaign->template->content;
+        }
+        
+        // If no content at all, return empty string
+        return '';
+    }
+    
+    /**
+     * Personalize message with contact variables
+     * 
+     * @param string $message
+     * @param Contact $contact
+     * @return string
+     */
+    protected function personalizeMessage(string $message, Contact $contact): string
+    {
+        // Replace standard variables
+        $replacements = [
+            '{full_name}' => $contact->full_name ?? '',
+            '{email}' => $contact->email ?? '',
+            '{phone_number}' => $contact->phone_number ?? '',
+            '{address}' => $contact->address ?? '',
+            '{date}' => now()->format('Y-m-d'),
+            '{time}' => now()->format('H:i'),
+            '{datetime}' => now()->format('Y-m-d H:i'),
+        ];
+        
+        $personalizedMessage = str_replace(
+            array_keys($replacements),
+            array_values($replacements),
+            $message
+        );
+        
+        // Handle additional data if available
+        if (!empty($contact->additional_data) && is_array($contact->additional_data)) {
+            foreach ($contact->additional_data as $key => $value) {
+                $personalizedMessage = str_replace(
+                    '{' . $key . '}',
+                    (string)$value,
+                    $personalizedMessage
+                );
+            }
+        }
+        
+        return $personalizedMessage;
+    }
+
+    // Keep existing methods...
     public function getAllCampagnes($perPage, $search = null, $filters = [])
     {
         $query = Campagne::with(['template', 'contacts', 'creator', 'type'])
@@ -173,8 +300,8 @@ class CampagneService
         $template = Template::find($data['template_id']);
         if (!$template) {
             throw ValidationException::withMessages([
-    'template_id' => ['Selected template not found']
-]); //("Selected template not found");
+                'template_id' => ['Selected template not found']
+            ]);
         }
 
         // Skip validation for templates without variables
@@ -302,7 +429,7 @@ class CampagneService
                 if (!in_array($extension, ['csv', 'xlsx', 'xls'])) {
                     throw ValidationException::withMessages([
                         'template_id' => ["Invalid file extension: {$extension} for file {$originalName}. Only CSV or Excel files are allowed."]
-                    ]); //("Invalid file extension: {$extension} for file {$originalName}. Only CSV or Excel files are allowed.");
+                    ]);
                 }
 
                 // Read file content as binary data
@@ -323,8 +450,8 @@ class CampagneService
                 // Validate that file has phone number column
                 if (!$this->fileHasPhoneNumberColumn($headers)) {
                     throw ValidationException::withMessages([
-    'template_id' => ["File {$originalName} does not contain a valid phone number column. Files must include a column named 'phone_number'"]
-]); //("File {$originalName} does not contain a valid phone number column. Files must include a column named 'phone_number', 'phone', 'mobile', 'telephone', or 'cell'.");
+                        'template_id' => ["File {$originalName} does not contain a valid phone number column. Files must include a column named 'phone_number'"]
+                    ]);
                 }
                 
                 // Validate template compatibility
@@ -332,8 +459,8 @@ class CampagneService
                     $missingVars = $this->getMissingTemplateVars($headers, $nonStandardVars);
                     if (!empty($missingVars)) {
                         throw ValidationException::withMessages([
-    'template_id' => ["File {$originalName} is missing headers required by template: " . implode(', ', $missingVars)]
-]); //("File {$originalName} is missing headers required by template: " . implode(', ', $missingVars));
+                            'template_id' => ["File {$originalName} is missing headers required by template: " . implode(', ', $missingVars)]
+                        ]);
                     }
                 }
                 

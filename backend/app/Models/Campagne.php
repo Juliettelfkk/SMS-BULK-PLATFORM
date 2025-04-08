@@ -16,6 +16,7 @@ class Campagne extends Model
         'type_id',
         'status',
         'scheduled_at',
+        'sent_at',
         'schedule_type',
         'cron_expression',
         'contact_files',
@@ -24,8 +25,16 @@ class Campagne extends Model
 
     protected $casts = [
         'scheduled_at' => 'datetime',
-        'contact_files' => 'array', // This works for both JSON and JSONB
+        'sent_at' => 'datetime',
+        'contact_files' => 'array', // Ensure contact_files is cast to array
     ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array
+     */
+    protected $appends = ['preview_content'];
 
     public function template()
     {
@@ -64,6 +73,14 @@ class Campagne extends Model
     }
 
     /**
+     * Campaign recipients relationship
+     */
+    public function campaignRecipients()
+    {
+        return $this->hasMany(CampagneContact::class, 'campagne_id');
+    }
+
+    /**
      * Add a contact file to the campaign
      * 
      * @param array $fileData File data to store
@@ -71,7 +88,15 @@ class Campagne extends Model
      */
     public function addContactFile(array $fileData)
     {
-        $contactFiles = $this->contact_files ?? [];
+        // Get current files, handle both array and JSON string
+        $contactFiles = $this->contact_files;
+        if (is_string($contactFiles)) {
+            $contactFiles = json_decode($contactFiles, true) ?? [];
+        }
+        
+        if (!is_array($contactFiles)) {
+            $contactFiles = [];
+        }
 
         // Generate a unique ID for this file
         $fileData['id'] = count($contactFiles) > 0 ? max(array_column($contactFiles, 'id')) + 1 : 1;
@@ -79,8 +104,7 @@ class Campagne extends Model
 
         $contactFiles[] = $fileData;
 
-        // Save directly to database as proper JSONB 
-        // This prevents double-encoding issues
+        // Update the model attribute
         $this->contact_files = $contactFiles;
         $this->save();
         
@@ -95,7 +119,15 @@ class Campagne extends Model
      */
     public function removeContactFile(int $fileId)
     {
-        $contactFiles = $this->contact_files ?? [];
+        // Get current files, handle both array and JSON string
+        $contactFiles = $this->contact_files;
+        if (is_string($contactFiles)) {
+            $contactFiles = json_decode($contactFiles, true) ?? [];
+        }
+        
+        if (!is_array($contactFiles)) {
+            return false;
+        }
 
         // Find the file with the matching ID
         $filtered = array_filter($contactFiles, function ($file) use ($fileId) {
@@ -120,7 +152,15 @@ class Campagne extends Model
      */
     public function getContactFile(int $fileId)
     {
-        $contactFiles = $this->contact_files ?? [];
+        // Get current files, handle both array and JSON string
+        $contactFiles = $this->contact_files;
+        if (is_string($contactFiles)) {
+            $contactFiles = json_decode($contactFiles, true) ?? [];
+        }
+        
+        if (!is_array($contactFiles)) {
+            return null;
+        }
 
         foreach ($contactFiles as $file) {
             if ($file['id'] === $fileId) {
@@ -129,13 +169,5 @@ class Campagne extends Model
         }
 
         return null;
-    }
-    
-    /**
-     * Campaign recipients relationship
-     */
-    public function campaignRecipients()
-    {
-        return $this->hasMany(CampagneContact::class, 'campagne_id');
     }
 }

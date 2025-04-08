@@ -16,7 +16,8 @@ class CampagneContact extends Model
         'scheduled_at',
         'delivery_status',
         'error',
-        'batch_id'
+        'batch_id',
+        'provider_message_id'
     ];
     
     protected $casts = [

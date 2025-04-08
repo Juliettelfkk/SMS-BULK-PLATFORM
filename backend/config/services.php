@@ -26,11 +26,11 @@ return [
     ],
 
     'sms' => [
-        'gateway_url' => env('SMS_GATEWAY_URL', 'https://addresses-areas-hawk-technological.trycloudflare.com'),
+        'gateway_url' => env('SMS_GATEWAY_URL', 'https://modifications-eagles-nights-enjoyed.trycloudflare.com'),
         'delivery_check_interval' => env('SMS_DELIVERY_CHECK_INTERVAL', 5), // in seconds
         'max_delivery_checks' => env('SMS_MAX_DELIVERY_CHECKS', 10), // maximum number of status checks
     ],
-    
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

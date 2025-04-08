@@ -28,6 +28,11 @@ class CampagneResource extends JsonResource
                     'fileId' => $file['id']
                 ]);
                 
+                // Ensure total_contacts is present
+                if (!isset($fileData['total_contacts'])) {
+                    $fileData['total_contacts'] = 0;
+                }
+                
                 $formattedFiles[] = $fileData;
             }
         }
@@ -39,12 +44,13 @@ class CampagneResource extends JsonResource
             'template_id' => $this->template_id,
             'type_id' => $this->type_id,
             'status' => $this->status,
-            'scheduled_at' => $this->scheduled_at,
+            'scheduled_at' => $this->scheduled_at ? $this->scheduled_at->format('Y-m-d H:i:s') : null,
+            'sent_at' => $this->sent_at ? $this->sent_at->format('Y-m-d H:i:s') : null,
             'schedule_type' => $this->schedule_type,
             'cron_expression' => $this->cron_expression,
             'preview_content' => $this->preview_content,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->created_at ? $this->created_at->format('Y-m-d H:i:s') : null,
+            'updated_at' => $this->updated_at ? $this->updated_at->format('Y-m-d H:i:s') : null,
             
             // Template relationship
             'template' => $this->whenLoaded('template', function() {
@@ -79,23 +85,13 @@ class CampagneResource extends JsonResource
                     return [
                         'id' => $group->id,
                         'name' => $group->name,
+                        'contacts_count' => $group->relationLoaded('contacts') ? $group->contacts->count() : null,
                     ];
                 });
             }),
             
-            'contacts_count' => $this->whenLoaded('contacts', function() {
-                // Start with explicitly attached contacts
-                $count = $this->contacts->count();
-                
-                // Add contacts from all files
-                if (!empty($this->contact_files)) {
-                    foreach ($this->contact_files as $file) {
-                        $count += $file['total_contacts'] ?? 0;
-                    }
-                }
-                
-                return $count;
-            }, 0),
+            // Combined count that handles all contact sources
+            'contacts_count' => $this->calculateTotalContactsCount(),
             
             // Optional: Include a sample of contacts (first 5)
             'contacts_sample' => $this->whenLoaded('contacts', function() {
@@ -110,6 +106,55 @@ class CampagneResource extends JsonResource
             
             // Replace the entire contact_files array with our formatted version
             'contact_files' => $formattedFiles,
+            
+            // Campaign status statistics
+            'campaign_stats' => $this->whenLoaded('campaignRecipients', function() {
+                $total = $this->campaignRecipients->count();
+                $pending = $this->campaignRecipients->where('status', 'pending')->count();
+                $sent = $this->campaignRecipients->where('status', 'sent')->count();
+                $failed = $this->campaignRecipients->where('status', 'failed')->count();
+                
+                return [
+                    'total' => $total,
+                    'pending' => $pending,
+                    'sent' => $sent,
+                    'failed' => $failed,
+                    'success_rate' => $total > 0 ? round(($sent / $total) * 100, 2) : 0,
+                ];
+            }),
         ];
+    }
+    
+    /**
+     * Calculate the total number of contacts from all sources
+     * 
+     * @return int
+     */
+    protected function calculateTotalContactsCount(): int
+    {
+        $count = 0;
+        
+        // Count direct contacts
+        if ($this->relationLoaded('contacts')) {
+            $count += $this->contacts->count();
+        }
+        
+        // Add contacts from contact groups
+        if ($this->relationLoaded('ContactGroups')) {
+            foreach ($this->ContactGroups as $group) {
+                if ($group->relationLoaded('contacts')) {
+                    $count += $group->contacts->count();
+                }
+            }
+        }
+        
+        // Add contacts from all files
+        if (!empty($this->contact_files)) {
+            foreach ($this->contact_files as $file) {
+                $count += $file['total_contacts'] ?? 0;
+            }
+        }
+        
+        return $count;
     }
 }

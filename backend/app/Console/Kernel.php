@@ -15,10 +15,18 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')->hourly();
+        // Check for campaigns to process every minute
+        $schedule->command('campaigns:process --debug')
+                ->everyMinute()
+                ->withoutOverlapping();
+        
+        // Update campaign message statuses every minute
+        $schedule->command('campaigns:update-statuses --hours=48 --debug')
+                ->everyMinute()
+                ->withoutOverlapping();
         
         // Update SMS statuses every minute with parallel processing
-        $schedule->command('sms:update-statuses --processes=1000 --hours=48 --debug')
+        $schedule->command('sms:update-statuses --processes=20 --hours=48 --debug')
                 ->everyMinute()
                 ->withoutOverlapping();
     }
@@ -42,6 +50,9 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         \App\Console\Commands\UpdateSMSStatuses::class,
-        \App\Console\Commands\ProcessSMSChunk::class,
+        \App\Console\Commands\ProcessScheduledCampaigns::class,
+        \App\Console\Commands\UpdateCampaignStatuses::class,
+        \App\Console\Commands\DebugTemplateCommand::class,
+        // \App\Console\Commands\ProcessSMSChunk::class,
     ];
 }

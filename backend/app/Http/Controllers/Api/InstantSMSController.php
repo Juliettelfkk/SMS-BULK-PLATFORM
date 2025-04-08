@@ -66,9 +66,22 @@ class InstantSMSController extends Controller
             'contact_ids.*' => 'exists:contacts,id',
             'group_ids' => 'required_without:contact_ids|array',
             'group_ids.*' => 'exists:contact_groups,id',
+            'campaign_id' => 'nullable|exists:campagnes,id',
         ]);
 
         try {
+            $campaignName = null;
+            if (!empty($validated['campaign_id'])) {
+                $campaign = \App\Models\Campagne::find($validated['campaign_id']);
+                if ($campaign) {
+                    $campaignName = $campaign->name;
+                    $validated['campaign_name'] = $campaignName;
+                }
+            }
+            if (!$campaignName) {
+                $validated['campaign_name'] = 'Djezzy';
+            }
+    
             $result = $this->instantSMSService->send($validated);
 
             if ($result['success']) {

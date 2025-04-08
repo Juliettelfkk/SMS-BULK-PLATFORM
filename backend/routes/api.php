@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
+
+
 // Public routes
 Route::post('/login', [AuthenticationController::class, 'login']);
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
@@ -124,6 +126,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{campagne}', [CampagneController::class, 'show'])->middleware('permission:view_campaigns');
         Route::put('/{campagne}', [CampagneController::class, 'update'])->middleware('permission:edit_campaigns');
         Route::delete('/{campagne}', [CampagneController::class, 'destroy'])->middleware('permission:delete_campaigns');
+        Route::post('/{campagne}/send', [CampagneController::class, 'send'])->middleware('permission:create_campaigns');
 
         // Campaign Recipients and Stats
         Route::get('/{campagne}/stats', [CampagneController::class, 'stats'])->middleware('permission:view_campaigns');
