@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableColumn } from "@/types/types";
 import { FilterCondition } from './Filtration';
+import TableLoadingState from "./ui/TableLoadingState";
 
 interface TableProps<T extends { id?: number }> {
   columns: TableColumn<T>[];
@@ -313,30 +314,7 @@ export default function DataTable<T extends { id?: number }>({
   }, [columns, hasActions, actionColumnTitle]);
 
   if (loading) {
-    return (
-      <Table>
-        <TableHeader className="bg-primary/5">
-          <TableRow>
-            {tableColumns.map((column, index) => (
-              <TableHead key={index} className="text-primary">
-                {column.header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {[...Array(loadingRowCount)].map((_, rowIndex) => (
-            <TableRow key={rowIndex}>
-              {tableColumns.map((_, colIndex) => (
-                <TableCell key={colIndex}>
-                  <Skeleton className="h-4 w-full" />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
+  return <TableLoadingState tableColumns={tableColumns} loadingRowCount={10} />;
   }
 
   return (

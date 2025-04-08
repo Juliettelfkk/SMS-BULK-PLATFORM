@@ -121,6 +121,7 @@ export interface RoleData {
 // Add this to your types.ts file or update your existing TableColumn type
 
 export interface TableColumn<T> {
+  width?: any;
   header: string;
   key?: string;
   accessorKey?: string;
