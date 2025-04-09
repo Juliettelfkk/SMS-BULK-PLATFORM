@@ -253,27 +253,10 @@ export default function ContactPage() {
             </div>
 
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors">
+              
+                <button className=" w-8 h-8 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 transition-colors" onClick={() => openContactModal()}>
                   <PlusIcon className="w-6 h-6 text-black" />
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-white">
-                <DropdownMenuItem
-                  onClick={() => openContactModal()}
-                  className="cursor-pointer hover:bg-secondary transition-colors"
-                >
-                  <UsersIcon className="w-4 h-4 mr-2" />
-                  Add Contact
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => openGroupModal()}
-                  className="cursor-pointer hover:bg-secondary transition-colors"
-                >
-                  <UsersIcon className="w-4 h-4 mr-2" />
-                  Create Group
-                </DropdownMenuItem>
-              </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>

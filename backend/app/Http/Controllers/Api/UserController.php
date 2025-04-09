@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\Role; // Assuming Role model is used
 use Illuminate\Http\Request;
 use App\Traits\ApiResponse;
-use App\Exports\BaseExport;
 use Illuminate\Http\JsonResponse;
 
 class UserController extends Controller
@@ -34,7 +33,7 @@ class UserController extends Controller
             // If a format is requested, export the data
             if ($format && in_array($format, ['csv', 'xlsx'])) {
                 // Call the export method from BaseExport
-                return (new BaseExport())->export(User::class, $format);
+                return (new \App\Exports\BaseExport())->export(User::class, $format);
             }
             // Fetch users via the UserService with filters
             $users = $this->userService->getAllUsers($searchTerm, $perPage, $filters);

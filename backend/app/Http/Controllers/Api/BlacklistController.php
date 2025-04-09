@@ -27,7 +27,13 @@ class BlacklistController extends Controller
             $perPage = $request->input('per_page', 10);
             $search = $request->input('search');
             $filters = $request->input('filters', []);
+            $format = $request->input('format', null); // Get format (csv or xlsx)
 
+            // If a format is requested, export the data
+            if ($format && in_array($format, ['csv', 'xlsx'])) {
+                // Call the export method from BaseExport
+                return (new \App\Exports\BaseExport())->export(User::class, $format);
+            }
             $blacklists = $this->blacklistService->getAllBlacklists($perPage, $search, $filters);
             
             // Now add all_campaigns to each item in the blacklist

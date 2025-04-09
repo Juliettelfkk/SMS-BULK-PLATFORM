@@ -4,6 +4,7 @@ namespace App\Services\Campagne;
 
 use App\Models\Campagne;
 use App\Models\Contact;
+use App\Models\Blacklist;
 use App\Models\Template;
 use App\Services\SMS\SMSService;
 use Illuminate\Support\Facades\DB;
@@ -30,8 +31,18 @@ class CampaignProcessorService
         
         try {
             Log::info("Processing campaign #{$campaign->id}", [
-                'name' => $campaign->name
+                'name' => $campaign->name,
+                'status' => $campaign->status
             ]);
+            
+            // Check if campaign is active before processing
+            if ($campaign->status !== 'active') {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'error' => 'Campaign is not active. Only active campaigns can be processed.'
+                ];
+            }
             
             // Determine message template/content
             $messageTemplate = $this->getMessageTemplate($campaign);
@@ -54,7 +65,7 @@ class CampaignProcessorService
             $needsFileData = !empty($nonStandardVars);
             
             // Process contacts based on campaign configuration
-            if ($needsFileData || 1) {
+            if ($needsFileData) {
                 return $this->processWithFileData($campaign, $messageTemplate, $nonStandardVars);
             } else {
                 return $this->processWithDirectContacts($campaign, $messageTemplate, $templateVariables);
@@ -96,12 +107,176 @@ class CampaignProcessorService
         
         // Verify we have contact files
         if (empty($files) || !is_array($files)) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'error' => 'This template requires non-standard variables: ' . implode(', ', $nonStandardVars) . 
-                           ', but no contact files were found.'
-            ];
+            // Instead of error, check if we have non-standard variables
+            if (!empty($nonStandardVars)) {
+                Log::warning("Campaign requires non-standard variables but no files found. Checking if we can use direct contacts.", [
+                    'campaign_id' => $campaign->id,
+                    'non_standard_vars' => $nonStandardVars
+                ]);
+                
+                // Get direct contacts from the database
+                $contacts = $this->getCampaignContacts($campaign);
+                
+                if ($contacts->isEmpty()) {
+                    DB::rollBack();
+                    return [
+                        'success' => false,
+                        'error' => 'This template requires non-standard variables: ' . implode(', ', $nonStandardVars) . 
+                                ', but no contact files or direct contacts were found.'
+                    ];
+                }
+                
+                // Process with direct contacts using standard variables
+                Log::info("Falling back to direct contacts", [
+                    'campaign_id' => $campaign->id,
+                    'contact_count' => $contacts->count()
+                ]);
+                
+                // Variables for tracking
+                $sentCount = 0;
+                $failedCount = 0;
+                $messageIds = [];
+                
+                // Process each contact
+                foreach ($contacts as $contact) {
+                    // Skip if contact is blacklisted
+                    if ($this->isContactBlacklisted($campaign, $contact->phone_number)) {
+                        Log::info("Skipping blacklisted contact", [
+                            'campaign_id' => $campaign->id,
+                            'contact_id' => $contact->id,
+                            'phone' => $contact->phone_number
+                        ]);
+                        continue;
+                    }
+                    
+                    // Personalize message with standard variables only
+                    $personalizedMessage = $this->personalizeMessage($messageTemplate, $contact, 
+                                        array_diff($this->extractTemplateVariables($messageTemplate), $nonStandardVars));
+                    
+                    try {
+                        // Send SMS to contact
+                        $result = $this->smsService->send($contact->phone_number, $personalizedMessage, $campName);
+                        
+                        if ($result['success']) {
+                            // Store the message ID for status tracking
+                            $messageId = $result['message_id'] ?? null;
+                            
+                            // Check if contact already has a record
+                            $existingRecord = $campaign->campaignRecipients()
+                                ->where('contact_id', $contact->id)
+                                ->first();
+                                
+                            if ($existingRecord) {
+                                // Update existing record
+                                $existingRecord->update([
+                                    'status' => empty($messageId) ? 'failed' : 'sent',
+                                    'sent_at' => now(),
+                                    'scheduled_at' => $campaign->scheduled_at,
+                                    'delivery_status' => empty($messageId) ? 'failed' : 'sent',
+                                    'provider_message_id' => $messageId,
+                                    'error' => empty($messageId) ? 'No message ID returned' : null
+                                ]);
+                                
+                                $campaignContact = $existingRecord;
+                            } else {
+                                // Create new record
+                                $campaignContact = $campaign->campaignRecipients()->create([
+                                    'contact_id' => $contact->id,
+                                    'status' => empty($messageId) ? 'failed' : 'sent',
+                                    'sent_at' => now(),
+                                    'scheduled_at' => $campaign->scheduled_at,
+                                    'delivery_status' => empty($messageId) ? 'failed' : 'sent',
+                                    'provider_message_id' => $messageId,
+                                    'error' => empty($messageId) ? 'No message ID returned' : null
+                                ]);
+                            }
+                            
+                            if (!empty($messageId)) {
+                                $messageIds[$contact->id] = $messageId;
+                                $sentCount++;
+                            } else {
+                                $failedCount++;
+                            }
+                        } else {
+                            // Record failure - check if contact already has a record
+                            $existingRecord = $campaign->campaignRecipients()
+                                ->where('contact_id', $contact->id)
+                                ->first();
+                                
+                            if ($existingRecord) {
+                                // Update existing record
+                                $existingRecord->update([
+                                    'status' => 'failed',
+                                    'sent_at' => now(),
+                                    'scheduled_at' => $campaign->scheduled_at,
+                                    'delivery_status' => 'failed',
+                                    'error' => $result['error'] ?? 'Unknown error'
+                                ]);
+                            } else {
+                                // Create new record
+                                $campaign->campaignRecipients()->create([
+                                    'contact_id' => $contact->id,
+                                    'status' => 'failed',
+                                    'sent_at' => now(),
+                                    'scheduled_at' => $campaign->scheduled_at,
+                                    'delivery_status' => 'failed',
+                                    'error' => $result['error'] ?? 'Unknown error'
+                                ]);
+                            }
+                            
+                            $failedCount++;
+                        }
+                    } catch (\Exception $e) {
+                        Log::error("Error sending campaign SMS to contact", [
+                            'campaign_id' => $campaign->id,
+                            'contact_id' => $contact->id,
+                            'phone' => $contact->phone_number,
+                            'error' => $e->getMessage()
+                        ]);
+                        
+                        // Record failure - check if contact already has a record
+                        $existingRecord = $campaign->campaignRecipients()
+                            ->where('contact_id', $contact->id)
+                            ->first();
+                            
+                        if ($existingRecord) {
+                            // Update existing record
+                            $existingRecord->update([
+                                'status' => 'failed',
+                                'sent_at' => now(),
+                                'scheduled_at' => $campaign->scheduled_at,
+                                'delivery_status' => 'failed',
+                                'error' => $e->getMessage()
+                            ]);
+                        } else {
+                            // Create new record
+                            $campaign->campaignRecipients()->create([
+                                'contact_id' => $contact->id,
+                                'status' => 'failed',
+                                'sent_at' => now(),
+                                'scheduled_at' => $campaign->scheduled_at,
+                                'delivery_status' => 'failed',
+                                'error' => $e->getMessage()
+                            ]);
+                        }
+                        
+                        $failedCount++;
+                    }
+                }
+                
+                // Update campaign status
+                $campaign->sent_at = now();
+                $campaign->save();
+                
+                DB::commit();
+                
+                return [
+                    'success' => true,
+                    'sent_count' => $sentCount,
+                    'failed_count' => $failedCount,
+                    'message_ids' => $messageIds
+                ];
+            }
         }
         
         // Variables for tracking
@@ -196,11 +371,16 @@ class CampaignProcessorService
                 ]
             );
             
-            // Skip if contact is already processed
-            if ($this->isContactProcessed($campaign, $contact)) {
-                continue;
+            // Skip if contact is blacklisted
+            if ($this->isContactBlacklisted($campaign, $phoneNumber)) {
+                // Log that this contact was skipped due to blacklist
+                Log::info("Skipping blacklisted contact", [
+                    'campaign_id' => $campaign->id,
+                    'phone' => $phoneNumber
+                ]);
+                continue; // Skip to next contact
             }
-            
+
             try {
                 // Send SMS to contact
                 $result = $this->smsService->send($phoneNumber, $personalizedMessage, $campName);
@@ -209,16 +389,35 @@ class CampaignProcessorService
                     // Store the message ID for status tracking
                     $messageId = $result['message_id'] ?? null;
                     
-                    // Create campaign contact record with appropriate status
-                    $campaignContact = $campaign->campaignRecipients()->create([
-                        'contact_id' => $contact->id,
-                        'status' => empty($messageId) ? 'failed' : 'pending',
-                        'sent_at' => now(),
-                        'scheduled_at' => $campaign->scheduled_at,
-                        'delivery_status' => empty($messageId) ? 'failed' : 'pending',
-                        'provider_message_id' => $messageId,
-                        'error' => empty($messageId) ? 'No message ID returned' : null
-                    ]);
+                    // Check if contact already has a record
+                    $existingRecord = $campaign->campaignRecipients()
+                        ->where('contact_id', $contact->id)
+                        ->first();
+                        
+                    if ($existingRecord) {
+                        // Update existing record
+                        $existingRecord->update([
+                            'status' => empty($messageId) ? 'failed' : 'sent',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => empty($messageId) ? 'failed' : 'sent',
+                            'provider_message_id' => $messageId,
+                            'error' => empty($messageId) ? 'No message ID returned' : null
+                        ]);
+                        
+                        $campaignContact = $existingRecord;
+                    } else {
+                        // Create new record
+                        $campaignContact = $campaign->campaignRecipients()->create([
+                            'contact_id' => $contact->id,
+                            'status' => empty($messageId) ? 'failed' : 'sent',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => empty($messageId) ? 'failed' : 'sent',
+                            'provider_message_id' => $messageId,
+                            'error' => empty($messageId) ? 'No message ID returned' : null
+                        ]);
+                    }
                     
                     if (!empty($messageId)) {
                         $messageIds[$contact->id] = $messageId;
@@ -227,15 +426,31 @@ class CampaignProcessorService
                         $failedCount++;
                     }
                 } else {
-                    // Record failure
-                    $campaign->campaignRecipients()->create([
-                        'contact_id' => $contact->id,
-                        'status' => 'failed',
-                        'sent_at' => now(),
-                        'scheduled_at' => $campaign->scheduled_at,
-                        'delivery_status' => 'failed',
-                        'error' => $result['error'] ?? 'Unknown error'
-                    ]);
+                    // Record failure - check if contact already has a record
+                    $existingRecord = $campaign->campaignRecipients()
+                        ->where('contact_id', $contact->id)
+                        ->first();
+                        
+                    if ($existingRecord) {
+                        // Update existing record
+                        $existingRecord->update([
+                            'status' => 'failed',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => 'failed',
+                            'error' => $result['error'] ?? 'Unknown error'
+                        ]);
+                    } else {
+                        // Create new record
+                        $campaign->campaignRecipients()->create([
+                            'contact_id' => $contact->id,
+                            'status' => 'failed',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => 'failed',
+                            'error' => $result['error'] ?? 'Unknown error'
+                        ]);
+                    }
                     
                     $failedCount++;
                 }
@@ -248,14 +463,31 @@ class CampaignProcessorService
                 
                 // Record failure if contact exists
                 if ($contact->id) {
-                    $campaign->campaignRecipients()->create([
-                        'contact_id' => $contact->id,
-                        'status' => 'failed',
-                        'sent_at' => now(),
-                        'scheduled_at' => $campaign->scheduled_at,
-                        'delivery_status' => 'failed',
-                        'error' => $e->getMessage()
-                    ]);
+                    // Check if contact already has a record
+                    $existingRecord = $campaign->campaignRecipients()
+                        ->where('contact_id', $contact->id)
+                        ->first();
+                        
+                    if ($existingRecord) {
+                        // Update existing record
+                        $existingRecord->update([
+                            'status' => 'failed',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => 'failed',
+                            'error' => $e->getMessage()
+                        ]);
+                    } else {
+                        // Create new record
+                        $campaign->campaignRecipients()->create([
+                            'contact_id' => $contact->id,
+                            'status' => 'failed',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => 'failed',
+                            'error' => $e->getMessage()
+                        ]);
+                    }
                 }
                 
                 $failedCount++;
@@ -264,12 +496,6 @@ class CampaignProcessorService
         
         // Update campaign status
         $campaign->sent_at = now();
-        
-        // If it's a one-time campaign, mark it as inactive once sent
-        if ($campaign->schedule_type === 'date') {
-            $campaign->status = 'inactive';
-        }
-        
         $campaign->save();
         
         DB::commit();
@@ -307,11 +533,17 @@ class CampaignProcessorService
         $sentCount = 0;
         $failedCount = 0;
         $messageIds = [];
+        $campName = $campaign->name;
         
         // Process each contact
         foreach ($contacts as $contact) {
-            // Skip if contact is already processed
-            if ($this->isContactProcessed($campaign, $contact)) {
+            // Skip if contact is blacklisted
+            if ($this->isContactBlacklisted($campaign, $contact->phone_number)) {
+                Log::info("Skipping blacklisted contact", [
+                    'campaign_id' => $campaign->id,
+                    'contact_id' => $contact->id,
+                    'phone' => $contact->phone_number
+                ]);
                 continue;
             }
             
@@ -322,23 +554,43 @@ class CampaignProcessorService
                 // Send SMS to contact
                 $result = $this->smsService->send(
                     $contact->phone_number,
-                    $personalizedMessage
+                    $personalizedMessage,
+                    $campName
                 );
                 
                 if ($result['success']) {
                     // Store the message ID for status tracking
                     $messageId = $result['message_id'] ?? null;
                     
-                    // Create campaign contact record with appropriate status
-                    $campaignContact = $campaign->campaignRecipients()->create([
-                        'contact_id' => $contact->id,
-                        'status' => empty($messageId) ? 'failed' : 'pending',
-                        'sent_at' => now(),
-                        'scheduled_at' => $campaign->scheduled_at,
-                        'delivery_status' => empty($messageId) ? 'failed' : 'pending',
-                        'provider_message_id' => $messageId,
-                        'error' => empty($messageId) ? 'No message ID returned' : null
-                    ]);
+                    // Check if contact already has a record
+                    $existingRecord = $campaign->campaignRecipients()
+                        ->where('contact_id', $contact->id)
+                        ->first();
+                        
+                    if ($existingRecord) {
+                        // Update existing record
+                        $existingRecord->update([
+                            'status' => empty($messageId) ? 'failed' : 'sent',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => empty($messageId) ? 'failed' : 'sent',
+                            'provider_message_id' => $messageId,
+                            'error' => empty($messageId) ? 'No message ID returned' : null
+                        ]);
+                        
+                        $campaignContact = $existingRecord;
+                    } else {
+                        // Create new record
+                        $campaignContact = $campaign->campaignRecipients()->create([
+                            'contact_id' => $contact->id,
+                            'status' => empty($messageId) ? 'failed' : 'sent',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => empty($messageId) ? 'failed' : 'sent',
+                            'provider_message_id' => $messageId,
+                            'error' => empty($messageId) ? 'No message ID returned' : null
+                        ]);
+                    }
                     
                     if (!empty($messageId)) {
                         $messageIds[$contact->id] = $messageId;
@@ -347,15 +599,31 @@ class CampaignProcessorService
                         $failedCount++;
                     }
                 } else {
-                    // Record failure
-                    $campaign->campaignRecipients()->create([
-                        'contact_id' => $contact->id,
-                        'status' => 'failed',
-                        'sent_at' => now(),
-                        'scheduled_at' => $campaign->scheduled_at,
-                        'delivery_status' => 'failed',
-                        'error' => $result['error'] ?? 'Unknown error'
-                    ]);
+                    // Record failure - check if contact already has a record
+                    $existingRecord = $campaign->campaignRecipients()
+                        ->where('contact_id', $contact->id)
+                        ->first();
+                        
+                    if ($existingRecord) {
+                        // Update existing record
+                        $existingRecord->update([
+                            'status' => 'failed',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => 'failed',
+                            'error' => $result['error'] ?? 'Unknown error'
+                        ]);
+                    } else {
+                        // Create new record
+                        $campaign->campaignRecipients()->create([
+                            'contact_id' => $contact->id,
+                            'status' => 'failed',
+                            'sent_at' => now(),
+                            'scheduled_at' => $campaign->scheduled_at,
+                            'delivery_status' => 'failed',
+                            'error' => $result['error'] ?? 'Unknown error'
+                        ]);
+                    }
                     
                     $failedCount++;
                 }
@@ -367,15 +635,31 @@ class CampaignProcessorService
                     'error' => $e->getMessage()
                 ]);
                 
-                // Record failure
-                $campaign->campaignRecipients()->create([
-                    'contact_id' => $contact->id,
-                    'status' => 'failed',
-                    'sent_at' => now(),
-                    'scheduled_at' => $campaign->scheduled_at,
-                    'delivery_status' => 'failed',
-                    'error' => $e->getMessage()
-                ]);
+                // Record failure - check if contact already has a record
+                $existingRecord = $campaign->campaignRecipients()
+                    ->where('contact_id', $contact->id)
+                    ->first();
+                    
+                if ($existingRecord) {
+                    // Update existing record
+                    $existingRecord->update([
+                        'status' => 'failed',
+                        'sent_at' => now(),
+                        'scheduled_at' => $campaign->scheduled_at,
+                        'delivery_status' => 'failed',
+                        'error' => $e->getMessage()
+                    ]);
+                } else {
+                    // Create new record
+                    $campaign->campaignRecipients()->create([
+                        'contact_id' => $contact->id,
+                        'status' => 'failed',
+                        'sent_at' => now(),
+                        'scheduled_at' => $campaign->scheduled_at,
+                        'delivery_status' => 'failed',
+                        'error' => $e->getMessage()
+                    ]);
+                }
                 
                 $failedCount++;
             }
@@ -383,12 +667,6 @@ class CampaignProcessorService
         
         // Update campaign status
         $campaign->sent_at = now();
-        
-        // If it's a one-time campaign, mark it as inactive once sent
-        if ($campaign->schedule_type === 'date') {
-            $campaign->status = 'inactive';
-        }
-        
         $campaign->save();
         
         DB::commit();
@@ -401,6 +679,33 @@ class CampaignProcessorService
         ];
     }
     
+/**
+ * Check if contact is blacklisted for the campaign
+ * 
+ * @param Campagne $campaign
+ * @param string $phoneNumber
+ * @return bool
+ */
+protected function isContactBlacklisted(Campagne $campaign, $phoneNumber): bool
+{
+    // Check global blacklist (block_all_campaigns = true)
+    $globallyBlacklisted = \App\Models\Blacklist::where('phone_number', $phoneNumber)
+        ->where('block_all_campaigns', true)
+        ->exists();
+        
+    if ($globallyBlacklisted) {
+        return true;
+    }
+    
+    // Check campaign-specific blacklist
+    $campaignBlacklisted = \App\Models\Blacklist::where('phone_number', $phoneNumber)
+        ->where('campaign_id', $campaign->id)
+        ->where('block_all_campaigns', false)
+        ->exists();
+        
+    return $campaignBlacklisted;
+}
+
     /**
      * Extract variables from template
      * 

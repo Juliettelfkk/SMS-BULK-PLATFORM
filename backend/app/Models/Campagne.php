@@ -20,13 +20,15 @@ class Campagne extends Model
         'schedule_type',
         'cron_expression',
         'contact_files',
-        'created_by'
+        'created_by',
+        'last_executed_at' // Add this new field
     ];
 
     protected $casts = [
         'scheduled_at' => 'datetime',
         'sent_at' => 'datetime',
-        'contact_files' => 'array', // Ensure contact_files is cast to array
+        'last_executed_at' => 'datetime', // Add this new field
+        'contact_files' => 'array',
     ];
 
     /**
@@ -35,6 +37,37 @@ class Campagne extends Model
      * @var array
      */
     protected $appends = ['preview_content'];
+
+    /**
+     * Get whether this campaign is scheduled
+     *
+     * @return bool
+     */
+    public function getIsScheduledAttribute()
+    {
+        return $this->status === 'active' && 
+               (($this->schedule_type === 'date' && $this->scheduled_at) || 
+                ($this->schedule_type === 'cron' && $this->cron_expression));
+    }
+
+    /**
+     * Get formatted next execution time based on cron expression
+     *
+     * @return string|null
+     */
+    public function getNextExecutionAttribute()
+    {
+        if ($this->schedule_type !== 'cron' || empty($this->cron_expression)) {
+            return null;
+        }
+
+        try {
+            $cron = new \Cron\CronExpression($this->cron_expression);
+            return $cron->getNextRunDate()->format('Y-m-d H:i:s');
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
 
     public function template()
     {

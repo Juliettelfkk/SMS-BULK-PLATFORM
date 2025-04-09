@@ -22,7 +22,13 @@ class ActivityLogController extends Controller
         $perPage = $request->input('per_page', 10);
         $searchTerm = $request->input('search', null);
         $filters = $request->input('filters', []);
+        $format = $request->input('format', null); // Get format (csv or xlsx)
 
+        // If a format is requested, export the data
+        if ($format && in_array($format, ['csv', 'xlsx'])) {
+            // Call the export method from BaseExport
+            return (new \App\Exports\BaseExport())->export(User::class, $format);
+        }
         $activityLogs = $this->activityLogService->getAllActivityLogs($perPage, $searchTerm, $filters);
 
 

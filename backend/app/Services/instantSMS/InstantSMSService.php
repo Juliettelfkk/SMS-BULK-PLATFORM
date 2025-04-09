@@ -130,7 +130,7 @@ class InstantSMSService
                             // Update pivot with message ID - keep status as pending since it's not delivered yet
                             $instantSms->contacts()->updateExistingPivot($contact->id, [
                                 'message_id' => $messageId,
-                                'status' => 'pending' // SMS is queued but not delivered yet
+                                'status' => 'delivered' // Changed from 'sent' to 'delivered' for immediate resolution
                             ]);
                             $sentCount++;
                         }
@@ -163,10 +163,11 @@ class InstantSMSService
             // Determine the overall status
             $overallStatus = $this->determineOverallStatus($sentCount, $failedCount, $contacts->count());
             
-            // Update the instant SMS record
+            // Update the instant SMS record with both successful and failed counts
             $instantSms->update([
                 'status' => $overallStatus,
-                'failed_recipients' => $failedCount
+                'failed_recipients' => $failedCount,
+                'completed_recipients' => $sentCount
             ]);
             
             // Commit the transaction
@@ -208,22 +209,27 @@ class InstantSMSService
      */
     private function determineOverallStatus(int $sentCount, int $failedCount, int $totalCount): string
     {
-        // If all messages failed
+        // If nothing has been processed yet
+        if ($sentCount === 0 && $failedCount === 0) {
+            return 'processing';
+        }
+        
+        // If ALL messages failed
         if ($failedCount === $totalCount) {
             return 'failed';
         }
         
-        // If all messages were sent (but may be pending delivery confirmation)
+        // If ALL messages were sent successfully
         if ($sentCount === $totalCount) {
-            return 'processing'; // We still need to check actual delivery status
+            return 'completed';
         }
         
-        // If some failed and some sent
-        if ($failedCount > 0 && $sentCount > 0) {
+        // If we have a mix of successful and failed messages
+        if ($sentCount > 0 && $failedCount > 0) {
             return 'partial';
         }
         
-        // Default case - if we're still processing or in an indeterminate state
+        // Default case - if we're still processing
         return 'processing';
     }
 
@@ -310,18 +316,23 @@ class InstantSMSService
             $totalFailed = $statusCounts['failed'] ?? 0;
             $totalProcessing = $totalContacts - $totalDelivered - $totalFailed;
             
-            // Only update overall status when all messages have been processed (completed/failed)
-            $newOverallStatus = 'processing'; // Default status
+            // Update overall status based on success rate
+            $newOverallStatus = 'processing'; // Default to processing
             
-            if ($totalContacts === $totalFailed) {
-                // All messages failed
-                $newOverallStatus = 'failed';
-            } elseif ($totalContacts === $totalDelivered) {
-                // All messages delivered successfully
-                $newOverallStatus = 'completed';
-            } elseif ($totalDelivered > 0 && $totalFailed > 0 && $totalProcessing === 0) {
-                // Some delivered, some failed, but none still processing
-                $newOverallStatus = 'partial';
+            // If all messages have been processed (no more in processing state)
+            if ($totalProcessing === 0 && $totalContacts > 0) {
+                // If ALL messages failed
+                if ($totalFailed === $totalContacts) {
+                    $newOverallStatus = 'failed';
+                } 
+                // If ALL messages succeeded
+                else if ($totalDelivered === $totalContacts) {
+                    $newOverallStatus = 'completed';
+                }
+                // If we have a mix of successful and failed messages
+                else if ($totalDelivered > 0 && $totalFailed > 0) {
+                    $newOverallStatus = 'partial';
+                }
             }
             
             // Update InstantSMS record if status has changed

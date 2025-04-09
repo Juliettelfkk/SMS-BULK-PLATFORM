@@ -27,34 +27,9 @@ class CampagneController extends Controller
     {
         $this->campagneService = $campagneService;
     }
-/**
- * Import contacts from a file previously uploaded to the campaign
- */
-public function importContactsFromFile(Request $request, Campagne $campagne, $fileId)
-{
-    $validator = Validator::make($request->all(), [
-        'groups' => 'nullable|array',
-        'groups.*' => 'exists:contact_groups,id'
-    ]);
 
-    if ($validator->fails()) {
-        return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
-    }
-
-    try {
-        $result = $this->campagneService->importContactsFromCampaignFile(
-            $campagne, 
-            (int)$fileId, 
-            $request->input('groups', [])
-        );
-        
-        return $this->successResponse($result, 'Contacts imported from file successfully');
-    } catch (\Exception $e) {
-        return $this->errorResponse($e->getMessage(), 422);
-    }
-}
     /**
-     * Display a listing of campaigns with optimized responses
+     * Display a listing of campaigns
      * 
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
@@ -65,6 +40,12 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
             $perPage = $request->input('per_page', 10);
             $search = $request->input('search');
             $filters = $request->input('filters', []);
+            $format = $request->input('format', null);
+
+            if ($format && in_array($format, ['csv', 'xlsx'])) {
+                return (new \App\Exports\BaseExport())->export(Campagne::class, $format);
+            }
+
 
             $campagnes = $this->campagneService->getAllCampagnes($perPage, $search, $filters);
 
@@ -85,37 +66,23 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
         }
     }
 
-    
-    public function store(Request $request)
+    /**
+     * Store a newly created campaign in storage.
+     * 
+     * @param CampagneRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function store(CampagneRequest $request)
     {
         try {
-            // Get all the request data
-            $data = $request->all();
+            // Get all the validated data
+            $data = $request->validated();
             
-            // Handle file uploads with more flexible validation
+            // Add any files that were sent in the request
             if ($request->hasFile('contact_files')) {
-                $files = $request->file('contact_files');
-                
-                // Validate each file manually instead of using Laravel's validator
-                foreach ($files as $index => $file) {
-                    $extension = strtolower($file->getClientOriginalExtension());
-                    
-                    // Check if the extension is valid
-                    if (!in_array($extension, ['csv', 'xlsx', 'xls'])) {
-                        return $this->validationErrorResponse([
-                            "contact_files.{$index}" => ["The file must be a CSV or Excel file (csv, xlsx, xls)."]
-                        ], 'Validation error', 422);
-                    }
-                    
-                    // Check file size (10MB max)
-                    if ($file->getSize() > 10240 * 1024) {
-                        return $this->validationErrorResponse([
-                            "contact_files.{$index}" => ["The file may not be greater than 10MB."]
-                        ], 'Validation error', 422);
-                    }
-                }
-                
-                $data['contact_files'] = $files;
+                $data['contact_files'] = $request->file('contact_files');
+            } elseif ($request->hasFile('contact_file')) {
+                $data['contact_file'] = $request->file('contact_file');
             }
             
             // Log the request for debugging
@@ -125,32 +92,13 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
                 'template_id' => $data['template_id'] ?? 'No template',
                 'has_contacts' => !empty($data['contacts']),
                 'has_groups' => !empty($data['contact_groups']),
-                'has_files' => !empty($data['contact_files']),
-                'file_count' => !empty($data['contact_files']) ? count($data['contact_files']) : 0
+                'has_files' => !empty($data['contact_files'] ?? $data['contact_file'] ?? []),
+                'file_count' => !empty($data['contact_files']) ? count($data['contact_files']) : 
+                               (!empty($data['contact_file']) ? 1 : 0)
             ]);
-            
-            // Validate the rest of the request data
-            $validator = Validator::make($data, [
-                'name' => 'required|string|max:255',
-                'content' => 'nullable|string',
-                'template_id' => 'nullable|exists:templates,id',
-                'type_id' => 'required|exists:types,id',
-                'status' => 'required|in:active,inactive',
-                'scheduled_at' => 'nullable|date',
-                'schedule_type' => 'nullable|in:date,cron',
-                'cron_expression' => 'nullable|string',
-                'contacts' => 'nullable|array',
-                'contacts.*' => 'exists:contacts,id',
-                'contact_groups' => 'nullable|array',
-                'contact_groups.*' => 'exists:contact_groups,id',
-            ]);
-            
-            if ($validator->fails()) {
-                return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
-            }
             
             $campagne = $this->campagneService->createCampagne($data);
-            return $this->successResponse($campagne, 'Campaign created successfully', 201);
+            return $this->successResponse(new CampagneResource($campagne), 'Campaign created successfully', 201);
         } catch (\Exception $e) {
             Log::error('Error creating campaign: ' . $e->getMessage(), [
                 'exception' => $e
@@ -158,72 +106,42 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
             return $this->errorResponse($e->getMessage(), 422);
         }
     }
-    public function update(Request $request, Campagne $campagne)
+
+    /**
+     * Update the specified campaign in storage.
+     * 
+     * @param CampagneRequest $request
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function update(CampagneRequest $request, Campagne $campagne)
     {
         try {
-            // Get all the request data
-            $data = $request->all();
+            // Get all the validated data
+            $data = $request->validated();
             
-            // Handle file uploads with more flexible validation
+            // Add any files that were sent in the request
             if ($request->hasFile('contact_files')) {
-                $files = $request->file('contact_files');
-                
-                // Validate each file manually
-                foreach ($files as $index => $file) {
-                    $extension = strtolower($file->getClientOriginalExtension());
-                    
-                    // Check if the extension is valid
-                    if (!in_array($extension, ['csv', 'xlsx', 'xls'])) {
-                        return $this->validationErrorResponse([
-                            "contact_files.{$index}" => ["The file must be a CSV or Excel file (csv, xlsx, xls)."]
-                        ], 'Validation error', 422);
-                    }
-                    
-                    // Check file size (10MB max)
-                    if ($file->getSize() > 10240 * 1024) {
-                        return $this->validationErrorResponse([
-                            "contact_files.{$index}" => ["The file may not be greater than 10MB."]
-                        ], 'Validation error', 422);
-                    }
-                }
-                
-                $data['contact_files'] = $files;
+                $data['contact_files'] = $request->file('contact_files');
+            } elseif ($request->hasFile('contact_file')) {
+                $data['contact_file'] = $request->file('contact_file');
             }
             
             // Log the request for debugging
             Log::info('Updating campaign with data', [
                 'campaign_id' => $campagne->id,
-                'name' => $data['name'] ?? 'Not provided',
-                'content' => isset($data['content']) ? 'Content provided' : 'No content',
-                'template_id' => $data['template_id'] ?? 'No template',
+                'name' => $data['name'] ?? 'Not changed',
+                'content' => isset($data['content']) ? 'Content provided' : 'No content change',
+                'template_id' => $data['template_id'] ?? 'No template change',
                 'has_contacts' => !empty($data['contacts']),
                 'has_groups' => !empty($data['contact_groups']),
-                'has_files' => !empty($data['contact_files']),
-                'file_count' => !empty($data['contact_files']) ? count($data['contact_files']) : 0
+                'has_files' => !empty($data['contact_files'] ?? $data['contact_file'] ?? []),
+                'file_count' => !empty($data['contact_files']) ? count($data['contact_files']) : 
+                               (!empty($data['contact_file']) ? 1 : 0)
             ]);
-            
-            // Validate the request
-            $validator = Validator::make($data, [
-                'name' => 'sometimes|required|string|max:255',
-                'content' => 'nullable|string',
-                'template_id' => 'nullable|exists:templates,id',
-                'type_id' => 'sometimes|required|exists:types,id',
-                'status' => 'sometimes|required|in:active,inactive',
-                'scheduled_at' => 'nullable|date',
-                'schedule_type' => 'nullable|in:date,cron',
-                'cron_expression' => 'nullable|string',
-                'contacts' => 'nullable|array',
-                'contacts.*' => 'exists:contacts,id',
-                'contact_groups' => 'nullable|array',
-                'contact_groups.*' => 'exists:contact_groups,id',
-            ]);
-            
-            if ($validator->fails()) {
-                return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
-            }
             
             $updatedCampagne = $this->campagneService->updateCampagne($campagne, $data);
-            return $this->successResponse($updatedCampagne, 'Campaign updated successfully');
+            return $this->successResponse(new CampagneResource($updatedCampagne), 'Campaign updated successfully');
         } catch (\Exception $e) {
             Log::error('Error updating campaign: ' . $e->getMessage(), [
                 'campaign_id' => $campagne->id,
@@ -233,9 +151,8 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
         }
     }
 
-
     /**
-     * Display the specified campaign with optimized response
+     * Display the specified campaign
      * 
      * @param Campagne $campagne
      * @return \Illuminate\Http\JsonResponse
@@ -257,6 +174,12 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
         }
     }
 
+    /**
+     * Remove the specified campaign from storage.
+     * 
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function destroy(Campagne $campagne)
     {
         try {
@@ -267,25 +190,95 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
         }
     }
 
-    /**
-     * Get campaign recipients
-     */
     public function recipients(Request $request, Campagne $campagne)
     {
         try {
             $perPage = $request->input('per_page', 50);
             $status = $request->input('status');
-
+    
+            // Get blacklisted phone numbers - do this up front since we'll need it for both scenarios
+            $blacklistedNumbers = \App\Models\Blacklist::pluck('phone_number')->toArray();
+    
+            // Get campaign recipients from database
             $recipients = $this->campagneService->getCampaignRecipients($campagne, $perPage, $status);
-
+    
+            // If it's a collection (from files) instead of a LengthAwarePaginator
+            if ($recipients instanceof \Illuminate\Support\Collection) {
+                // Create a temporary array to track unique phone numbers
+                $uniquePhoneNumbers = [];
+                $filteredRecipients = $recipients->filter(function ($recipient) use (&$uniquePhoneNumbers, $blacklistedNumbers, $campagne) {
+                    // Access the phone number property based on object structure
+                    $phoneNumber = $recipient->contact->phone_number;
+                    
+                    // Skip if blacklisted (either globally or for this campaign)
+                    if (in_array($phoneNumber, $blacklistedNumbers) || 
+                        $this->isContactBlacklisted($campagne, $phoneNumber)) {
+                        return false;
+                    }
+                    
+                    // Skip if duplicate
+                    if (in_array($phoneNumber, $uniquePhoneNumbers)) {
+                        return false;
+                    }
+                    
+                    // Add to our tracking array and keep this recipient
+                    $uniquePhoneNumbers[] = $phoneNumber;
+                    return true;
+                });
+                
+                // Return the filtered collection (no duplicates, no blacklisted)
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Recipients retrieved from files (duplicates and blacklisted contacts removed)',
+                    'data' => $filteredRecipients->values(),
+                    'pagination' => null
+                ]);
+            }
+    
+            // For database recipients, we need to filter out blacklisted contacts
+            // Get the data before pagination to filter
+            $allRecipients = $campagne->campaignRecipients()->with('contact')->get();
+            
+            // Filter out blacklisted contacts
+            $filteredRecipients = $allRecipients->filter(function ($recipient) use ($blacklistedNumbers, $campagne) {
+                // Skip if no contact relation or no phone number
+                if (!$recipient->contact || empty($recipient->contact->phone_number)) {
+                    return false;
+                }
+                
+                $phoneNumber = $recipient->contact->phone_number;
+                
+                // Skip if blacklisted (either globally or for this campaign)
+                return !in_array($phoneNumber, $blacklistedNumbers) && 
+                       !$this->isContactBlacklisted($campagne, $phoneNumber);
+            });
+            
+            // Apply status filter if needed
+            if ($status) {
+                $filteredRecipients = $filteredRecipients->where('status', $status);
+            }
+            
+            // Manually paginate the filtered collection
+            $page = $request->input('page', 1);
+            $paginatedRecipients = $filteredRecipients->forPage($page, $perPage);
+            
+            // Create a custom LengthAwarePaginator
+            $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+                $paginatedRecipients->values(),
+                $filteredRecipients->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+            
             return new PaginationResource(
-                CampaignRecipientResource::collection($recipients)
+                CampaignRecipientResource::collection($paginator)
                     ->additional([
                         'pagination' => [
-                            'total' => $recipients->total(),
-                            'per_page' => $recipients->perPage(),
-                            'current_page' => $recipients->currentPage(),
-                            'last_page' => $recipients->lastPage()
+                            'total' => $paginator->total(),
+                            'per_page' => $paginator->perPage(),
+                            'current_page' => $paginator->currentPage(),
+                            'last_page' => $paginator->lastPage()
                         ]
                     ])
             );
@@ -293,9 +286,12 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
             return $this->errorResponse($e->getMessage(), 500);
         }
     }
-
     /**
      * Add contacts to campaign
+     * 
+     * @param Request $request
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
      */
     public function addContacts(Request $request, Campagne $campagne)
     {
@@ -318,6 +314,32 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
         }
     }
         
+/**
+ * Check if contact is blacklisted for the campaign
+ * 
+ * @param Campagne $campaign
+ * @param string $phoneNumber
+ * @return bool
+ */
+protected function isContactBlacklisted(Campagne $campaign, $phoneNumber): bool
+{
+    // Check global blacklist (block_all_campaigns = true)
+    $globallyBlacklisted = \App\Models\Blacklist::where('phone_number', $phoneNumber)
+        ->where('block_all_campaigns', true)
+        ->exists();
+        
+    if ($globallyBlacklisted) {
+        return true;
+    }
+    
+    // Check campaign-specific blacklist
+    $campaignBlacklisted = \App\Models\Blacklist::where('phone_number', $phoneNumber)
+        ->where('campaign_id', $campaign->id)
+        ->where('block_all_campaigns', false)
+        ->exists();
+        
+    return $campaignBlacklisted;
+}
     /**
      * Process and send a campaign to all recipients
      *
@@ -328,11 +350,8 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
     public function send(Request $request, Campagne $campagne)
     {
         try {
-            // Get the campaign processor service from the container
-            $processor = app(CampaignProcessorService::class);
-            
             // Process the campaign
-            $result = $processor->process($campagne);
+            $result = $this->campagneService->processCampaign($campagne);
             
             // Check if processing was successful
             if ($result['success']) {
@@ -354,6 +373,10 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
 
     /**
      * Add contact groups to campaign
+     * 
+     * @param Request $request
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
      */
     public function addContactGroups(Request $request, Campagne $campagne)
     {
@@ -378,6 +401,10 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
 
     /**
      * Upload a file with contacts to add to the campaign
+     * 
+     * @param Request $request
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
      */
     public function uploadContacts(Request $request, Campagne $campagne)
     {
@@ -405,6 +432,10 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
 
     /**
      * Add a single contact to the campaign
+     * 
+     * @param Request $request
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
      */
     public function addContact(Request $request, Campagne $campagne)
     {
@@ -434,6 +465,9 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
 
     /**
      * Get contact files for a campaign
+     * 
+     * @param Campagne $campagne
+     * @return \Illuminate\Http\JsonResponse
      */
     public function getContactFiles(Campagne $campagne)
     {
@@ -456,6 +490,10 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
     
     /**
      * Download a contact file from a campaign
+     * 
+     * @param Campagne $campagne
+     * @param int $fileId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
      */
     public function downloadContactFile(Campagne $campagne, $fileId)
     {
@@ -485,6 +523,10 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
     
     /**
      * Delete a contact file from a campaign
+     * 
+     * @param Campagne $campagne
+     * @param int $fileId
+     * @return \Illuminate\Http\JsonResponse
      */
     public function deleteContactFile(Campagne $campagne, $fileId)
     {
@@ -498,6 +540,38 @@ public function importContactsFromFile(Request $request, Campagne $campagne, $fi
             return $this->successResponse(null, 'Contact file deleted successfully');
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+    
+    /**
+     * Import contacts from a file previously uploaded to the campaign
+     * 
+     * @param Request $request
+     * @param Campagne $campagne
+     * @param int $fileId
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function importContactsFromFile(Request $request, Campagne $campagne, $fileId)
+    {
+        $validator = Validator::make($request->all(), [
+            'groups' => 'nullable|array',
+            'groups.*' => 'exists:contact_groups,id'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->validationErrorResponse($validator->errors()->toArray(), 'Validation error', 422);
+        }
+
+        try {
+            $result = $this->campagneService->importContactsFromCampaignFile(
+                $campagne, 
+                (int)$fileId, 
+                $request->input('groups', [])
+            );
+            
+            return $this->successResponse($result, 'Contacts imported from file successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 422);
         }
     }
 }

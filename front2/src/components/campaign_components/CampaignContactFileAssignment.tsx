@@ -13,7 +13,7 @@ interface ContactFile {
   type: string;
   total_contacts: number;
   imported_count: number;
-  status: 'processing' | 'completed' | 'failed';
+  status: 'processing' | 'completed' | 'failed' | 'parial';
   error_message?: string;
   user_id: number;
   created_at: string;
@@ -82,6 +82,8 @@ const CampaignContactFileAssignment: React.FC<Props> = ({
         return 'text-green-500';
       case 'processing':
         return 'text-blue-500';
+      case 'partial':
+        return 'text-yellow-500';
       case 'failed':
         return 'text-red-500';
       default:

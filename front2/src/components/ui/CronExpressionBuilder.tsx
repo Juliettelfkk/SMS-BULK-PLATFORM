@@ -75,9 +75,17 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
     { value: '*/3', label: 'Every quarter' },
     { value: '*/6', label: 'Every 6 months' },
     { value: '1', label: 'January' },
+    { value: '2', label: 'February' },
+    { value: '3', label: 'March' },
     { value: '4', label: 'April' },
+    { value: '5', label: 'May' },
+    { value: '6', label: 'June' },
     { value: '7', label: 'July' },
+    { value: '8', label: 'August' },
+    { value: '9', label: 'September' },
     { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' },
   ];
 
   // Day of Week options (0-6, where 0 is Sunday)
@@ -92,6 +100,41 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
     { value: '5', label: 'Friday' },
   ];
 
+  // Parse a cron string into component parts
+  const parseCronExpression = (cronString: string) => {
+    try {
+      const parts = cronString.trim().split(' ');
+      if (parts.length === 5) {
+        setMinute(parts[0]);
+        setHour(parts[1]);
+        setDayOfMonth(parts[2]);
+        setMonth(parts[3]);
+        setDayOfWeek(parts[4]);
+        
+        // Check if it matches any of our predefined patterns
+        const matchedPattern = simplePatterns.find(pattern => pattern.cron === cronString);
+        if (matchedPattern) {
+          setSimplePattern(matchedPattern.value);
+          setActiveTab('simple');
+        } else {
+          setActiveTab('advanced');
+        }
+        
+        // Generate readable description
+        try {
+          const readableDesc = generateReadableDescription(parts[0], parts[1], parts[2], parts[3], parts[4]);
+          setHumanReadable(readableDesc);
+        } catch (e) {
+          setHumanReadable('Invalid cron expression');
+        }
+      } else {
+        setHumanReadable('Invalid cron expression format');
+      }
+    } catch (e) {
+      setHumanReadable('Error parsing cron expression');
+    }
+  };
+
   // Parse cron expression when value changes from parent
   useEffect(() => {
     // Skip if this was triggered by our own internal update
@@ -102,32 +145,7 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
     
     if (value && value !== expression) {
       setExpression(value);
-      
-      const parts = value.trim().split(' ');
-      if (parts.length === 5) {
-        setMinute(parts[0]);
-        setHour(parts[1]);
-        setDayOfMonth(parts[2]);
-        setMonth(parts[3]);
-        setDayOfWeek(parts[4]);
-      }
-      
-      // Check if it matches any of our predefined patterns
-      const matchedPattern = simplePatterns.find(pattern => pattern.cron === value);
-      if (matchedPattern) {
-        setSimplePattern(matchedPattern.value);
-        setActiveTab('simple');
-      } else {
-        setActiveTab('advanced');
-      }
-      
-      // Generate readable description
-      try {
-        const readableDescription = generateReadableDescription(parts[0], parts[1], parts[2], parts[3], parts[4]);
-        setHumanReadable(readableDescription);
-      } catch (e) {
-        setHumanReadable('Invalid cron expression');
-      }
+      parseCronExpression(value);
     }
   }, [value, simplePatterns]);
 
@@ -163,6 +181,18 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
       setMonth(parts[3]);
       setDayOfWeek(parts[4]);
     }
+  };
+
+  // Handle direct expression input
+  const handleExpressionChange = (newExpression: string) => {
+    setExpression(newExpression);
+    
+    // Parse the expression to update all component parts
+    parseCronExpression(newExpression);
+    
+    // Call the parent's onChange handler
+    isInternalUpdate.current = true;
+    onChange(newExpression);
   };
 
   // Generate human-readable description
@@ -273,7 +303,7 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
                 <Badge 
                   key={pattern.value} 
                   variant={simplePattern === pattern.value ? "default" : "outline"}
-                  className="cursor-pointer"
+                  className="text-white bg-blue-500 hover:bg-blue-600 active:to-blue-950 cursor-pointer"
                   onClick={() => handleSimplePatternChange(pattern.value)}
                 >
                   {pattern.label}
@@ -379,16 +409,7 @@ const CronExpressionBuilder = ({ value, onChange }: CronExpressionBuilderProps) 
           <input 
             type="text"
             value={expression}
-            onChange={(e) => {
-              const newValue = e.target.value;
-              setExpression(newValue);
-              
-              // Skip the automatic parsing - let the parent handle validation
-              isInternalUpdate.current = true;
-              if (onChange) {
-                onChange(newValue);
-              }
-            }}
+            onChange={(e) => handleExpressionChange(e.target.value)}
             className="w-full p-2 bg-muted rounded text-sm font-mono"
           />
         </div>

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 class UpdateCampaignStatuses extends Command
 {
-    protected $signature = 'campaigns:update-statuses 
+    protected $signature = 'campaigns:update-statuses
                             {--debug : Output detailed debug information}
                             {--hours=24 : Check messages from the last N hours}';
                             

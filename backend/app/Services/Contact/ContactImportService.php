@@ -63,7 +63,7 @@ class ContactImportService
                 }
                 
                 // Validate phone number format (must be 12 digits and start with 2137)
-                if (!preg_match('/^2137\d{8}$/', $phoneNumber)) {
+                if (!preg_match('/^213[57]\d{8}$/', $phoneNumber)) {
                     $failedRows++;
                     continue; // Skip invalid phone numbers
                 }
@@ -177,7 +177,7 @@ class ContactImportService
         $phoneNumber = preg_replace('/[^0-9]/', '', $phoneNumber);
         
         // Validate phone number has 12 digits and starts with 2137
-        if (strlen($phoneNumber) === 12 && strpos($phoneNumber, '2137') === 0) {
+        if (strlen($phoneNumber) === 12 && (strpos($phoneNumber, '2137') === 0) || strpos($phoneNumber, '2135') === 0) {
             return $phoneNumber;
         }
         
@@ -191,7 +191,7 @@ class ContactImportService
         }
         
         // Return original phone if it matches the pattern, otherwise empty string
-        return preg_match('/^2137\d{8}$/', $phoneNumber) ? $phoneNumber : '';
+        return preg_match('/^213[57]\d{8}$/', $phoneNumber) ? $phoneNumber : '';
     }
     
     /**

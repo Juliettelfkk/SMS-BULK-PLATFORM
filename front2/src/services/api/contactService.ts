@@ -9,7 +9,7 @@ interface ContactFile {
   type: string;
   total_contacts: number;
   imported_count: number;
-  status: 'processing' | 'completed' | 'failed';
+  status: 'processing' | 'completed' | 'failed' | 'parial';
   error_message?: string;
   user_id: number;
   created_at: string;

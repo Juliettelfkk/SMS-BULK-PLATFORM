@@ -10,7 +10,6 @@ use App\Models\Role;
 use App\Models\Permission;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
-use App\Exports\BaseExport;
 use App\Traits\QueryFilterTrait;
 
 class RoleController extends Controller
@@ -40,7 +39,7 @@ class RoleController extends Controller
         // If a format is requested, export the data
         if ($format && in_array($format, ['csv', 'xlsx'])) {
             // Call the export method from BaseExport
-            return (new BaseExport())->export(Role::class, $format);
+            return (new \App\Exports\BaseExport())->export(Role::class, $format);
         }
         
         // Convert filters array to expected format if needed

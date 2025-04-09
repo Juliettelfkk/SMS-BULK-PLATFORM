@@ -22,6 +22,9 @@ import {
   AlertCircle,
   Check,
   Info,
+  FileText,
+  Filter,
+  Tag
 } from "lucide-react";
 import CampaignContactAssignment from "../campaign_components/CampaignContactAssignment";
 import CampaignGroupAssignment from "../campaign_components/CampaignGroupAssignment";
@@ -56,7 +59,9 @@ export default function CampagneForm({
   templates,
   types,
 }: CampagneFormProps) {
-  const [formData, setFormData] = useState<Campagne>({
+  const isEditMode = !!campagne?.id;
+  
+  const [formData, setFormData] = useState<Campagne & { scheduled_at_utc?: string }>({
     name: campagne?.name || "",
     content: campagne?.content || "",
     template_id: campagne?.template_id,
@@ -67,7 +72,7 @@ export default function CampagneForm({
     cron_expression: campagne?.cron_expression || "",
     contacts: campagne?.contacts?.map((c) => (c as Contact).id).filter((id) => id !== undefined) || [],
     contact_groups: campagne?.contact_groups || [],
-    contact_files: [],
+    contact_files: [], // Don't include files when editing
   });
   const [loading, setLoading] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
@@ -79,6 +84,8 @@ export default function CampagneForm({
       ? "contact"
       : campagne?.contact_groups?.length
       ? "group"
+      : campagne?.contact_files?.length
+      ? "file" 
       : ""
   );
   const [contactFiles, setContactFiles] = useState<File[]>([]);
@@ -87,6 +94,9 @@ export default function CampagneForm({
   const [nonStandardFileHeaders, setNonStandardFileHeaders] = useState<string[]>([]);
   const [templateVariables, setTemplateVariables] = useState<string[]>([]);
   const [validationMessage, setValidationMessage] = useState<{ type: 'success' | 'error' | 'warning' | 'info'; message: string } | null>(null);
+  const [showHeadersPanel, setShowHeadersPanel] = useState(false);
+  const [existingFileHeaders, setExistingFileHeaders] = useState<string[]>([]);
+  const [filterTemplates, setFilterTemplates] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -110,24 +120,41 @@ export default function CampagneForm({
     fetchStandardVariables();
   }, [toast]);
 
-
-
   // Update scheduled_at formatting when campagne changes
+  // Convert UTC date from server to local time for display
   useEffect(() => {
     if (campagne?.scheduled_at) {
-      const formattedDate = new Date(campagne.scheduled_at)
+      // Parse the UTC date from the server
+      const utcDate = new Date(campagne.scheduled_at);
+      
+      // Convert to local datetime string for the datetime-local input
+      // This format is YYYY-MM-DDTHH:MM
+      const localDateString = new Date(utcDate)
         .toISOString()
-        .slice(0, 16); // Converts to YYYY-MM-DDTHH:MM format
+        .slice(0, 16);
 
       setFormData((prev) => ({
         ...prev,
-        scheduled_at: formattedDate,
+        scheduled_at: localDateString,
+        scheduled_at_utc: campagne.scheduled_at // Store original UTC value
       }));
     }
   }, [campagne]);
 
-  // Update cronHuman when cron expression changes
-
+  // Extract headers from existing files if in edit mode
+  useEffect(() => {
+    if (isEditMode && campagne?.contact_files?.length > 0) {
+      // Extract and combine all unique headers from existing files
+      const allHeaders = new Set<string>();
+      campagne.contact_files.forEach(file => {
+        if (file.headers && Array.isArray(file.headers)) {
+          file.headers.forEach(header => allHeaders.add(header));
+        }
+      });
+      
+      setExistingFileHeaders(Array.from(allHeaders));
+    }
+  }, [isEditMode, campagne]);
 
   // Handle mutual exclusivity between template and content
   useEffect(() => {
@@ -147,18 +174,49 @@ export default function CampagneForm({
       
       if (selectedTemplate) {
         // Store template variables
-        const templateVars = Array.isArray(selectedTemplate.variables) ? selectedTemplate.variables : [];
+        const content = "hello {name} how are ya"; // Your string with template variables
+const regex = /{([^}]+)}/g; // Regular expression to match variables within curly braces
+const extractedVariables = [];
+let match;
+
+// Extract variables from the content string
+while ((match = regex.exec(content)) !== null) {
+  extractedVariables.push(match[1]);
+}
+
+// Get the template variables from selectedTemplate (assuming it's defined elsewhere)
+const templateVars = Array.isArray(selectedTemplate.variables) ? selectedTemplate.variables : [];
+
         setTemplateVariables(templateVars);
-        
         
         // Check if template has non-standard variables
         const nonStandardVars = templateVars.filter(
-          variable => !standardVariables.some(stdVar => stdVar.name === variable)
+          (variable) => 
+            extractedVariables.includes(variable) && 
+            !standardVariables.some((stdVar) => stdVar.name === variable)
         );
         
         if (nonStandardVars.length > 0) {
+          // If in edit mode, check against existing file headers
+          if (isEditMode) {
+            const missingVars = nonStandardVars.filter(
+              variable => !existingFileHeaders.includes(variable)
+            );
+            
+            if (missingVars.length > 0) {
+              setValidationMessage({
+                type: 'error',
+                message: `This template requires variables that are missing from your files: ${missingVars.join(', ')}`
+              });
+            } else {
+              setValidationMessage({
+                type: 'success',
+                message: 'Template is compatible with your existing contact files'
+              });
+            }
+          }
           // If non-standard variables and no file selected
-          if (selectedOption !== 'file') {
+          else if (selectedOption !== 'file' && contactFiles.length === 0) {
             setValidationMessage({
               type: 'warning',
               message: `This template uses non-standard variables: ${nonStandardVars.join(', ')}. Please upload contact files with these headers.`
@@ -177,7 +235,7 @@ export default function CampagneForm({
             } else {
               setValidationMessage({
                 type: 'success',
-                message: 'Template variables are compatible with contact files'
+                message: 'Template variables are compatible with your contact files'
               });
             }
           }
@@ -211,7 +269,7 @@ export default function CampagneForm({
       // No template or non-standard headers
       setValidationMessage(null);
     }
-  }, [formData.template_id, formData.content, templates, standardVariables, selectedOption, fileHeaders, contactFiles.length, nonStandardFileHeaders]);
+  }, [formData.template_id, formData.content, templates, standardVariables, selectedOption, fileHeaders, contactFiles.length, nonStandardFileHeaders, isEditMode, existingFileHeaders, templateVariables]);
 
   // Validate file headers against template variables
   useEffect(() => {
@@ -337,13 +395,6 @@ export default function CampagneForm({
       return;
     }
 
-    // Validate either template or content is provided
-    if(!formData.content && !formData.template_id){
-      setError("Either campaign content or a template must be provided.");
-      setLoading(false);
-      return;
-    }
-
     // Basic form validation
     if (!formData.name) {
       setError("Campaign name is required");
@@ -362,16 +413,16 @@ export default function CampagneForm({
       const template = templates.find(t => t.id === formData.template_id);
       if (template && template.variables) {
         const nonStandardVars = template.variables.filter(
-           (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
+          (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
         );
         
-        if (nonStandardVars.length > 0 && selectedOption !== 'file' && contactFiles.length === 0 && !formData) {
+        if (nonStandardVars.length > 0 && selectedOption !== 'file' && contactFiles.length === 0 && !isEditMode) {
           setError("This template requires contact files. Please upload files with the required headers.");
           setLoading(false);
           return;
         }
         
-        if (nonStandardVars.length > 0 && selectedOption === 'file') {
+        if (nonStandardVars.length > 0 && selectedOption === 'file' && !isEditMode) {
           const missingVars = nonStandardVars.filter(
             (variable: string) => !fileHeaders.includes(variable)
           );
@@ -385,37 +436,33 @@ export default function CampagneForm({
       }
     }
 
-    // Validate contacts selection
-    const isEditMode = !!campagne;
-// Validate contacts selection
-if (
-  (selectedOption === "contact" && formData.contacts?.length === 0) ||
-  (selectedOption === "group" && formData.contact_groups?.length === 0) ||
-  (selectedOption === "file" && contactFiles.length === 0)
-) {
-  setError("Contact selection is required");
-  setLoading(false);
-  return;
-}
-
+    // Validate contacts selection - but only for new campaigns, not when editing
+    if (!isEditMode) {
+      if (
+        (selectedOption === "contact" && formData.contacts?.length === 0) ||
+        (selectedOption === "group" && formData.contact_groups?.length === 0) ||
+        (selectedOption === "file" && contactFiles.length === 0)
+      ) {
+        setError("Contact selection is required");
+        setLoading(false);
+        return;
+      }
+    }
 
     // Validate scheduling
     if (formData.schedule_type === "date") {
-      if (!formData.scheduled_at) {
-        setError("Please select a scheduled date and time");
-        setLoading(false);
-        return;
-      }
+      if (formData.scheduled_at) {
+        const scheduledDate = new Date(formData.scheduled_at);
+        const now = new Date();
 
-      const scheduledDate = new Date(formData.scheduled_at);
-      const now = new Date();
-
-      if (scheduledDate <= now) {
-        setError("Scheduled date must be in the future");
-        setLoading(false);
-        return;
+        // Only validate future date if it's a new campaign or the campaign is active
+        if (!isEditMode && formData.status === "active" && scheduledDate <= now) {
+          setError("Scheduled date must be in the future for active campaigns");
+          setLoading(false);
+          return;
+        }
       }
-    } else {
+    } else if (formData.schedule_type === "cron") {
       if (!formData.cron_expression) {
         setError("Please provide a cron expression");
         setLoading(false);
@@ -431,21 +478,41 @@ if (
       }
     }
 
-    // Create FormData for file upload
+    // Create a copy of the form data for submission
     const submissionData = { ...formData };
 
+    // TIMEZONE FIX: Use UTC time for submission
+    if (formData.schedule_type === "date" && formData.scheduled_at) {
+      // If we have a pre-converted UTC time, use it
+      if (formData.scheduled_at_utc) {
+        submissionData.scheduled_at = formData.scheduled_at_utc;
+      } else {
+        // Otherwise convert the local time to UTC
+        const localDate = new Date(formData.scheduled_at);
+        const utcString = localDate.toISOString();
+        submissionData.scheduled_at = utcString;
+      }
+      
+      // Clean up the internal field before submitting
+      if ('scheduled_at_utc' in submissionData) {
+        delete submissionData.scheduled_at_utc;
+      }
+    }
+
     try {
-      // If contacts are being assigned via file upload
-      if (selectedOption === "file" && contactFiles.length > 0) {
+      // Only add files if this is a new campaign and files are selected
+      if (selectedOption === "file" && contactFiles.length > 0 && !isEditMode) {
         // Add the files to the submission data
         submissionData.contact_files = contactFiles;
-
-        // Now just submit with the files included - the service will handle this correctly
-        await onSubmit(submissionData);
-      } else {
-        // Regular submission without files
-        await onSubmit(submissionData);
       }
+      
+      // When editing, never include contact_files in the submission
+      if (isEditMode && 'contact_files' in submissionData) {
+        delete submissionData.contact_files;
+      }
+      
+      // Submit the data
+      await onSubmit(submissionData);
     } catch (error: any) {
       console.log("Error response:", error.response?.data);
 
@@ -488,8 +555,6 @@ if (
       contact_groups: selectedIds,
     }));
   }, []);
-
-  
 
   const handleContentChange = (content: string) => {
     // If content is being entered, clear template selection
@@ -536,6 +601,9 @@ if (
             
             // Add the new files to state
             setContactFiles((prev) => [...prev, ...newFiles]);
+            
+            // Show the headers panel automatically when files are uploaded
+            setShowHeadersPanel(true);
             
             toast({
               description: `${newFiles.length} file(s) added successfully`,
@@ -681,6 +749,48 @@ if (
     );
   };
 
+  // Check if a template is compatible with current file headers
+  const isTemplateCompatible = (template: Template) => {
+    if (!template.variables || template.variables.length === 0) return true;
+  
+    // Extract variables from template.content
+    const content = template.content;
+    const regex = /{([^}]+)}/g;
+    const extractedVariables: string[] = [];
+    let match;
+  
+    // Extract variables inside { } from template.content
+    while ((match = regex.exec(content)) !== null) {
+      extractedVariables.push(match[1]);  // match[1] contains the variable name inside {}
+    }
+  
+    // Filter non-standard variables from extractedVariables
+    const nonStandardVars = extractedVariables.filter(
+      (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
+    );
+  
+    if (nonStandardVars.length === 0) return true;
+  
+    // In edit mode, check against existing file headers
+    if (isEditMode) {
+      return nonStandardVars.every(variable => existingFileHeaders.includes(variable));
+    }
+  
+    // For new campaigns, check against uploaded file headers
+    if (fileHeaders.length === 0) return false;
+  
+    return nonStandardVars.every(variable => fileHeaders.includes(variable));
+  };
+  
+
+  // Get all headers - either from uploaded files or existing files in edit mode
+  const getAllHeaders = () => {
+    if (isEditMode && existingFileHeaders.length > 0) {
+      return existingFileHeaders;
+    }
+    return fileHeaders;
+  };
+
   // Determine if contact/group selection should be disabled
   const isContactSelectionDisabled = formData.template_id && hasNonStandardVariables(formData.template_id);
   const isGroupSelectionDisabled = formData.template_id && hasNonStandardVariables(formData.template_id);
@@ -692,13 +802,13 @@ if (
       onClick={closeModal}
     >
       <div
-        className="relative w-full max-w-4xl mx-auto my-6 h-[calc(100vh-3rem)]"
+        className="relative w-full max-w-6xl mx-auto my-6 h-[calc(100vh-2rem)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex flex-col w-full bg-white border-0 rounded-lg shadow-lg outline-none focus:outline-none max-h-[90vh]">
+        <div className="relative flex flex-col w-full bg-white border-0 rounded-lg shadow-lg outline-none focus:outline-none max-h-[95vh]">
           <div className="flex items-start justify-between p-5 border-b border-solid rounded-t border-blueGray-200">
             <h3 className="text-xl font-semibold">
-              {campagne ? "Edit Campaign" : "Create Campaign"}{" "}
+              {isEditMode ? "Edit Campaign" : "Create Campaign"}{" "}
             </h3>
             <button
               className="float-right p-1 ml-auto bg-transparent border-0 text-black opacity-50 text-2xl leading-none font-semibold outline-none focus:outline-none"
@@ -708,7 +818,7 @@ if (
             </button>
           </div>
 
-          <div className="relative p-6 flex-auto max-h-[70vh] overflow-y-auto scrollable-hidden">
+          <div className="relative p-6 flex-auto max-h-[90vh] overflow-y-auto scrollable-hidden">
             {error && (
               <div className="bg-red-100 text-red-800 p-2 rounded-md mb-4">
                 {error}
@@ -718,6 +828,173 @@ if (
             {successMessage && (
               <div className="bg-green-100 text-green-800 p-2 rounded-md mb-4">
                 {successMessage}
+              </div>
+            )}
+
+            {/* File Headers Panel - New addition */}
+            {(fileHeaders.length > 0 || (isEditMode && existingFileHeaders.length > 0)) && (
+              <div className="mb-4 border border-blue-200 rounded-md overflow-hidden">
+                <div 
+                  className="bg-blue-50 p-3 flex items-center justify-between cursor-pointer"
+                  onClick={() => setShowHeadersPanel(!showHeadersPanel)}
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-blue-600" />
+                    <span className="font-medium text-blue-800">
+                      Available File Headers
+                      {isEditMode && (
+                        <span className="ml-2 text-xs bg-blue-200 text-blue-800 px-2 py-0.5 rounded">
+                          From Existing Files
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <ChevronDown 
+                    className={`w-5 h-5 text-blue-600 transition-transform ${showHeadersPanel ? 'rotate-180' : ''}`} 
+                  />
+                </div>
+                
+                {showHeadersPanel && (
+                  <div className="p-3 bg-white">
+                    <div className="mb-2 flex justify-between items-center">
+                      <span className="text-sm text-gray-600">
+                        These headers are available in your {isEditMode ? "existing" : "uploaded"} files:
+                      </span>
+                      {/* Template filter toggle */}
+                      <button
+                        type="button"
+                        onClick={() => setFilterTemplates(!filterTemplates)}
+                        className={`flex items-center gap-1 text-xs px-2 py-1 rounded ${
+                          filterTemplates ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'
+                        }`}
+                      >
+                        <Filter className="w-3 h-3" />
+                        {filterTemplates ? 'Showing compatible templates' : 'Show compatible templates'}
+                      </button>
+                    </div>
+                    
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {getAllHeaders().map(header => {
+                        const isStandard = standardVariables.some(stdVar => stdVar.name === header);
+                        const isUsedByTemplate = formData.template_id && 
+                          templateVariables.includes(header);
+                        
+                        return (
+                          <span 
+                            key={header} 
+                            className={`text-sm px-2 py-1 rounded flex items-center ${
+                              isStandard
+                                ? "bg-blue-100 text-blue-800 border border-blue-200" 
+                                : isUsedByTemplate
+                                  ? "bg-green-100 text-green-800 border border-green-200"
+                                  : "bg-gray-100 text-gray-700 border border-gray-200"
+                            }`}
+                          >
+                            <Tag className="w-3 h-3 mr-1" />
+                            {header}
+                            {isStandard && (
+                              <span className="ml-1 text-xs bg-blue-200 text-blue-800 px-1 rounded">standard</span>
+                            )}
+                            {isUsedByTemplate && (
+                              <span className="ml-1 text-xs bg-green-200 text-green-800 px-1 rounded">used</span>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    
+                    {/* Compatible Templates Section - New addition */}
+                    {filterTemplates && (
+                      <div className="mt-3 border-t pt-3">
+                        <h4 className="text-sm font-medium mb-2">Compatible Templates:</h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                          {templates.map(template => {
+                            const isCompatible = isTemplateCompatible(template);
+                            if (!isCompatible && filterTemplates) return null;
+                            
+                            return (
+                              <div 
+                                key={template.id}
+                                className={`p-2 rounded border text-sm ${
+                                  isCompatible 
+                                    ? 'border-green-200 bg-green-50' 
+                                    : 'border-gray-200 bg-gray-50 opacity-60'
+                                } ${
+                                  formData.template_id === template.id
+                                    ? 'ring-2 ring-blue-500'
+                                    : ''
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-medium">{template.name}</span>
+                                  <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                    isCompatible 
+                                      ? 'bg-green-200 text-green-800' 
+                                      : 'bg-red-200 text-red-800'
+                                  }`}>
+                                    {isCompatible ? 'Compatible' : 'Incompatible'}
+                                  </span>
+                                </div>
+                                
+                                {template.variables && template.variables.length > 0 && (
+                                  <div className="mt-1 flex flex-wrap gap-1">
+                                    {template.variables.map((variable: string) => {
+                                      const isStandard = standardVariables.some(stdVar => stdVar.name === variable);
+                                      const isAvailable = getAllHeaders().includes(variable);
+                                      return (
+                                        <span
+                                          key={variable}
+                                          className={`text-xs px-1 py-0.5 rounded ${
+                                            isStandard 
+                                              ? 'bg-blue-100 text-blue-700' 
+                                              : isAvailable 
+                                                ? 'bg-green-100 text-green-700' 
+                                                : 'bg-red-100 text-red-700'
+                                          }`}
+                                        >
+                                          {variable}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                                
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (isCompatible) {
+                                      setFormData({
+                                        ...formData,
+                                        template_id: template.id,
+                                        content: ""
+                                      });
+                                      setIsTemplateDropdownOpen(false);
+                                    } else {
+                                      toast({
+                                        title: "Incompatible Template",
+                                        description: "This template requires variables not available in your files",
+                                        className: "bg-red-500 text-white",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                  className={`mt-2 text-xs px-2 py-1 w-full rounded ${
+                                    isCompatible 
+                                      ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                      : 'bg-gray-300 text-gray-600 cursor-not-allowed'
+                                  }`}
+                                  disabled={!isCompatible}
+                                >
+                                  {formData.template_id === template.id ? 'Selected' : 'Use This Template'}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -739,7 +1016,7 @@ if (
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Left column - Form fields */}
               <div className="space-y-4">
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -907,20 +1184,43 @@ if (
                             <div className="max-h-[200px] overflow-y-auto scrollable-hidden">
                               {templates.map((template) => {
                                 // Check if template has variables that aren't in the file
-                                let isCompatible = true;
+                                let isCompatible = isTemplateCompatible(template);
                                 let incompatibleReason = "";
                                 
-                                if (contactFiles.length > 0 && template.variables) {
-                                  const templateNonStandardVars = template.variables.filter(
-                                    (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
-                                  );
+                                if (!isCompatible) {
+                                  // Find missing variables
+                                  const allAvailableHeaders = getAllHeaders();
+                                  // const nonStandardVars = template.variables.filter(
+                                  //   (variable: string) => !standardVariables.some(stdVar => stdVar.name === variable)
+                                  // );
                                   
-                                  const missingVars = templateNonStandardVars.filter(
-                                    (variable: string) => !fileHeaders.includes(variable)
+                                  const content = template.content;  // Assuming template.content is the string with variables like {name}
+                                  const regex = /{([^}]+)}/g;  // Regex to match variables inside {}
+
+                                  const extractedVariables: string[] = [];
+                                  let match;
+
+                                  // Extract variables from content
+                                  while ((match = regex.exec(content)) !== null) {
+                                    extractedVariables.push(match[1]);  // match[1] contains the variable name inside {}
+                                  }
+
+                                  // Filter out non-standard variables
+                                  const nonStandardVars = template.variables.filter(
+                                    (variable: string) => 
+                                      extractedVariables.includes(variable) && 
+                                      !standardVariables.some(stdVar => stdVar.name === variable)
+                                  );
+
+                                  console.log(nonStandardVars);
+
+
+
+                                  const missingVars = nonStandardVars.filter(
+                                    (variable: string) => !allAvailableHeaders.includes(variable)
                                   );
                                   
                                   if (missingVars.length > 0) {
-                                    isCompatible = false;
                                     incompatibleReason = `Missing headers: ${missingVars.join(', ')}`;
                                   }
                                 }
@@ -971,9 +1271,13 @@ if (
                                             Static
                                           </span>
                                         )}
-                                        {template.variables && template.variables.length > 0 && (
-                                          <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
-                                            {template.variables.length} var{template.variables.length > 1 ? "s" : ""}
+                                        {isCompatible ? (
+                                          <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">
+                                            Compatible
+                                          </span>
+                                        ) : (
+                                          <span className="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded">
+                                            Incompatible
                                           </span>
                                         )}
                                       </div>
@@ -983,21 +1287,43 @@ if (
                                         {incompatibleReason}
                                       </div>
                                     )}
-                                    {template.variables && template.variables.length > 0 && (
-                                      <div className="mt-1 ml-5 flex flex-wrap gap-1">
-                                        {template.variables.map( (variable: string) => (
-                                          <span key={variable} className={`text-xs px-1.5 py-0.5 rounded ${
-                                            standardVariables.some(stdVar => stdVar.name === variable)
-                                              ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                              : fileHeaders.includes(variable)
-                                                ? "bg-green-50 text-green-700 border border-green-200"
-                                                : "bg-gray-50 text-gray-700 border border-gray-200"
-                                          }`}>
-                                            {variable}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
+{template.content && template.content.length > 0 && (
+  <div className="mt-1 ml-5 flex flex-wrap gap-1">
+    {
+      // Extract variables from template.content
+      (() => {
+        const content = template.content;
+        const regex = /{([^}]+)}/g;
+        const extractedVariables: string[] = [];
+        let match;
+
+        // Extract variables inside { } from template.content
+        while ((match = regex.exec(content)) !== null) {
+          extractedVariables.push(match[1]);  // match[1] contains the variable name inside {}
+        }
+
+        return extractedVariables.map((variable: string) => {
+          const isStandard = standardVariables.some(stdVar => stdVar.name === variable);
+          const isAvailable = getAllHeaders().includes(variable);
+
+          return (
+            <span key={variable} className={`text-xs px-1.5 py-0.5 rounded ${
+              isStandard
+                ? "bg-blue-50 text-blue-700 border border-blue-200"
+                : isAvailable
+                  ? "bg-green-50 text-green-700 border border-green-200"
+                  : "bg-red-50 text-red-700 border border-red-200"
+            }`}>
+              {variable}
+              {!isStandard && !isAvailable && " ⚠️"}
+            </span>
+          );
+        });
+      })()
+    }
+  </div>
+)}
+
                                   </div>
                                 );
                               })}
@@ -1013,7 +1339,9 @@ if (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {templateVariables.map(variable => {
                             const isStandard = standardVariables.some(stdVar => stdVar.name === variable);
-                            const isInFile = fileHeaders.includes(variable);
+                            const isInFile = getAllHeaders().includes(variable);
+                            // In edit mode, assume all variables are compatible with existing files
+                            const isCompatible = isStandard || isInFile;
                             
                             return (
                               <span key={variable} className={`px-2 py-0.5 rounded text-xs ${
@@ -1024,7 +1352,7 @@ if (
                                     : "bg-yellow-100 text-yellow-800 border border-yellow-200"
                               }`}>
                                 {variable}
-                                {!isStandard && !isInFile && " ⚠️"}
+                                {!isCompatible && " ⚠️"}
                               </span>
                             );
                           })}
@@ -1091,21 +1419,35 @@ if (
                         htmlFor="scheduled_at"
                         className="flex items-center gap-2"
                       >
-                        <Calendar className="w-4 h-4" /> Schedule Date & Time
+                        <Calendar className="w-4 h-4" /> Schedule Date & Time (Local Time)
                       </Label>
-                      <Input
-                        id="scheduled_at"
-                        type="datetime-local"
-                        value={formData.scheduled_at}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            scheduled_at: e.target.value,
-                          })
-                        }
-                        className="mt-1"
-                        min={new Date().toISOString().slice(0, 16)} // Prevent past dates
-                      />
+                      <div className="relative">
+                        <Input
+                          id="scheduled_at"
+                          type="datetime-local"
+                          value={formData.scheduled_at}
+                          onChange={(e) => {
+                            // Get the local date value from the input
+                            const localDateValue = e.target.value;
+                            
+                            // Convert to UTC for storage/submission
+                            const localDate = new Date(localDateValue);
+                            const utcString = localDate.toISOString();
+                            
+                            setFormData({
+                              ...formData,
+                              scheduled_at: localDateValue, // Keep local format for display
+                              scheduled_at_utc: utcString   // Store UTC value for submission
+                            });
+                          }}
+                          className="mt-1"
+                          min={new Date().toISOString().slice(0, 16)} // Prevent past dates
+                        />
+                        <div className="mt-1 text-xs text-gray-500 flex items-center">
+                          <Info className="w-3 h-3 mr-1" />
+                          Time will be stored in UTC. Current server time: {new Date().toUTCString()}
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     <div>
@@ -1116,13 +1458,13 @@ if (
                         <Clock className="w-4 h-4" /> Cron Expression
                       </Label>
                       <CronExpressionBuilder
-  value={formData.cron_expression || ""}
-  onChange={(cron) => setFormData({ ...formData, cron_expression: cron })}
-/>
+                        value={formData.cron_expression || ""}
+                        onChange={(cron) => setFormData({ ...formData, cron_expression: cron })}
+                      />
                     </div>
                   )}
-
-{!campagne?.id && ( 
+{/* Recipients section - only shown when not in edit mode */}
+{!isEditMode && (
   <div className="space-y-2">
     <Label className="text-base font-medium">
       Recipients (Required)
@@ -1269,7 +1611,7 @@ if (
           <>
             <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400" />
             <p className="mt-2 text-sm font-medium text-gray-900">
-              Upload CSV or Excel files with contacts
+              Upload CSV or Excel Files
             </p>
             <p className="mt-1 text-xs text-gray-500">
               Files should include name, phone number, and any
@@ -1278,65 +1620,30 @@ if (
             <Button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-4"
+              className="text-white mt-4"
             >
               <Upload className="w-4 h-4 mr-2" />
               Select Files
             </Button>
           </>
         )}
-        
-        {/* Display file headers if available */}
-        {fileHeaders.length > 0 && (
-          <div className="mt-4 text-left">
-            <p className="text-sm font-medium mb-1">Detected Headers:</p>
-            <div className="flex flex-wrap gap-1">
-              {fileHeaders.map(header => {
-                const isStandard = standardVariables.some(stdVar => stdVar.name === header);
-                const isUsedByTemplate = templateVariables.includes(header);
-                
-                return (
-                  <span 
-                    key={header} 
-                    className={`text-xs px-2 py-0.5 rounded ${
-                      isStandard
-                        ? "bg-blue-100 text-blue-800 border border-blue-200" 
-                        : isUsedByTemplate
-                          ? "bg-green-100 text-green-800 border border-green-200"
-                          : formData.template_id
-                            ? "bg-gray-100 text-gray-600 border border-gray-200"
-                            : "bg-gray-100 text-gray-700 border border-gray-200"
-                    }`}
-                    title={
-                      isStandard 
-                        ? "Standard variable" 
-                        : isUsedByTemplate 
-                          ? "Used by template" 
-                          : formData.template_id 
-                            ? "Not used by template (this is okay)" 
-                            : "Available in file"
-                    }
-                  >
-                    {header}
-                    {formData.template_id && !isStandard && !isUsedByTemplate && (
-                      <span className="text-gray-500"> (unused)</span>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-            {nonStandardFileHeaders.length > 0 && formData.template_id && (
-              <p className="text-xs text-gray-600 mt-1">
-                Some headers aren't used by the current template.
-              </p>
-            )}
-          </div>
-        )}
       </div>
     )}
   </div>
 )}
 
+{/* Optional: Display information about existing files in edit mode */}
+{isEditMode && campagne?.contact_files?.length > 0 && (
+  <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
+    <p className="text-sm text-blue-800 flex items-center">
+      <Info className="w-5 h-5 mr-2 flex-shrink-0" />
+      <span>
+        This campaign has {campagne.contact_files.length} attached contact file(s).
+        Recipients cannot be modified in edit mode.
+      </span>
+    </p>
+  </div>
+)}
 
                   <div className="flex justify-end space-x-2 pt-4">
                     <Button
@@ -1349,7 +1656,7 @@ if (
                       Cancel
                     </Button>
                     <Button type="submit" className="text-white">
-                      {loading ? "Saving..." : campagne ? "Update" : "Create"}
+                      {loading ? "Saving..." : isEditMode ? "Update" : "Create"}
                     </Button>
                   </div>
                 </form>

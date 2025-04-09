@@ -13,7 +13,7 @@ class SMSService
     public function __construct()
     {
         // $baseUrl = rtrim(config('services.sms.gateway_url', 'https://modifications-eagles-nights-enjoyed.trycloudflare.com'), '/');
-        $baseUrl = 'https://modifications-eagles-nights-enjoyed.trycloudflare.com';
+        $baseUrl = 'https://stem-charms-slightly-lots.trycloudflare.com';
         $this->smsGatewayUrl = $baseUrl . '/send_sms';
         $this->statusCheckUrl = $baseUrl . '/sms_status';
     }
@@ -29,7 +29,7 @@ class SMSService
     {
         try {
             // Ensure phone number is properly formatted
-            $phoneNumber = $this->formatPhoneNumber($phoneNumber);
+            $phoneNumber = $this->formatPhoneNumber($phoneNumber, true);
             
             // Log the attempt before making the request
             Log::info('Attempting to send SMS', [
@@ -40,7 +40,7 @@ class SMSService
             $campagneName = substr($campagneName, 0, 11);
             // Send request to SMS gateway
             $response = Http::withoutVerifying()->timeout(10)->post($this->smsGatewayUrl, [
-                'phone' => $phoneNumber,
+                'number' => $phoneNumber,
                 'message' => $message,
                 'from' => $campagneName
             ]);
@@ -156,10 +156,16 @@ class SMSService
      * Format phone number to ensure it has the correct Algerian format: +213XXXXXXXXX
      *
      * @param string $phoneNumber
+     * @param bool $allowAllFormats If true, the phone number is returned as is without formatting
      * @return string Properly formatted phone number
      */
-    private function formatPhoneNumber(string $phoneNumber): string
+    private function formatPhoneNumber(string $phoneNumber, bool $allowAllFormats = false): string
     {
+        // If allowAllFormats is true, return the phone number as it is
+        if ($allowAllFormats) {
+            return $phoneNumber;
+        }
+
         // Remove any non-digit characters except the plus sign
         $phoneNumber = preg_replace('/[^0-9+]/', '', $phoneNumber);
         
@@ -185,4 +191,5 @@ class SMSService
         
         return $phoneNumber;
     }
+
 }

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use App\Http\Controllers\Controller;
-use App\Exports\BaseExport;
 use App\Http\Requests\Contact\ImportContactsRequest as ContactImportContactsRequest;
 use App\Http\Requests\ImportContactsRequest;
 use App\Http\Requests\Contact\StoreContactRequest;
@@ -86,7 +85,7 @@ class ContactController extends Controller
             $format = $request->input('format', null);
 
             if ($format && in_array($format, ['csv', 'xlsx'])) {
-                return (new BaseExport())->export(Contact::class, $format);
+                return (new \App\Exports\BaseExport())->export(Contact::class, $format);
             }
 
             $contacts = $this->contactService->getAllContacts($perPage, $search, $filters);
@@ -421,7 +420,13 @@ class ContactController extends Controller
             $perPage = $request->input('per_page', 10);
             $search = $request->input('search');
             $filters = $request->input('filters', []);
+            $format = $request->input('format', null); // Get format (csv or xlsx)
 
+            // If a format is requested, export the data
+            if ($format && in_array($format, ['csv', 'xlsx'])) {
+                // Call the export method from BaseExport
+                return (new \App\Exports\BaseExport())->export(ContactFile::class, $format);
+            }
             $files = $this->contactService->getAllContactFiles($perPage, $search, $filters);
 
             return new PaginationResource($files, ContactFileResource::class);

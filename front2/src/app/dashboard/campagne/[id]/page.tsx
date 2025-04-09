@@ -36,7 +36,8 @@ import {
   ChevronDown,
   ChevronUp,
   Flag,
-  Download
+  Download,
+  Info
 } from "lucide-react";
 import DeleteModal from "@/components/forms/DeleteModal";
 import CampagneForm from "@/components/forms/CampagneForm";
@@ -74,13 +75,20 @@ const StatusBadge = ({ status }: { status: string }) => {
           Sent
         </Badge>
       );
-    case "pending":
-      return (
-        <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-200">
-          <Clock className="w-3 h-3 mr-1" />
-          Pending
-        </Badge>
-      );
+      case "pending":
+        return (
+          <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-200">
+            <Clock className="w-3 h-3 mr-1" />
+            Pending
+          </Badge>
+        );
+        case "partial":
+          return (
+            <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">
+              <Clock className="w-3 h-3 mr-1" />
+              Partial
+            </Badge>
+          );
     case "failed":
       return (
         <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200">
@@ -95,6 +103,42 @@ const StatusBadge = ({ status }: { status: string }) => {
         </Badge>
       );
   }
+};
+
+// FIXED: Helper function to format dates consistently with proper timezone handling
+// Ensures server dates are correctly displayed in Africa/Algiers timezone
+const formatDateTime = (dateString) => {
+  if (!dateString) return '';
+  
+  // Parse the date string
+  const date = new Date(dateString);
+  
+  // For Africa/Algiers timezone specifically, add one hour to correct the display
+  // This fixes the one-hour offset between server time and local time
+  const correctedDate = new Date(date.getTime() + 3600000); // Add 1 hour (3600000 milliseconds)
+  
+  // Format in the corrected local timezone with browser's locale
+  return correctedDate.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false // Use 24-hour format to match your examples
+  });
+};
+
+// Helper function to check if a scheduled time is in the future
+const isScheduledTimeInFuture = (dateString) => {
+  if (!dateString) return false;
+  
+  // Parse the UTC date from the server
+  const scheduledDate = new Date(dateString);
+  const now = new Date();
+  
+  // Compare with current time
+  return scheduledDate > now;
 };
 
 export default function CampaignDetail() {
@@ -120,15 +164,44 @@ export default function CampaignDetail() {
   const [blacklistedContacts, setBlacklistedContacts] = useState<Blacklist[]>([]);
   const [blacklistCount, setBlacklistCount] = useState<number>(0);
   const [blacklistLoading, setBlacklistLoading] = useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [serverTime, setServerTime] = useState<string>('');
+  // ADDED: Store timezone offset for display
+  const [timezoneName, setTimezoneName] = useState<string>('');
 
   const { templates } = useTemplates();
   const { types } = useTypes();
+  useEffect(() => {
+    if (id) {
+      fetchRecipients();
+    }
+  }, [id]);
+  // ADDED: Set the timezone name on component mount and verify Africa/Algiers timezone
+  useEffect(() => {
+    // Get the timezone name or offset
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    setTimezoneName(timezone || `UTC${new Date().getTimezoneOffset() / -60}`);
+    
+    // Console log timezone info for debugging
+    console.log('User timezone:', timezone);
+    console.log('Current time:', new Date().toISOString());
+    console.log('Local time:', new Date().toLocaleString());
+  }, []);
   
   const fetchCampagne = async () => {
     setLoading(true);
     try {
       const response = await campagneService.getCampagneById(Number(id));
       setCampagne(response);
+      
+      // Get server time for reference
+      if (response && response.server_time) {
+        setServerTime(response.server_time);
+      } else {
+        // If server doesn't provide its time, use UTC time as approximation
+        setServerTime(new Date().toISOString());
+      }
     } catch (error: any) {
       toast({
         title: "Error",
@@ -144,6 +217,7 @@ export default function CampaignDetail() {
     if (!id) return;
     
     setRecipientsLoading(true);
+    setRefreshing(true);
     try {
       const response = await campagneService.getCampaignRecipients(Number(id));
       setRecipients(response.data || []);
@@ -156,10 +230,21 @@ export default function CampaignDetail() {
         failed: response.data.filter((r: any) => r.status === "failed").length
       };
       setRecipientsStats(stats);
+      
+      // toast({
+      //   description: "Recipient data refreshed successfully",
+      //   className: "bg-blue-500 text-white",
+      // });
     } catch (error: any) {
       console.error("Failed to fetch recipients:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch recipient data",
+        variant: "destructive",
+      });
     } finally {
       setRecipientsLoading(false);
+      setTimeout(() => setRefreshing(false), 500); // Keep animation for a bit longer for visual feedback
     }
   };
   
@@ -255,6 +340,7 @@ export default function CampaignDetail() {
   };
 
   const handleSendCampaign = async () => {
+    setSending(true);
     try {
       // This would need to be implemented in your service
       await campagneService.sendCampaign(Number(id));
@@ -263,21 +349,33 @@ export default function CampaignDetail() {
         className: "bg-green-500 text-white",
       });
       fetchCampagne();
+      // Also refresh recipients after sending
+      if (currentTab === "recipients") {
+        fetchRecipients();
+      }
     } catch (error: any) {
       toast({
         title: "Error",
+        className: "bg-red-500 text-white",
         description: error.message || "Failed to send campaign",
         variant: "destructive",
       });
+    } finally {
+      setTimeout(() => setSending(false), 500);
     }
   };
 
   let displayText = "Not scheduled";
 
   if (campagne?.schedule_type === "cron" && campagne.cron_expression) {
-    displayText = cronstrue.toString(campagne.cron_expression);
+    try {
+      displayText = cronstrue.toString(campagne.cron_expression);
+    } catch (e) {
+      displayText = "Invalid cron expression";
+    }
   } else if (campagne?.scheduled_at) {
-    displayText = new Date(campagne.scheduled_at).toLocaleString();
+    // Use the helper function to format the date with proper timezone handling
+    displayText = formatDateTime(campagne.scheduled_at);
   }
 
   const toggleFileExpand = (fileId: number) => {
@@ -310,6 +408,9 @@ export default function CampaignDetail() {
     );
   }
 
+  // Check if campaign is scheduled for the future
+  const isUpcoming = isScheduledTimeInFuture(campagne.scheduled_at);
+
   return (
     <div className="bg-white rounded-lg border border-stroke shadow-sm p-4 sm:p-6 dark:border-strokedark dark:bg-boxdark">
       {/* Campaign Header */}
@@ -341,13 +442,20 @@ export default function CampaignDetail() {
               <Trash className="h-4 w-4 mr-2" />
               Delete
             </Button>
-            {campagne.status === "active" ? (
+            {campagne.status === "active" && (campagne.content || campagne.template) ? (
               <Button 
-                className="bg-green-500 hover:bg-green-600 text-white dark:bg-green-600 dark:hover:bg-green-700"
+                className={`${sending 
+                  ? 'bg-green-400 hover:bg-green-500' 
+                  : 'bg-green-500 hover:bg-green-600'} 
+                  text-white font-medium shadow-md hover:shadow-lg transform transition-all duration-200 hover:-translate-y-1 dark:bg-green-600 dark:hover:bg-green-700 relative overflow-hidden`}
                 onClick={handleSendCampaign}
+                disabled={sending}
               >
-                <Send className="h-4 w-4 mr-2" />
-                Send Now
+                {sending && (
+                  <span className="absolute inset-0 bg-white/20 animate-pulse"></span>
+                )}
+                <Send className={`h-4 w-4 mr-2 ${sending ? 'animate-bounce' : ''}`} />
+                {sending ? "Sending..." : "Send Now"}
               </Button>
             ) : (
               <Button 
@@ -382,7 +490,7 @@ export default function CampaignDetail() {
               </Badge>
             </div>
             <p className="text-sm text-gray-500 mt-1">
-              Created by {campagne.creator?.name || "Unknown"} on {new Date(campagne.created_at).toLocaleDateString()}
+              Created by {campagne.creator?.name || "Unknown"} on {formatDateTime(campagne.created_at)}
             </p>
           </div>
 
@@ -429,8 +537,8 @@ export default function CampaignDetail() {
               <CardContent className="space-y-6">
                 <DetailItem
                   label="Campaign Status"
-                  value={campagne.status === "active" ? "Active" : "Inactive"}
-                  icon={campagne.status === "active" ? 
+                  value={campagne.status === "active"? "Active" : "Inactive"}
+                  icon={campagne.status === "active"? 
                     <CheckCircle2 className="h-5 w-5 text-green-500" /> : 
                     <AlertCircle className="h-5 w-5 text-gray-400" />
                   }
@@ -456,11 +564,11 @@ export default function CampaignDetail() {
                           </span>
                           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{displayText}</p>
                         </div>
-                        {campagne.scheduled_at && (
-                          <Badge className="bg-blue-100 text-blue-800">
-                            {new Date(campagne.scheduled_at) > new Date() ? "Upcoming" : "Past due"}
+                        {/* {campagne.scheduled_at && (
+                          <Badge className={`${isUpcoming ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                            {isUpcoming ? "Upcoming" : "Past due"}
                           </Badge>
-                        )}
+                        )} */}
                       </div>
                       {campagne.schedule_type === "cron" && campagne.cron_expression && (
                         <div className="mt-2 border-t border-gray-200 pt-2 dark:border-gray-700">
@@ -482,15 +590,32 @@ export default function CampaignDetail() {
                 <div className="grid grid-cols-2 gap-4">
                   <DetailItem
                     label="Created At"
-                    value={new Date(campagne.created_at).toLocaleDateString()}
+                    value={formatDateTime(campagne.created_at)}
                     icon={<Calendar className="h-5 w-5 text-gray-400" />}
                   />
                   
                   <DetailItem
                     label="Last Updated"
-                    value={new Date(campagne.updated_at).toLocaleDateString()}
+                    value={formatDateTime(campagne.updated_at)}
                     icon={<RefreshCw className="h-5 w-5 text-gray-400" />}
                   />
+                </div>
+                
+                {campagne.sent_at && (
+                  <DetailItem
+                    label="Last Sent At"
+                    value={formatDateTime(campagne.sent_at)}
+                    icon={<Send className="h-5 w-5 text-green-500" />}
+                  />
+                )}
+
+                {/* UPDATED: Time Reference Information with local timezone */}
+                <div className="mt-4 p-3 bg-blue-50 text-blue-700 rounded-lg text-sm flex items-start">
+                  <Info className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium">Schedule Time Reference:</p>
+                    <p>All scheduled times are shown in your local timezone ({timezoneName}). Current local time: {new Date().toLocaleString()}</p>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -506,8 +631,8 @@ export default function CampaignDetail() {
                   <div className="relative flex flex-col bg-gray-100 dark:bg-gray-800 p-4 rounded-xl rounded-tl-none">
                     <div className="flex items-center mb-2">
                       <div className="flex-1 text-xs text-gray-500">
-                        to: {campagne.contacts && campagne.contacts.length > 0 
-                          ? campagne.contacts[0].phone_number 
+                        to: {campagne.contacts_sample && campagne.contacts_sample.length > 0 
+                          ? campagne.contacts_sample[0].phone_number 
                           : "Recipient"}
                       </div>
                       <Badge variant="outline" className="text-xs">Preview</Badge>
@@ -555,22 +680,30 @@ export default function CampaignDetail() {
             <Card className="md:col-span-3">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-xl">Campaign Statistics</CardTitle>
-                <Button variant="outline" size="sm" className="h-8" onClick={fetchRecipients}>
-                  <RefreshCw className="h-4 w-4 mr-1" />
-                  Refresh
+                <Button 
+                  className={`bg-blue-500 hover:bg-blue-600 text-white shadow-sm hover:shadow-md transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden${refreshing ? ' opacity-90' : ''}`}
+                  size="sm" 
+                  onClick={fetchRecipients}
+                  disabled={refreshing}
+                >
+                  {refreshing && (
+                    <span className="absolute inset-0 bg-white/20 animate-pulse"></span>
+                  )}
+                  <RefreshCw className={`h-4 w-4 mr-1 ${refreshing ? 'animate-spin' : ''}`} />
+                  {refreshing ? "Refreshing..." : "Refresh"}
                 </Button>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
                     <h3 className="font-medium text-blue-700 dark:text-blue-400">Total Recipients</h3>
                     <div className="mt-2 flex items-end justify-between">
-                      <span className="text-2xl font-bold text-blue-800 dark:text-blue-300">{campagne.contacts_count || 0}</span>
+                      <span className="text-2xl font-bold text-blue-800 dark:text-blue-300">{recipients.length || 0}</span>
                       <Users className="h-6 w-6 text-blue-500 dark:text-blue-400" />
                     </div>
                   </div>
                   
-                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
                     <h3 className="font-medium text-green-700 dark:text-green-400">Delivered</h3>
                     <div className="mt-2 flex items-end justify-between">
                       <span className="text-2xl font-bold text-green-800 dark:text-green-300">{recipientsStats.sent}</span>
@@ -578,7 +711,7 @@ export default function CampaignDetail() {
                     </div>
                   </div>
                   
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
                     <h3 className="font-medium text-yellow-700 dark:text-yellow-400">Pending</h3>
                     <div className="mt-2 flex items-end justify-between">
                       <span className="text-2xl font-bold text-yellow-800 dark:text-yellow-300">{recipientsStats.pending}</span>
@@ -586,7 +719,7 @@ export default function CampaignDetail() {
                     </div>
                   </div>
                   
-                  <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+                  <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
                     <h3 className="font-medium text-red-700 dark:text-red-400">Failed</h3>
                     <div className="mt-2 flex items-end justify-between">
                       <span className="text-2xl font-bold text-red-800 dark:text-red-300">{recipientsStats.failed}</span>
@@ -667,7 +800,7 @@ export default function CampaignDetail() {
                                     <TableCell>{contact.phone_number}</TableCell>
                                     <TableCell>{contact.reason || "—"}</TableCell>
                                     <TableCell>
-                                      {new Date(contact.created_at).toLocaleDateString()}
+                                      {formatDateTime(contact.created_at)}
                                     </TableCell>
                                   </TableRow>
                                 ))
@@ -685,12 +818,12 @@ export default function CampaignDetail() {
                       
                       <div className="mt-4 flex justify-end">
                         <Button 
+                          className="text-amber-800 border-amber-300 bg-amber-50 hover:bg-amber-100 transition-colors duration-200"
                           variant="outline" 
                           size="sm"
                           onClick={fetchBlacklistData}
-                          className="text-amber-800 border-amber-300 hover:bg-amber-50"
                         >
-                          <RefreshCw className="h-4 w-4 mr-1" />
+                          <RefreshCw className={`h-4 w-4 mr-1 ${blacklistLoading ? 'animate-spin' : ''}`} />
                           Refresh Blacklist
                         </Button>
                       </div>
@@ -708,95 +841,114 @@ export default function CampaignDetail() {
         {/* Recipients Tab */}
         <TabsContent value="recipients">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Recipients</CardTitle>
-              <CardDescription>
-                Total recipients: {campagne.contacts_count || 0}
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-xl">Recipients</CardTitle>
+                <CardDescription>
+                  Total recipients: {recipients.length || 0}
+                </CardDescription>
+              </div>
+              <Button 
+                className={`bg-blue-500 hover:bg-blue-600 text-white shadow-sm hover:shadow-md transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden${refreshing ? ' opacity-90' : ''}`}
+                size="sm" 
+                onClick={fetchRecipients}
+                disabled={refreshing || recipientsLoading}
+              >
+                {refreshing && (
+                  <span className="absolute inset-0 bg-white/20 animate-pulse"></span>
+                )}
+                <RefreshCw className={`h-4 w-4 mr-1 ${refreshing || recipientsLoading ? 'animate-spin' : ''}`} />
+                {refreshing || recipientsLoading ? "Refreshing..." : "Refresh Data"}
+              </Button>
             </CardHeader>
             <CardContent>
             {campagne.contact_files && campagne.contact_files.length > 0 ? (
-  <div className="text-center p-4 mb-4 bg-gray-50 dark:bg-gray-800 border rounded-md">
-    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-      Contacts imported through a file
-    </h3>
-    <p className="text-sm text-gray-500 dark:text-gray-400">
-      These contacts have been imported via the uploaded file.
-    </p>
-  </div>
-) : null}
-
-{recipientsLoading ? (
-  <div className="flex justify-center items-center py-12">
-    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-  </div>
-) : recipients.length > 0 ? (
-  <div className="rounded-md border overflow-x-auto">
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Contact</TableHead>
-          <TableHead>Phone Number</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Sent At</TableHead>
-          <TableHead>Error</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {recipients.map((recipient: any) => (
-          <TableRow key={recipient.id}>
-            <TableCell>
-              <div className="flex items-center gap-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary/10 text-primary">
-                    {recipient.contact?.full_name
-                      ? recipient.contact.full_name.charAt(0).toUpperCase()
-                      : "C"}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-medium">
-                    {recipient.contact?.full_name || "No name"}
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    {recipient.contact?.email || ""}
-                  </div>
-                </div>
+              <div className="text-center p-4 mb-4 bg-gray-50 dark:bg-gray-800 border rounded-md">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  Contacts imported through a file
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  These contacts have been imported via the uploaded file.
+                </p>
               </div>
-            </TableCell>
-            <TableCell>
-              {recipient.contact?.phone_number}
-            </TableCell>
-            <TableCell>
-              <StatusBadge status={recipient.status} />
-            </TableCell>
-            <TableCell>
-              {recipient.sent_at
-                ? new Date(recipient.sent_at).toLocaleString()
-                : "Not sent"}
-            </TableCell>
-            <TableCell>
-              {recipient.error && (
-                <span className="text-red-500 text-sm">
-                  {recipient.error}
-                </span>
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  </div>
-) : recipients.length === 0 ? (
-  <div className="text-center p-12 border rounded-md bg-gray-50 dark:bg-gray-800">
-    <Inbox className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-   
-    <Button variant="outline" onClick={fetchRecipients}>
-      <RefreshCw className="h-4 w-4 mr-2" />
-      Refresh Data
-    </Button>
-  </div>
-) : null}
+            ) : null}
+
+            {recipientsLoading ? (
+              <div className="flex justify-center items-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : recipients.length > 0 ? (
+              <div className="rounded-md border overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Contact</TableHead>
+                      <TableHead>Phone Number</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Sent At</TableHead>
+                      <TableHead>Error</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {recipients.map((recipient: any) => (
+                      <TableRow key={recipient.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8">
+                              <AvatarFallback className="bg-primary/10 text-primary">
+                                {recipient.contact?.full_name
+                                  ? recipient.contact.full_name.charAt(0).toUpperCase()
+                                  : "C"}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-medium">
+                                {recipient.contact?.full_name || "No name"}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {recipient.contact?.email || ""}
+                              </div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {recipient.contact?.phone_number}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={recipient.status} />
+                        </TableCell>
+                        <TableCell>
+                          {recipient.sent_at
+                            ? formatDateTime(recipient.sent_at)
+                            : "Not sent"}
+                        </TableCell>
+                        <TableCell>
+                          {recipient.error && (
+                            <span className="text-red-500 text-sm">
+                              {recipient.error}
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : recipients.length === 0 ? (
+              <div className="text-center p-12 border rounded-md bg-gray-50 dark:bg-gray-800">
+                <Inbox className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  No recipients found
+                </h3>
+                <Button 
+                  className="bg-blue-500 hover:bg-blue-600 text-white mt-2 shadow-sm hover:shadow-md transition-all duration-200"
+                  onClick={fetchRecipients}
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Refresh Data
+                </Button>
+              </div>
+            ) : null}
 
             </CardContent>
             
@@ -836,7 +988,7 @@ export default function CampaignDetail() {
                   <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700 text-center">
                     <FileText className="h-8 w-8 mx-auto text-gray-400 mb-2" />
                     <p className="text-sm text-gray-500">
-                      This campaign uses template content instead of direct message content.
+                      No message content available
                     </p>
                   </div>
                 )}
@@ -935,14 +1087,16 @@ export default function CampaignDetail() {
                           <TableRow key={variable}>
                             <TableCell className="font-mono">{`{{${variable}}}`}</TableCell>
                             <TableCell>
-                              {variable === 'full_name' && campagne.contacts && campagne.contacts[0] ? 
-                                campagne.contacts[0].full_name || 'John Doe' : 
-                                variable === 'phone_number' && campagne.contacts && campagne.contacts[0] ? 
-                                campagne.contacts[0].phone_number : 
-                                variable === 'email' && campagne.contacts && campagne.contacts[0] ? 
-                                campagne.contacts[0].email || 'user@example.com' : 
+                              {variable === 'full_name' && campagne.contacts_sample && campagne.contacts_sample[0] ? 
+                                campagne.contacts_sample[0].full_name || 'John Doe' : 
+                                variable === 'phone_number' && campagne.contacts_sample && campagne.contacts_sample[0] ? 
+                                campagne.contacts_sample[0].phone_number : 
+                                variable === 'email' && campagne.contacts_sample && campagne.contacts_sample[0] ? 
+                                campagne.contacts_sample[0].email || 'user@example.com' : 
                                 variable === 'date' ? 
                                 new Date().toLocaleDateString() : 
+                                variable === 'hair' && campagne.contact_files && campagne.contact_files[0]?.headers?.includes('hair') ?
+                                "Brown" :
                                 `[${variable} value]`
                               }
                             </TableCell>
@@ -968,11 +1122,13 @@ export default function CampaignDetail() {
         {/* Files Tab */}
         <TabsContent value="files">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Contact Files</CardTitle>
-              <CardDescription>
-                Files uploaded for this campaign
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-xl">Contact Files</CardTitle>
+                <CardDescription>
+                  Files uploaded for this campaign
+                </CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
               {campagne.contact_files && campagne.contact_files.length > 0 ? (
@@ -980,7 +1136,7 @@ export default function CampaignDetail() {
                   {campagne.contact_files.map((file: any, index: number) => (
                     <div 
                       key={file.id} 
-                      className="border rounded-md overflow-hidden bg-white dark:bg-gray-800"
+                      className="border rounded-md overflow-hidden bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition-all duration-200"
                     >
                       <div 
                         className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -1004,11 +1160,16 @@ export default function CampaignDetail() {
                             </Badge>
                           )}
                           <button 
-                            className="text-blue-600 hover:text-blue-800 text-sm flex items-center px-2 py-1"
+                            className="text-blue-600 hover:text-blue-800 text-sm flex items-center px-2 py-1 hover:bg-blue-50 rounded transition-all duration-200"
                             onClick={(e) => {
                               e.stopPropagation();
                               try {
+                                window.open(file.download_url, '_blank');
                                 campagneService.downloadContactFileById(Number(id), file.id);
+                                toast({
+                                  description: "Download started",
+                                  className: "bg-blue-500 text-white",
+                                });
                               } catch (error) {
                                 toast({
                                   title: "Error",
@@ -1056,7 +1217,7 @@ export default function CampaignDetail() {
                                   </div>
                                   <div className="flex justify-between">
                                     <span className="text-gray-600 dark:text-gray-400">Uploaded:</span>
-                                    <span>{new Date(file.created_at).toLocaleString()}</span>
+                                    <span>{formatDateTime(file.created_at)}</span>
                                   </div>
                                   <div className="flex justify-between">
                                     <span className="text-gray-600 dark:text-gray-400">Total Contacts:</span>
@@ -1108,12 +1269,16 @@ export default function CampaignDetail() {
                             
                             <div className="flex justify-end gap-2">
                               <Button 
-                                variant="outline" 
+                                className="bg-blue-500 hover:bg-blue-600 text-white shadow-sm hover:shadow-md transition-all duration-200 transform hover:-translate-y-1"
                                 size="sm"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   try {
                                     campagneService.downloadContactFileById(Number(id), file.id);
+                                    toast({
+                                      description: "Download started",
+                                      className: "bg-blue-500 text-white",
+                                    });
                                   } catch (error: any) {
                                     toast({
                                       title: "Error",

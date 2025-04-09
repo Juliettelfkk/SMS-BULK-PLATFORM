@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Exports\BaseExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TypeRequest;
 use App\Http\Resources\TypeResource;
@@ -31,7 +30,7 @@ class TypeController extends Controller
 
 
     if ($format && in_array($format, ['csv', 'xlsx'])) {
-        return (new BaseExport())->export(Type::class, $format);
+        return (new \App\Exports\BaseExport())->export(Type::class, $format);
     }
 
 

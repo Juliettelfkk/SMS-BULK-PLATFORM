@@ -35,7 +35,7 @@ class Contact extends Model
                     'required',
                     'string',
                     'size:12',
-                    'regex:/^2137\d{8}$/',
+                    'regex:/^213[57]\d{8}$/',
                     'unique:contacts,phone_number' . ($contact->exists ? ',' . $contact->id : ''),
                 ],
             ]);
