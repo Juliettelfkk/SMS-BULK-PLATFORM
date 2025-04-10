@@ -25,7 +25,13 @@ class Contact extends Model
         'additional_data' => 'array',
 
     ];
-
+    /**
+     * Get the campaigns associated with the contact.
+     */
+    public function campaigns()
+    {
+        return $this->belongsToMany(Campagne::class, 'campagne_contacts', 'contact_id', 'campagne_id');
+    }
     public static function boot()
     {
         parent::boot();

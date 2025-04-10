@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\ContactGroupController;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\InstantSMSController;
+use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SMSController;
@@ -29,6 +30,97 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthenticationController::class, 'login']);
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
 Route::post('/reset-password', [PasswordResetController::class, 'reset']);
+
+
+// Message report routes (existing)
+Route::get('/analytics/generate-message-report', [AnalyticsController::class, 'generateMessageReport']);
+Route::post('/analytics/export-message-report/{format}', [AnalyticsController::class, 'exportMessageReport'])
+    ->where('format', 'csv|xlsx|pdf');
+
+// Campaign report routes
+Route::get('/analytics/generate-campaign-report', [AnalyticsController::class, 'generateCampaignReport']);
+Route::post('/analytics/export-campaign-report/{format}', [AnalyticsController::class, 'exportCampaignReport'])
+    ->where('format', 'csv|xlsx|pdf');
+
+// Contact report routes
+Route::get('/analytics/generate-contact-report', [AnalyticsController::class, 'generateContactReport']);
+Route::post('/analytics/export-contact-report/{format}', [AnalyticsController::class, 'exportContactReport'])
+    ->where('format', 'csv|xlsx|pdf');
+
+// Dashboard stats
+Route::get('/analytics/dashboard-stats', [AnalyticsController::class, 'getDashboardStats']);
+
+// Specific analytics routes
+Route::get('/analytics/campaign-stats', [AnalyticsController::class, 'getCampaignStats']);
+Route::get('/analytics/contact-stats', [AnalyticsController::class, 'getContactStats']);
+Route::get('/analytics/template-stats', [AnalyticsController::class, 'getTemplateStats']);
+Route::get('/analytics/role-stats', [AnalyticsController::class, 'getRoleStats']);
+Route::get('/analytics/campaign-type-performance', [AnalyticsController::class, 'getCampaignTypePerformance']);
+Route::get('/analytics/template-performance', [AnalyticsController::class, 'getTemplatePerformance']);
+
+// Time-based analytics
+Route::get('/analytics/contact-growth', [AnalyticsController::class, 'getContactGrowth']);
+Route::get('/analytics/user-activity', [AnalyticsController::class, 'getUserActivity']);
+Route::get('/analytics/campaign-performance', [AnalyticsController::class, 'getCampaignPerformance']);
+Route::get('/analytics/delivery-by-time', [AnalyticsController::class, 'getDeliveryByTime']);
+Route::get('/analytics/delivery-by-day', [AnalyticsController::class, 'getDeliveryByDay']);
+Route::get('/analytics/monthly-activity', [AnalyticsController::class, 'getMonthlyActivity']);
+
+// Detailed analytics
+Route::get('/analytics/detailed-campaign/{campaignId}', [AnalyticsController::class, 'getDetailedCampaignAnalytics']);
+Route::get('/analytics/performance-dashboard', [AnalyticsController::class, 'getPerformanceDashboard']);    
+
+
+Route::prefix('analytics')->group(function () {
+    // Dashboard statistics
+    Route::get('/dashboard-stats', [AnalyticsController::class, 'getDashboardStats']);
+
+    // Entity statistics
+    Route::get('/campaign-stats', [AnalyticsController::class, 'getCampaignStats']);
+    Route::get('/contact-stats', [AnalyticsController::class, 'getContactStats']);
+    Route::get('/template-stats', [AnalyticsController::class, 'getTemplateStats']);
+    Route::get('/role-stats', [AnalyticsController::class, 'getRoleStats']);
+
+    // Chart data
+    Route::get('/campaign-performance', [AnalyticsController::class, 'getCampaignPerformance']);
+    Route::get('/delivery-by-time', [AnalyticsController::class, 'getDeliveryByTime']);
+    Route::get('/delivery-by-day', [AnalyticsController::class, 'getDeliveryByDay']);
+    Route::get('/monthly-activity', [AnalyticsController::class, 'getMonthlyActivity']);
+    Route::get('/user-activity', [AnalyticsController::class, 'getUserActivity']);
+    Route::get('/contact-growth', [AnalyticsController::class, 'getContactGrowth']);
+    Route::get('/campaign-type-performance', [AnalyticsController::class, 'getCampaignTypePerformance']);
+    Route::get('/template-performance', [AnalyticsController::class, 'getTemplatePerformance']);
+    Route::get('/campaign/{campaignId}/detailed', [AnalyticsController::class, 'getDetailedCampaignAnalytics']);
+    Route::get('/performance-dashboard', [AnalyticsController::class, 'getPerformanceDashboard']);
+
+    // Report generation routes
+    Route::get('/reports/campaign', [AnalyticsController::class, 'generateCampaignReport']);
+    Route::get('/reports/contact', [AnalyticsController::class, 'generateContactReport']);
+    
+    // Export routes
+    Route::get('/export/campaign/{format?}', [AnalyticsController::class, 'exportCampaignReport'])
+        ->where('format', 'csv|xlsx|pdf');
+    Route::get('/export/contact/{format?}', [AnalyticsController::class, 'exportContactReport'])
+        ->where('format', 'csv|xlsx|pdf');
+    Route::get('/export/message-delivery/{format?}', [AnalyticsController::class, 'exportMessageDeliveryReport'])
+        ->where('format', 'csv|xlsx|pdf');
+    Route::get('/export/template-performance/{format?}', [AnalyticsController::class, 'exportTemplatePerformanceReport'])
+        ->where('format', 'csv|xlsx|pdf');
+    Route::get('/export/user-activity/{format?}', [AnalyticsController::class, 'exportUserActivityReport'])
+        ->where('format', 'csv|xlsx|pdf');
+    Route::get('/export/contact-growth/{format?}', [AnalyticsController::class, 'exportContactGrowthReport'])
+        ->where('format', 'csv|xlsx|pdf');
+
+    // Support for POST requests for exports (with filters)
+    Route::post('/export/campaign/{format?}', [AnalyticsController::class, 'exportCampaignReport']);
+    Route::post('/export/contact/{format?}', [AnalyticsController::class, 'exportContactReport']);
+    Route::post('/export/message-delivery/{format?}', [AnalyticsController::class, 'exportMessageDeliveryReport']);
+    Route::post('/export/template-performance/{format?}', [AnalyticsController::class, 'exportTemplatePerformanceReport']);
+    Route::post('/export/user-activity/{format?}', [AnalyticsController::class, 'exportUserActivityReport']);
+    Route::post('/export/contact-growth/{format?}', [AnalyticsController::class, 'exportContactGrowthReport']);
+});
+
+
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -192,22 +284,6 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:send_instant_sms');
     });
 
-    // Analytics Routes
-    Route::prefix('analytics')->middleware('permission:view_analytics')->group(function () {
-        Route::get('/campaign-stats', [AnalyticsController::class, 'getCampaignStats']);
-        Route::get('/contact-stats', [AnalyticsController::class, 'getContactStats']);
-        Route::get('/template-stats', [AnalyticsController::class, 'getTemplateStats']);
-
-        // Report generation routes
-        Route::get('/reports/campaign', [AnalyticsController::class, 'generateCampaignReport']);
-        Route::get('/reports/contact', [AnalyticsController::class, 'generateContactReport']);
-
-        // Export routes - require specific permission
-        Route::get('/export/campaign', [AnalyticsController::class, 'exportCampaignReport'])
-            ->middleware('permission:view_analytics');
-        Route::get('/export/contact', [AnalyticsController::class, 'exportContactReport'])
-            ->middleware('permission:view_analytics');
-    });
 
     // Activity Logs
     Route::apiResource('activity-logs', ActivityLogController::class)

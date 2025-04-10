@@ -1,11 +1,14 @@
 <?php
 
+
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class CampagneContact extends Model
 {
+    use hasFactory;
     protected $table = 'campagne_contacts';
     
     protected $fillable = [
