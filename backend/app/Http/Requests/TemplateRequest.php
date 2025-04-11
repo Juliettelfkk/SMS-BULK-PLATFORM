@@ -34,7 +34,7 @@ class TemplateRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('templates')->ignore($templateId),
+                // Rule::unique('templates')->ignore($templateId),
             ],
             'content' => 'required|string',
             'type' => 'required|in:static,dynamic',

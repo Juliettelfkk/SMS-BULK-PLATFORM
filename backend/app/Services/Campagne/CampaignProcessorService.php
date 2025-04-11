@@ -19,73 +19,112 @@ class CampaignProcessorService
         $this->smsService = $smsService;
     }
 
-    /**
-     * Process a campaign - sending messages to all recipients
-     * 
-     * @param Campagne $campaign The campaign to process
-     * @return array Processing result
-     */
-    public function process(Campagne $campaign): array
-    {
-        DB::beginTransaction();
+/**
+ * Process a campaign - sending messages to all recipients
+ * 
+ * @param Campagne $campaign The campaign to process
+ * @return array Processing result
+ */
+public function process(Campagne $campaign): array
+{
+    DB::beginTransaction();
+    
+    try {
+        Log::info("Processing campaign #{$campaign->id}", [
+            'name' => $campaign->name,
+            'status' => $campaign->status
+        ]);
         
-        try {
-            Log::info("Processing campaign #{$campaign->id}", [
-                'name' => $campaign->name,
-                'status' => $campaign->status
-            ]);
-            
-            // Check if campaign is active before processing
-            if ($campaign->status !== 'active') {
-                DB::rollBack();
-                return [
-                    'success' => false,
-                    'error' => 'Campaign is not active. Only active campaigns can be processed.'
-                ];
-            }
-            
-            // Determine message template/content
-            $messageTemplate = $this->getMessageTemplate($campaign);
-            if (empty($messageTemplate)) {
-                DB::rollBack();
-                return [
-                    'success' => false,
-                    'error' => 'No message content available. Please provide content or select a template.'
-                ];
-            }
-            
-            // Extract and log template variables 
-            $templateVariables = $this->extractTemplateVariables($messageTemplate);
-            Log::info("Template variables found", ['variables' => $templateVariables]);
-            
-            // Check if we have non-standard variables that require file data
-            $nonStandardVars = $this->getNonStandardVariables($templateVariables);
-            Log::info("Non-standard variables found", ['non_standard_vars' => $nonStandardVars]);
-            
-            $needsFileData = !empty($nonStandardVars);
-            
-            // Process contacts based on campaign configuration
-            if ($needsFileData) {
-                return $this->processWithFileData($campaign, $messageTemplate, $nonStandardVars);
-            } else {
-                return $this->processWithDirectContacts($campaign, $messageTemplate, $templateVariables);
-            }
-            
-        } catch (\Exception $e) {
+        // Check if campaign is active before processing
+        if ($campaign->status !== 'active') {
             DB::rollBack();
-            
-            Log::error("Failed to process campaign", [
-                'campaign_id' => $campaign->id,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
             return [
                 'success' => false,
-                'error' => $e->getMessage()
+                'error' => 'Campaign is not active. Only active campaigns can be processed.'
             ];
         }
+        
+        // Determine message template/content
+        $messageTemplate = $this->getMessageTemplate($campaign);
+        if (empty($messageTemplate)) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'error' => 'No message content available. Please provide content or select a template.'
+            ];
+        }
+        
+        // Extract and log template variables 
+        $templateVariables = $this->extractTemplateVariables($messageTemplate);
+        Log::info("Template variables found", ['variables' => $templateVariables]);
+        
+        // Check if we have non-standard variables that require file data
+        $nonStandardVars = $this->getNonStandardVariables($templateVariables);
+        Log::info("Non-standard variables found", ['non_standard_vars' => $nonStandardVars]);
+        
+        // Parse contact_files - check if we have valid file data
+        $files = $campaign->contact_files;
+        if (is_string($files)) {
+            $files = json_decode($files, true);
+            Log::info("Parsed contact_files from string", ['files_count' => count($files ?? [])]);
+        }
+        $hasContactFiles = !empty($files) && is_array($files);
+        
+        // Check if we have direct contacts available
+        $directContacts = $this->getCampaignContacts($campaign);
+        $hasDirectContacts = !$directContacts->isEmpty();
+        
+        // Decision logic for processing method
+        if ($hasContactFiles) {
+            // We have contact files, use them
+            Log::info("Using contact files for campaign", ['campaign_id' => $campaign->id]);
+            return $this->processWithFileData($campaign, $messageTemplate, $nonStandardVars);
+        } elseif (!empty($nonStandardVars)) {
+            // We need non-standard variables but have no files
+            if ($hasDirectContacts) {
+                // Try to use direct contacts with standard variables only
+                Log::warning("Campaign requires non-standard variables but no files found. Attempting with direct contacts.", [
+                    'campaign_id' => $campaign->id,
+                    'non_standard_vars' => $nonStandardVars
+                ]);
+                return $this->processWithFileData($campaign, $messageTemplate, $nonStandardVars);
+            } else {
+                // No direct contacts either
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'error' => 'Template requires additional data for variables: ' . implode(', ', $nonStandardVars) . 
+                            '. Please upload a file with this data or add contacts.'
+                ];
+            }
+        } elseif ($hasDirectContacts) {
+            // No special variables or files, but we have direct contacts
+            Log::info("Using direct contacts for campaign", ['campaign_id' => $campaign->id]);
+            return $this->processWithDirectContacts($campaign, $messageTemplate, $templateVariables);
+        } else {
+            // No contacts at all
+            DB::rollBack();
+            return [
+                'success' => false,
+                'error' => 'No contacts found for this campaign. Please add contacts or upload a contact file.'
+            ];
+        }
+        
+    } catch (\Exception $e) {
+        DB::rollBack();
+        
+        Log::error("Failed to process campaign", [
+            'campaign_id' => $campaign->id,
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return [
+            'success' => false,
+            'error' => $e->getMessage()
+        ];
     }
+}
     
     /**
      * Process campaign using data from contact files

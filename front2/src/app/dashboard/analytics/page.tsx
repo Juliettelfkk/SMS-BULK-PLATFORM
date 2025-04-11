@@ -727,7 +727,7 @@ const handleExport = async () => {
       
       
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {dashboardLoading ? (
           <>
             <div className="h-32 bg-gray-100 animate-pulse rounded-lg"></div>
@@ -736,7 +736,7 @@ const handleExport = async () => {
             <div className="h-32 bg-gray-100 animate-pulse rounded-lg"></div>
           </>
         ) : dashboardError ? (
-          <div className="col-span-4">
+          <div className="col-span-3">
             <ErrorMessage message={dashboardError} />
           </div>
         ) : (
@@ -765,13 +765,13 @@ const handleExport = async () => {
               color="purple"
             />
             
-            <StatCard
+            {/* <StatCard
               title="Success Rate"
               value={`${statsData.delivery.rate}%`}
               icon={TrendingUp}
               description={statsData.delivery.description}
               color="amber"
-            />
+            /> */}
           </>
         )}
       </div>

@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class InstantSMS extends Model
 {
-    use HasFactory, Auditable;
+    use HasFactory;
+    // use HasFactory, Auditable;
 
     protected $table = 'instant_sms'; //to avoid the naming conflict
 

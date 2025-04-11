@@ -8,12 +8,21 @@ use App\Models\Contact;
 use App\Models\Template;
 use App\Models\Campagne;
 use App\Models\ContactGroup;
+use App\Models\Blacklist;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use App\Services\Contact\BlacklistService;
 
 class DashboardService
 {
+    protected $blacklistService;
+    
+    public function __construct(BlacklistService $blacklistService)
+    {
+        $this->blacklistService = $blacklistService;
+    }
+
     /**
      * Get dashboard statistics based on user permissions
      */
@@ -42,6 +51,9 @@ class DashboardService
             $stats['contactsThisMonth'] = Contact::whereMonth('created_at', Carbon::now()->month)
                 ->whereYear('created_at', Carbon::now()->year)
                 ->count();
+                
+            // Add blacklist stats
+            $stats['blacklistedContacts'] = $this->getBlacklistStats();
         }
         
         // Template Manager stats
@@ -59,6 +71,9 @@ class DashboardService
             $stats['campaignsThisMonth'] = Campagne::whereMonth('created_at', Carbon::now()->month)
                 ->whereYear('created_at', Carbon::now()->year)
                 ->count();
+                
+            // Add campaign-specific blacklist stats
+            $stats['campaignBlacklists'] = $this->getCampaignBlacklistStats();
         }
         
         return $stats;
@@ -87,6 +102,73 @@ class DashboardService
                 ];
             })
             ->toArray();
+    }
+
+    /**
+     * Get blacklist statistics
+     */
+    private function getBlacklistStats(): array
+    {
+        // Get unique phone numbers in blacklist
+        $totalBlacklisted = DB::table('blacklists')
+            ->select('phone_number')
+            ->distinct()
+            ->count();
+            
+        // Get count of global blacklists (block_all_campaigns = true)
+        $globalBlacklisted = Blacklist::where('block_all_campaigns', true)->count();
+        
+        // Get count of blacklists added this month
+        $blacklistedThisMonth = Blacklist::whereMonth('created_at', Carbon::now()->month)
+            ->whereYear('created_at', Carbon::now()->year)
+            ->select('phone_number')
+            ->distinct()
+            ->count();
+            
+        return [
+            'totalBlacklisted' => $totalBlacklisted,
+            'globalBlacklisted' => $globalBlacklisted,
+            'campaignSpecificBlacklisted' => $totalBlacklisted - $globalBlacklisted,
+            'blacklistedThisMonth' => $blacklistedThisMonth
+        ];
+    }
+    
+    /**
+     * Get campaign-specific blacklist statistics
+     */
+    private function getCampaignBlacklistStats(): array
+    {
+        // Get top 5 campaigns with the most blacklisted contacts
+        $topCampaigns = DB::table('blacklists')
+            ->join('campagnes', 'blacklists.campaign_id', '=', 'campagnes.id')
+            ->where('blacklists.block_all_campaigns', false)
+            ->select(
+                'campagnes.id',
+                'campagnes.name',
+                DB::raw('count(blacklists.id) as blacklisted_count')
+            )
+            ->groupBy('campagnes.id', 'campagnes.name')
+            ->orderBy('blacklisted_count', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'blacklistedCount' => $item->blacklisted_count
+                ];
+            })
+            ->toArray();
+            
+        // Also include global blacklist count in each campaign's total
+        $globalBlacklistCount = Blacklist::where('block_all_campaigns', true)->count();
+        
+        foreach ($topCampaigns as &$campaign) {
+            // Total includes campaign-specific + global blacklists
+            $campaign['totalBlacklistedCount'] = $campaign['blacklistedCount'] + $globalBlacklistCount;
+        }
+        
+        return $topCampaigns;
     }
 
     /**
@@ -129,5 +211,67 @@ class DashboardService
                 ];
             })
             ->toArray();
+    }
+    
+    /**
+     * Get recent blacklisted contacts
+     */
+    public function getRecentBlacklistedContacts($limit = 10): array
+    {
+        $query = Blacklist::with('campaign')
+            ->orderBy('created_at', 'desc')
+            ->limit($limit);
+            
+        // Get unique phone numbers only (prioritizing global blacklists)
+        $blacklists = $query->get()
+            ->groupBy('phone_number')
+            ->map(function ($group) {
+                // If any entry blocks all campaigns, return that one
+                $blockAllItem = $group->firstWhere('block_all_campaigns', true);
+                if ($blockAllItem) {
+                    return $blockAllItem;
+                }
+                
+                // Otherwise get the first entry
+                return $group->first();
+            })
+            ->values()
+            ->take($limit);
+            
+        return $blacklists->map(function ($blacklist) {
+            return [
+                'id' => $blacklist->id,
+                'phone_number' => $blacklist->phone_number,
+                'reason' => $blacklist->reason,
+                'created_at' => $blacklist->created_at->format('Y-m-d H:i:s'),
+                'block_all_campaigns' => $blacklist->block_all_campaigns,
+                'campaign' => $blacklist->campaign ? [
+                    'id' => $blacklist->campaign->id,
+                    'name' => $blacklist->campaign->name
+                ] : null
+            ];
+        })->toArray();
+    }
+    
+    /**
+     * Get detailed blacklist information for the dashboard
+     */
+    public function getBlacklistDashboardData($perPage = 10, $search = null): array
+    {
+        // Get all blacklists with pagination (using BlacklistService)
+        $blacklists = $this->blacklistService->getAllBlacklists($perPage, $search);
+        
+        // Get overall blacklist stats
+        $stats = $this->getBlacklistStats();
+        
+        // Get campaign-specific blacklist stats
+        $campaignStats = $this->getCampaignBlacklistStats();
+        
+        return [
+            'blacklists' => $blacklists,
+            'stats' => $stats,
+            'campaignStats' => $campaignStats,
+            'recentBlacklists' => $this->getRecentBlacklistedContacts(5)
+        ];
     }
 }

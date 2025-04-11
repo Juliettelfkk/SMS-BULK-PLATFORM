@@ -5,7 +5,7 @@ import Loader from "@/components/ui/Loader";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthService from "@/services/api/authService";
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 
 export default function DashboardLayout({
   children,

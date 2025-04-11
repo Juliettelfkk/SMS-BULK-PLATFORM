@@ -256,10 +256,9 @@ const InstantSMSForm: React.FC<InstantSMSFormProps> = ({
             />
 
             <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-              <TabsList className="grid grid-cols-3 mb-4">
+              <TabsList className="grid grid-cols-2 mb-4">
                 <TabsTrigger value="existing-contacts">Contacts</TabsTrigger>
                 <TabsTrigger value="existing-groups">Groups</TabsTrigger>
-                <TabsTrigger value="import-contacts">Import</TabsTrigger>
               </TabsList>
 
               <TabsContent value="existing-contacts" className="space-y-4">
@@ -433,7 +432,8 @@ const InstantSMSForm: React.FC<InstantSMSFormProps> = ({
               <Button variant="outline" type="button" onClick={closeModal}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting}                   className="text-sm font-medium text-white bg-blue-600 "
+              >
                 {isSubmitting ? 'Sending...' : sms ? 'Update SMS' : 'Send SMS'}
               </Button>
             </div>

@@ -90,14 +90,8 @@ class CampagneResource extends JsonResource
                 });
             }),
             
-            // Get contacts count from the campaignRecipients relation if loaded
-            'contacts_count' => $this->when(true, function() {
-                if ($this->relationLoaded('campaignRecipients')) {
-                    return $this->campaignRecipients->count();
-                }
-                
-                return $this->calculateTotalContactsCount();
-            }),
+            // Combined count that handles all contact sources
+            'contacts_count' => $this->calculateTotalContactsCount(),
             
             // Optional: Include a sample of contacts (first 5)
             'contacts_sample' => $this->whenLoaded('contacts', function() {
@@ -131,18 +125,13 @@ class CampagneResource extends JsonResource
         ];
     }
     
+    /**
+     * Calculate the total number of contacts from all sources
+     * 
+     * @return int
+     */
     protected function calculateTotalContactsCount(): int
     {
-        // For campaigns with contact files, prioritize the file counts
-        if (!empty($this->contact_files)) {
-            $fileCount = 0;
-            foreach ($this->contact_files as $file) {
-                $fileCount += $file['total_contacts'] ?? 0;
-            }
-            return $fileCount;
-        }
-        
-        // If no files, use other contact sources
         $count = 0;
         
         // Count direct contacts
@@ -156,6 +145,13 @@ class CampagneResource extends JsonResource
                 if ($group->relationLoaded('contacts')) {
                     $count += $group->contacts->count();
                 }
+            }
+        }
+        
+        // Add contacts from all files
+        if (!empty($this->contact_files)) {
+            foreach ($this->contact_files as $file) {
+                $count += $file['total_contacts'] ?? 0;
             }
         }
         

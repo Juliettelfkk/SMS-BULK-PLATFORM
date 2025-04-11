@@ -32,7 +32,7 @@ class BlacklistController extends Controller
             // If a format is requested, export the data
             if ($format && in_array($format, ['csv', 'xlsx'])) {
                 // Call the export method from BaseExport
-                return (new \App\Exports\BaseExport())->export(User::class, $format);
+                return (new \App\Exports\BaseExport())->export(Blacklist::class, $format);
             }
             $blacklists = $this->blacklistService->getAllBlacklists($perPage, $search, $filters);
             

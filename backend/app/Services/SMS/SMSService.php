@@ -13,7 +13,7 @@ class SMSService
     public function __construct()
     {
         // $baseUrl = rtrim(config('services.sms.gateway_url', 'https://modifications-eagles-nights-enjoyed.trycloudflare.com'), '/');
-        $baseUrl = 'https://stem-charms-slightly-lots.trycloudflare.com';
+        $baseUrl = 'https://miles-belly-des-sick.trycloudflare.com';
         $this->smsGatewayUrl = $baseUrl . '/send_sms';
         $this->statusCheckUrl = $baseUrl . '/sms_status';
     }

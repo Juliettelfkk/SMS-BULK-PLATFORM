@@ -24,7 +24,7 @@ export default function LoginForm() {
           open: true,
           className: "bg-green-500 text-white",
           title: "Login Successful",
-          description: "Welcome back!",
+          description: "You will be redirected to the dashboard",
           duration: 3000,
         });
 
@@ -49,16 +49,6 @@ export default function LoginForm() {
         setError(errorMessage);  
       } else {
         const errorMessage = err.response?.data?.message || err.message || "An unexpected error occurred. Please try again.";
-        
-        toast({
-          open: true,
-          variant: "destructive",
-          title: "Login Error",
-          className: "bg-red-500 text-white",
-          description: errorMessage,
-          duration: 5000,
-        });
-        
         setError(errorMessage);
       }
     }

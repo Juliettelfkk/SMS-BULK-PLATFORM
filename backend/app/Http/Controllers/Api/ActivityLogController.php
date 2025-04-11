@@ -17,7 +17,7 @@ class ActivityLogController extends Controller
     {
         $this->activityLogService = $activityLogService;
     }
-    public function index(Request $request) : ResourceCollection
+    public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
         $searchTerm = $request->input('search', null);
@@ -27,7 +27,7 @@ class ActivityLogController extends Controller
         // If a format is requested, export the data
         if ($format && in_array($format, ['csv', 'xlsx'])) {
             // Call the export method from BaseExport
-            return (new \App\Exports\BaseExport())->export(User::class, $format);
+            return (new \App\Exports\BaseExport())->export(ActivityLog::class, $format);
         }
         $activityLogs = $this->activityLogService->getAllActivityLogs($perPage, $searchTerm, $filters);
 
