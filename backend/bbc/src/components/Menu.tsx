@@ -243,7 +243,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
               <div className="bg-white rounded-full p-2 shadow-md">
                 <Image
                   src="/images/Logo.png"
-                  alt="Djezzy"
+                  alt="campaignName"
                   width={32}
                   height={32}
                   className="w-8 h-8"
@@ -252,7 +252,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
               
               {!collapsed && (
                 <span className="text-white text-xl font-bold">
-                  BULK SMS <br />Djezzy
+                  BULK SMS <br />campaignName
                 </span>
               )}
             </div>
@@ -289,7 +289,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
             <div className="bg-white rounded-full p-2 shadow-md">
               <Image
                 src="/images/Logo.png"
-                alt="Djezzy"
+                alt="campaignName"
                 width={32}
                 height={32}
                 className="w-8 h-8"
@@ -298,7 +298,7 @@ export default function Menu({ collapsed, isRTL }: { collapsed: boolean, isRTL: 
             
             {!collapsed && (
               <span className="text-white text-xl font-bold truncate">
-                BULK SMS <br />Djezzy
+                BULK SMS <br />campaignName
               </span>
             )}
           </div>

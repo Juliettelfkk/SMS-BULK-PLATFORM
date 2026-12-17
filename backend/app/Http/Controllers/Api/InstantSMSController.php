@@ -85,7 +85,7 @@ class InstantSMSController extends Controller
                 }
             }
             if (!$campaignName) {
-                $validated['campaign_name'] = 'Djezzy';
+                $validated['campaign_name'] = 'campaignName';
             }
     
             $result = $this->instantSMSService->send($validated);
